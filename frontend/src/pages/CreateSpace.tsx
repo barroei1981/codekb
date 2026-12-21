@@ -16,15 +16,11 @@ import Box from "@cloudscape-design/components/box";
 import Alert from "@cloudscape-design/components/alert";
 import Link from "@cloudscape-design/components/link";
 import Modal from "@cloudscape-design/components/modal";
-import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Flashbar, { FlashbarProps } from "@cloudscape-design/components/flashbar";
 import BreadcrumbGroup from "@cloudscape-design/components/breadcrumb-group";
 import Tiles from "@cloudscape-design/components/tiles";
 import ProgressBar from "@cloudscape-design/components/progress-bar";
-import Popover from "@cloudscape-design/components/popover";
-import Icon from "@cloudscape-design/components/icon";
 import Badge from "@cloudscape-design/components/badge";
-import LanguagePills, { SUPPORTED_LANGUAGES } from "../components/LanguagePills";
 import DisabledTooltip from "../components/DisabledTooltip";
 import { api, SpaceSummary } from "../api/client";
 import {
@@ -35,6 +31,8 @@ import {
   gitUrlHasEmbeddedCredentials,
   hostInAllowlist,
 } from "./create-space/gitUrl";
+import { DuplicateStatus, formatSpaceDate } from "./create-space/DuplicateStatus";
+import { LabelWithInfo, SupportedLanguageBadges } from "./create-space/FieldLabels";
 import {
   SUPPORTED_LANGUAGES as UI_SUPPORTED_LANGUAGES,
   DEFAULT_LANGUAGE,
@@ -59,80 +57,7 @@ const LANGUAGE_OPTIONS = [
   { label: "Terraform only", value: "terraform" },
 ];
 
-// Languages CodeKB can currently analyze are shown as colored pills so the
-// names stand out, helping users avoid pointing CodeKB at an unsupported
-// codebase. The list itself lives in LanguagePills alongside the colors.
-
-// Renders the supported languages as colored pills, consistent with the
-// Overview screen.
-function SupportedLanguageBadges() {
-  return <LanguagePills languages={SUPPORTED_LANGUAGES} />;
-}
-
-// Small info icon that reveals help text on hover/click. Use next to a field
-// label to give guidance without cluttering the form.
-function InfoTooltip({ content }: { content: React.ReactNode }) {
-  const { t } = useTranslation();
-  return (
-    <Popover
-      dismissButton={false}
-      position="top"
-      size="medium"
-      triggerType="custom"
-      content={content}
-    >
-      <span style={{ cursor: "help", color: "#5f6b7a" }} aria-label={t("common.moreInformation")}>
-        <Icon name="status-info" size="small" />
-      </span>
-    </Popover>
-  );
-}
-
-// Render a field label with an inline info tooltip.
-function LabelWithInfo({
-  label,
-  optional,
-  info,
-}: {
-  label: string;
-  optional?: boolean;
-  info: React.ReactNode;
-}) {
-  const { t } = useTranslation();
-  return (
-    <span>
-      {label} {optional && <i>{t("common.optional")}</i>} <InfoTooltip content={info} />
-    </span>
-  );
-}
-
 type SourceType = "git" | "upload";
-
-// Short date for the duplicate list (mirrors SpaceList's formatter).
-function formatSpaceDate(iso?: string): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return iso;
-  return d.toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric" });
-}
-
-// Status as a Cloudscape StatusIndicator, consistent with the Spaces list.
-function DuplicateStatus({ status }: { status?: string }) {
-  const { t } = useTranslation();
-  if (status === "READY") return <StatusIndicator type="success">{t("common.statusReady")}</StatusIndicator>;
-  if (status === "FAILED") return <StatusIndicator type="error">{t("common.statusFailed")}</StatusIndicator>;
-  if (status === "REFRESH_FAILED") return <StatusIndicator type="error">{t("createSpace.statusRefreshFailed")}</StatusIndicator>;
-  if (["ANALYZING", "SUBMITTED", "SUMMARIZING", "REFRESHING"].includes(status ?? "")) {
-    const label =
-      status === "SUMMARIZING"
-        ? t("common.statusSummarizing")
-        : status === "REFRESHING"
-          ? t("common.statusRefreshing")
-          : t("common.statusAnalyzing");
-    return <StatusIndicator type="in-progress">{label}</StatusIndicator>;
-  }
-  return <StatusIndicator type="loading">{status ?? t("createSpace.statusUnknown")}</StatusIndicator>;
-}
 
 export default function CreateSpace() {
   const navigate = useNavigate();
