@@ -62,6 +62,7 @@ For sign-in settings, see [Deploying to AWS → Sign-in](deployment.md#sign-in).
 | `CODEKB_ROOT_PATH` | unset | CodeKB is served under a path prefix. See [Deploying to AWS → Network](deployment.md#network) |
 | `CODEKB_TRUSTED_HOSTS` | unset | Extra host names the app accepts besides loopback, comma or space separated (`security.trusted_hosts`) |
 | `CODEKB_BIND_HOST`, `CODEKB_BIND_PORT` | `127.0.0.1`, `8000` | Address of the `codekb-api` development entry point only; the container starts uvicorn itself (`server.bind_host`, `server.bind_port`) |
+| `CODEKB_PUBLIC_DOMAIN`, `CODEKB_COGNITO_APP_CLIENT_IDS`, `CODEKB_COGNITO_IDP_NAME` | unset | Sign-in settings. See [Deploying to AWS → Sign-in](deployment.md#sign-in) |
 | `CODEKB_LOG_LEVEL` | `WARNING` in `.env.example`, `INFO` if unset | `DEBUG` adds truncated payload dumps; see [Logs](#logs) |
 | `CODEKB_THIRD_PARTY_LOG_LEVEL` | `WARNING` | Level for the AWS SDK, HTTP client and Strands loggers. `DEBUG` logs every AWS request and response |
 

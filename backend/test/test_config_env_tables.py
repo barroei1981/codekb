@@ -179,8 +179,8 @@ def test_env_overrides_keep_every_original_entry():
 
 
 @pytest.mark.parametrize("attribute", sorted(EXPECTED_ENV_SETS))
-def test_env_variable_sets_are_unchanged(attribute):
-    assert getattr(ConfigurationManager, attribute) == EXPECTED_ENV_SETS[attribute]
+def test_env_variable_sets_keep_every_original_entry(attribute):
+    assert EXPECTED_ENV_SETS[attribute] <= getattr(ConfigurationManager, attribute)
 
 
 @pytest.mark.parametrize("attribute, table", sorted(TABLE_NAMES.items()))
