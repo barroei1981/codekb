@@ -7,17 +7,19 @@ GET    /spaces/{id}/overview/{doc_key}   — get a Space Overview markdown docum
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 from ...service.codekb_service import (
     CodeKBService,
     ServiceError,
+    SpaceBusyError,
     SpaceNotFoundError,
     overview_generation_enabled,
 )
 from ...core.language_directive import MAX_LANGUAGE_SETTING_LENGTH
 from ..auth import get_current_user, require_current_user
+from ..error_bodies import space_busy_response
 from ..gates import gate_read, gate_write
 
 router = APIRouter()
@@ -72,6 +74,13 @@ class RefreshResultPayload(BaseModel):
     duration_s: float = 0.0
 
 
+class SpaceLockView(BaseModel):
+    """The operation that holds the space and since when (ISO-8601)."""
+
+    operation: str
+    since: str
+
+
 class AnalysisStatus(BaseModel):
     """Response for GET /spaces/{id}/status."""
 
@@ -111,12 +120,14 @@ class AnalysisStatus(BaseModel):
     bedrock_model: dict | None = None
     refresh_result: RefreshResultPayload | None = None
     refresh_errors: list[str] | None = None
+    # None when no operation holds the space.
+    lock: SpaceLockView | None = None
 
 
-@router.post("/{space_id}/refresh", status_code=202)
+@router.post("/{space_id}/refresh", status_code=202, response_model=None)
 async def refresh_space(
     space_id: str, request: Request, _authz: None = Depends(gate_write)
-) -> dict:
+) -> dict | JSONResponse:
     """Trigger a Space Refresh for an existing git-sourced Space."""
     user = require_current_user(request)
     codekb_service = CodeKBService.instance()
@@ -124,6 +135,8 @@ async def refresh_space(
         return codekb_service.refresh_space(space_id=space_id, actor=user.email, actor_sub=user.sub)
     except SpaceNotFoundError:
         raise HTTPException(status_code=404, detail=f"Space not found: {space_id}")
+    except SpaceBusyError as e:
+        return space_busy_response(e)
     except ServiceError as e:
         raise HTTPException(status_code=e.status_code, detail=str(e))
 

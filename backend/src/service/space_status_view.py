@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 from ..analysis.git_ops import redact_git_url
 from ..core.config import require_config
 from ..core.logging_utils import get_logger
+from ..persistence.conditional_store import ConditionalStoreError
 from ..persistence.knowledge_base_manager import KnowledgeBaseManager
 from .errors import SpaceNotFoundError
 from .source_provider import SourceCodeProvider
@@ -121,6 +122,9 @@ class SpaceStatusView:
             # Credentials must not reach callers: redact them from git_url
             if "git_url" in status:
                 status["git_url"] = redact_git_url(status["git_url"])
+            lock_view = self._lock_view(space_id)
+            if lock_view is not None:
+                status["lock"] = lock_view
             return status
         # No status file — check if KB exists (legacy space)
         try:
@@ -141,6 +145,17 @@ class SpaceStatusView:
                 "status": "ERROR",
                 "error": str(e),
             }
+
+    def _lock_view(self, space_id: str) -> dict[str, str] | None:
+        """The operation holding the space and since when; None when free, expired or unreadable."""
+        try:
+            record = self._facade.space_lock.peek(space_id)
+        except ConditionalStoreError as error:
+            logger.warning("Space lock of %s could not be read for the status: %s", space_id, error)
+            return None
+        if record is None or record.is_expired(datetime.now(timezone.utc)):
+            return None
+        return {"operation": record.operation, "since": record.acquired_at.isoformat()}
 
     def get_global_metrics(self, spaces: list[dict[str, Any]] | None = None) -> dict[str, Any]:
         """Aggregate metrics across a set of spaces and the vector store.

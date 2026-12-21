@@ -16,6 +16,8 @@ from .errors import ServiceError, SpaceNotFoundError
 from .git_access import build_git_env, lookup_repo_visibility
 from .git_url_policy import validate_git_url
 from .pipeline_pool import pipeline_pool
+from .space_lock import LockLease
+from .space_lock_scope import lock_held_until_submitted, run_locked
 
 if TYPE_CHECKING:
     from .codekb_service import CodeKBService
@@ -146,6 +148,20 @@ class SpaceRuns:
         if prior_status is None:
             raise SpaceNotFoundError(space_id)
 
+        # Taken before any state check, so a space held by another kind of operation answers
+        # space_busy naming it. An unknown space is refused above, before any lock I/O.
+        with lock_held_until_submitted(self._facade.space_lock, space_id, "refresh") as lease:
+            return self._start_refresh(space_id, prior_status, etag, actor, actor_sub, lease)
+
+    def _start_refresh(
+        self,
+        space_id: str,
+        prior_status: dict[str, Any],
+        etag: str | None,
+        actor: str | None,
+        actor_sub: str | None,
+        lease: LockLease,
+    ) -> dict[str, Any]:
         current_state = prior_status.get("status") or "UNKNOWN"
         # A failed refresh never advanced git_commit_hash, so a retry repeats its diff.
         if current_state not in ("READY", "REFRESH_FAILED"):
@@ -226,8 +242,13 @@ class SpaceRuns:
             with self._facade._undo_unless_submitted(
                 slot, lambda: self._facade._write_status(space_id, prior_status)
             ):
-                slot.submit(
-                    self._facade._run_refresh_pipeline, space_id, prior_status, git_env=git_env
+                run_locked(
+                    self._facade.space_lock,
+                    lease,
+                    slot,
+                    lambda: self._facade._run_refresh_pipeline(
+                        space_id, prior_status, git_env=git_env
+                    ),
                 )
 
         return {
