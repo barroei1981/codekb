@@ -16,6 +16,7 @@ if TYPE_CHECKING:
         KnowledgeBase,
         ParseFailureReport,
         RefreshPlan,
+        RefreshResult,
     )
     from ...persistence.knowledge_base_manager import KnowledgeBaseManager
     from ...service.codekb_service import CodeKBService
@@ -126,6 +127,8 @@ class RefreshContext(Protocol):
     def _demoted_vectors(self) -> frozenset[str]: ...
 
     def _drop_read_caches(self) -> Exception | None: ...
+
+    def _result(self, duration_s: float) -> RefreshResult: ...
 
     def _space_statistics(self, kb: KnowledgeBase) -> dict[str, Any] | None: ...
 
