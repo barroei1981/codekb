@@ -12,6 +12,7 @@ import socket  # noqa: F401  pinned module name; tests reach socket through it
 import subprocess  # noqa: F401  pinned module name; tests reach subprocess through it
 import threading
 from collections import OrderedDict
+from functools import cached_property
 from pathlib import Path
 from typing import Any, Callable
 
@@ -50,6 +51,7 @@ from .pipeline_pool import pipeline_pool  # noqa: F401  re-exported
 from .source_acquisition import SourceAcquisition
 from .space_catalog import SpaceCatalog, SpaceLanguageSettingsView
 from .space_context import SpaceContext
+from .space_lock import SpaceLock
 from .space_ids import (  # noqa: F401  re-exported
     _slugify_to_space_id, generate_space_id, generate_space_id_from_name, generate_unique_space_id,
 )
@@ -149,6 +151,11 @@ class CodeKBService:
         self.catalog = SpaceCatalog(self)
         self.status_store = SpaceStatusStore(self)
         self.context = SpaceContext(self)
+
+    @cached_property
+    def space_lock(self) -> SpaceLock:
+        """Built on first use: the bucket it needs is not configured in every unit-test service."""
+        return SpaceLock.from_config(self.kb_manager)
 
     def _load_context(self, space_id: str) -> AnalysisContext:
         return self.context._load_context(space_id)

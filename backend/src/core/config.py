@@ -12,11 +12,7 @@ from typing import Dict, Any, List, Optional
 import logging
 import os
 from .interfaces import IConfigurationManager
-from .llm_settings import (
-    defaults_env_overrides,
-    workload_env_overrides,
-    workload_int_env_vars,
-)
+from .llm_settings import defaults_env_overrides, workload_env_overrides, workload_int_env_vars
 
 
 logger = logging.getLogger(__name__)
@@ -580,6 +576,10 @@ class ConfigurationManager(IConfigurationManager):
         # Service runtime
         "CODEKB_MAX_CACHED_SPACES": "service.max_cached_spaces",
         "CODEKB_PIPELINE_POOL_SIZE": "service.pipeline_pool_size",
+        # Space lock
+        "CODEKB_LOCK_LEASE_SECONDS": "coordination.lock.lease_seconds",
+        "CODEKB_LOCK_RENEW_SECONDS": "coordination.lock.renew_seconds",
+        "CODEKB_LOCK_STOP_POLL_SECONDS": "coordination.lock.stop_poll_seconds",
         # Local source cache. The root is deliberately not configurable — see
         # SOURCE_CACHE_ROOT in service/source_provider.py.
         "CODEKB_SOURCE_CACHE_MAX_SIZE_GB": "source_cache.max_size_gb",

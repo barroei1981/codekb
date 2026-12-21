@@ -546,3 +546,23 @@ source_cache:
   # then refresh only on eviction or restart).
   # Override: CODEKB_SOURCE_CACHE_REFRESH_CHECK_TTL_HOURS.
   refresh_check_ttl_hours: 4
+
+# Coordination between replicas
+#
+# Replicas share nothing but the knowledge-base bucket. A space lock stored in it
+# (spaces/<space_id>/lock.json) lets one operation at a time change a space.
+coordination:
+  lock:
+    # How long (seconds) a lock stays valid without renewal. A holder that dies
+    # frees its space after at most this long. Must be more than twice
+    # renew_seconds; startup fails otherwise.
+    # Override: CODEKB_LOCK_LEASE_SECONDS.
+    lease_seconds: 120
+
+    # How often (seconds) a running operation renews its lock.
+    # Override: CODEKB_LOCK_RENEW_SECONDS.
+    renew_seconds: 30
+
+    # How often (seconds) a running operation checks whether a stop was requested.
+    # Override: CODEKB_LOCK_STOP_POLL_SECONDS.
+    stop_poll_seconds: 5

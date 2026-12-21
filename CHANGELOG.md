@@ -12,6 +12,12 @@ infrastructure together.
 <!-- Add entries here as changes merge to main. Group them under the headings
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
+### Added
+- Space lock core: a per-space lease kept in the knowledge-base bucket with S3
+  conditional writes, with its settings `CODEKB_LOCK_LEASE_SECONDS`,
+  `CODEKB_LOCK_RENEW_SECONDS` and `CODEKB_LOCK_STOP_POLL_SECONDS` (see
+  [Configuration](docs/configuration.md#coordination)). No operation takes the lock yet.
+
 ### Fixed
 - Upgraded `fastapi` to 0.168.3 to address
   [GHSA-f56c-v883-vx8r](https://github.com/fastapi/fastapi/security/advisories/GHSA-f56c-v883-vx8r),
