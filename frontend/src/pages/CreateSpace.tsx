@@ -31,6 +31,7 @@ import {
   gitUrlHasEmbeddedCredentials,
   hostInAllowlist,
 } from "./create-space/gitUrl";
+import { useCreateSpaceConfig } from "./create-space/useCreateSpaceConfig";
 import { DuplicateStatus, formatSpaceDate } from "./create-space/DuplicateStatus";
 import { LabelWithInfo, SupportedLanguageBadges } from "./create-space/FieldLabels";
 import {
@@ -98,21 +99,20 @@ export default function CreateSpace() {
   const outputLanguage =
     pickedOutputLanguage ?? outputLanguageOptions.find((o) => o.value === uiLanguage) ?? outputLanguageOptions[0];
   const [omitLowBusinessRelevance, setOmitLowBusinessRelevance] = useState(false);
-  const [relevanceEnabled, setRelevanceEnabled] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   // Pre-submit duplicate re-check (drives the submit button spinner so the
   // fresh /spaces fetch doesn't look like a dead pause).
   const [checkingDuplicates, setCheckingDuplicates] = useState(false);
   const [flash, setFlash] = useState<FlashbarProps.MessageDefinition[]>([]);
-  const [infraReady, setInfraReady] = useState<boolean | null>(null);
-  const [allowedHosts, setAllowedHosts] = useState<string[] | null>(null);
-  const [zipUploadEnabled, setZipUploadEnabled] = useState(true);
-  // Whether the server accepts credentials embedded in a git URL.
-  const [allowCredsInUrl, setAllowCredsInUrl] = useState(false);
-  // Whether any git provider is configured — the connections feature is off otherwise.
-  const [connectionsEnabled, setConnectionsEnabled] = useState(false);
-  // null = still loading; false = no git-provider connection saved yet.
-  const [hasConnections, setHasConnections] = useState<boolean | null>(null);
+  const {
+    infraReady,
+    allowedHosts,
+    zipUploadEnabled,
+    allowCredsInUrl,
+    connectionsEnabled,
+    hasConnections,
+    relevanceEnabled,
+  } = useCreateSpaceConfig();
 
   const queryClient = useQueryClient();
   // Existing spaces, reused from the shared ["spaces"] cache, for a live hint as
@@ -129,29 +129,15 @@ export default function CreateSpace() {
   const [duplicateMatches, setDuplicateMatches] = useState<SpaceSummary[]>([]);
   const [duplicateModalVisible, setDuplicateModalVisible] = useState(false);
 
+  // The deployment can turn these options off after the user has picked them.
   useEffect(() => {
-    api.getConfig()
-      .then((c) => {
-        setInfraReady(c.infrastructure.ready);
-        setAllowedHosts(c.allowed_git_hosts);
-        setZipUploadEnabled(c.zip_upload_enabled);
-        setAllowCredsInUrl(c.allow_credentials_in_git_url ?? false);
-        setConnectionsEnabled((c.git_credential_providers ?? []).length > 0);
-        const relevanceAllowed = c.business_relevance_enabled ?? true;
-        setRelevanceEnabled(relevanceAllowed);
-        if (!relevanceAllowed) setOmitLowBusinessRelevance(false);
-        if (!c.zip_upload_enabled) {
-          setSourceType((prev) => (prev === "upload" ? "git" : prev));
-        }
-      })
-      .catch(() => {
-        setInfraReady(false);
-        setAllowedHosts(null);
-      });
-    api.listGitCredentials()
-      .then((list) => setHasConnections(list.length > 0))
-      .catch(() => setHasConnections(null));
-  }, []);
+    if (!relevanceEnabled) setOmitLowBusinessRelevance(false);
+  }, [relevanceEnabled]);
+  useEffect(() => {
+    if (!zipUploadEnabled) {
+      setSourceType((prev) => (prev === "upload" ? "git" : prev));
+    }
+  }, [zipUploadEnabled]);
 
   const handleGitUrlChange = (value: string) => {
     setGitUrl(value);
