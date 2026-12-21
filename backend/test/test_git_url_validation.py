@@ -34,6 +34,7 @@ from src.service.codekb_service import (
     lookup_repo_visibility,
     validate_git_url,
 )
+from src.service.source_acquisition import SourceAcquisition
 
 _PUBLIC_IP = ipaddress.ip_address("93.184.216.34")
 
@@ -269,6 +270,7 @@ class TestSubprocessEnvHardening:
 
     def test_env_is_passed_to_ls_remote(self):
         codekb_service = object.__new__(CodeKBService)
+        codekb_service.source_acquisition = SourceAcquisition(codekb_service, None)
         with patch("src.service.codekb_service.subprocess.run") as mock_run:
             mock_run.return_value = type("R", (), {"returncode": 1, "stderr": "err"})()
             codekb_service._fetch_remote_refs("https://github.com/org/repo.git")
@@ -278,6 +280,7 @@ class TestSubprocessEnvHardening:
 
     def test_env_is_passed_to_clone(self):
         codekb_service = object.__new__(CodeKBService)
+        codekb_service.source_acquisition = SourceAcquisition(codekb_service, None)
         with patch.object(CodeKBService, "_update_pipeline_status"):
             with patch("src.service.codekb_service.subprocess.run") as mock_run:
                 mock_run.return_value = type("R", (), {"returncode": 1, "stderr": "err"})()
@@ -292,7 +295,9 @@ class TestApiInputParameters:
 
     @staticmethod
     def _codekb_service() -> CodeKBService:
-        return object.__new__(CodeKBService)
+        codekb_service = object.__new__(CodeKBService)
+        codekb_service.source_acquisition = SourceAcquisition(codekb_service, None)
+        return codekb_service
 
     def test_list_remote_branches_rejects_bad_scheme_before_spawning_git(self):
         with patch("src.service.codekb_service.subprocess.run") as mock_run:
