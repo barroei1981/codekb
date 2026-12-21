@@ -227,6 +227,20 @@ gitcreds:
 # backward-compatible alias. Set either to false for local dev ONLY.
 authn:
   require_authentication: true
+  # Public host name of the deployment (env CODEKB_PUBLIC_DOMAIN).
+  public_domain: null
+  cognito:
+    # Sign-in settings, see docs/deployment.md#sign-in.
+    user_pool_id: null  # CODEKB_COGNITO_USER_POOL_ID
+    # CODEKB_COGNITO_REGION. When unset, storage.s3.region is used.
+    region: null
+    domain_url: null  # CODEKB_COGNITO_DOMAIN_URL
+    mcp_client_id: null  # CODEKB_COGNITO_MCP_CLIENT_ID
+    # Comma-separated app client IDs accepted as the token audience
+    # (CODEKB_COGNITO_APP_CLIENT_IDS).
+    app_client_ids: ""
+    # Federated provider to send users to (CODEKB_COGNITO_IDP_NAME). Empty means unset.
+    idp_name: null
 
 # HTTP server.
 server:
