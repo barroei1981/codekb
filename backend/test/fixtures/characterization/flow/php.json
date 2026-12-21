@@ -1,0 +1,517 @@
+{
+  "call_depths": [
+    {
+      "depth": 0,
+      "id": "flow-characterization::App.Services.Loggable.log"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::App.Services.StringHelper.format"
+    },
+    {
+      "depth": 4,
+      "id": "flow-characterization::App.Services.UserProcessor.process"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::App.Services.UserRepository.save"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::App.Services.UserService.notifyAdmin"
+    },
+    {
+      "depth": 3,
+      "id": "flow-characterization::App.Services.UserService.save"
+    },
+    {
+      "depth": 2,
+      "id": "flow-characterization::App.Services.UserService.validateUser"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::App.Services.UserService.version"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::App.Services.clean_input"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::App.Services.is_empty"
+    }
+  ],
+  "call_graph": {
+    "flow-characterization::App.Services.Loggable.log": [],
+    "flow-characterization::App.Services.StringHelper.format": [
+      [
+        "flow-characterization::App.Services.clean_input",
+        41
+      ]
+    ],
+    "flow-characterization::App.Services.UserProcessor.process": [
+      [
+        "flow-characterization::App.Services.UserService",
+        83
+      ],
+      [
+        "flow-characterization::App.Services.UserService.save",
+        84
+      ],
+      [
+        "flow-characterization::App.Services.clean_input",
+        85
+      ]
+    ],
+    "flow-characterization::App.Services.UserRepository.save": [],
+    "flow-characterization::App.Services.UserService.notifyAdmin": [],
+    "flow-characterization::App.Services.UserService.save": [
+      [
+        "flow-characterization::App.Services.UserService.notifyAdmin",
+        58
+      ],
+      [
+        "flow-characterization::App.Services.UserService.validateUser",
+        59
+      ],
+      [
+        "flow-characterization::App.Services.StringHelper.format",
+        60
+      ]
+    ],
+    "flow-characterization::App.Services.UserService.validateUser": [
+      [
+        "flow-characterization::App.Services.is_empty",
+        65
+      ]
+    ],
+    "flow-characterization::App.Services.UserService.version": [],
+    "flow-characterization::App.Services.clean_input": [],
+    "flow-characterization::App.Services.is_empty": [
+      [
+        "flow-characterization::App.Services.clean_input",
+        15
+      ]
+    ]
+  },
+  "call_graph_built": true,
+  "callable_components": 10,
+  "circular": [],
+  "components_by_depth": [
+    {
+      "count": 5,
+      "depth": 0,
+      "ids": [
+        "flow-characterization::App.Services.Loggable.log",
+        "flow-characterization::App.Services.UserRepository.save",
+        "flow-characterization::App.Services.UserService.notifyAdmin",
+        "flow-characterization::App.Services.UserService.version",
+        "flow-characterization::App.Services.clean_input"
+      ]
+    },
+    {
+      "count": 2,
+      "depth": 1,
+      "ids": [
+        "flow-characterization::App.Services.StringHelper.format",
+        "flow-characterization::App.Services.is_empty"
+      ]
+    },
+    {
+      "count": 1,
+      "depth": 2,
+      "ids": [
+        "flow-characterization::App.Services.UserService.validateUser"
+      ]
+    },
+    {
+      "count": 1,
+      "depth": 3,
+      "ids": [
+        "flow-characterization::App.Services.UserService.save"
+      ]
+    },
+    {
+      "count": 1,
+      "depth": 4,
+      "ids": [
+        "flow-characterization::App.Services.UserProcessor.process"
+      ]
+    }
+  ],
+  "dart_inferred_named_param_types": [],
+  "dependencies": {
+    "flow-characterization::App.Services.StringHelper.format": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::App.Services.StringHelper.format",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [
+        "flow-characterization::App.Services.UserService.save"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::App.Services.clean_input"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::App.Services.UserProcessor.process": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::App.Services.UserProcessor.process",
+      "coupling_strength": "medium",
+      "dependency_depth": 4,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::App.Services.UserService",
+        "flow-characterization::App.Services.UserService.save",
+        "flow-characterization::App.Services.clean_input"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::App.Services.StringHelper.format",
+        "flow-characterization::App.Services.UserService.notifyAdmin",
+        "flow-characterization::App.Services.UserService.validateUser",
+        "flow-characterization::App.Services.is_empty"
+      ]
+    },
+    "flow-characterization::App.Services.UserService": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::App.Services.UserService",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::App.Services.UserService.notifyAdmin": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::App.Services.UserService.notifyAdmin",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::App.Services.UserService.save"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::App.Services.UserService.save": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::App.Services.UserService.save",
+      "coupling_strength": "medium",
+      "dependency_depth": 3,
+      "dependents": [
+        "flow-characterization::App.Services.UserProcessor.process"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::App.Services.UserService.notifyAdmin",
+        "flow-characterization::App.Services.UserService.validateUser",
+        "flow-characterization::App.Services.StringHelper.format"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::App.Services.clean_input",
+        "flow-characterization::App.Services.is_empty"
+      ]
+    },
+    "flow-characterization::App.Services.UserService.validateUser": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::App.Services.UserService.validateUser",
+      "coupling_strength": "low",
+      "dependency_depth": 2,
+      "dependents": [
+        "flow-characterization::App.Services.UserService.save"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::App.Services.is_empty"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::App.Services.clean_input"
+      ]
+    },
+    "flow-characterization::App.Services.clean_input": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::App.Services.clean_input",
+      "coupling_strength": "medium",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::App.Services.is_empty",
+        "flow-characterization::App.Services.StringHelper.format",
+        "flow-characterization::App.Services.UserProcessor.process"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::App.Services.is_empty": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::App.Services.is_empty",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [
+        "flow-characterization::App.Services.UserService.validateUser"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::App.Services.clean_input"
+      ],
+      "transitive_dependencies": []
+    }
+  },
+  "edges": 9,
+  "entry_points": [
+    "flow-characterization::App.Services.UserProcessor.process",
+    "flow-characterization::App.Services.UserService.save",
+    "flow-characterization::App.Services.UserService.validateUser"
+  ],
+  "fixtures": [
+    "parser_test_php.php"
+  ],
+  "flow_cut_at_depth_one": {
+    "flow-characterization::App.Services.UserProcessor.process": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::App.Services.UserProcessor.process",
+          "component": "flow-characterization::App.Services.UserService",
+          "conditional_info": null,
+          "file_location": "flow-characterization::App.Services.UserProcessor.process:83",
+          "line_number": 83,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::App.Services.UserProcessor.process",
+          "component": "flow-characterization::App.Services.UserService.save",
+          "conditional_info": null,
+          "file_location": "flow-characterization::App.Services.UserProcessor.process:84",
+          "line_number": 84,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::App.Services.UserProcessor.process",
+          "component": "flow-characterization::App.Services.clean_input",
+          "conditional_info": null,
+          "file_location": "flow-characterization::App.Services.UserProcessor.process:85",
+          "line_number": 85,
+          "sequence_number": 3
+        }
+      ],
+      "incomplete": true,
+      "start_component": "flow-characterization::App.Services.UserProcessor.process",
+      "total_depth": 3
+    }
+  },
+  "flows": {
+    "flow-characterization::App.Services.UserProcessor.process": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::App.Services.UserProcessor.process",
+          "component": "flow-characterization::App.Services.UserService",
+          "conditional_info": null,
+          "file_location": "flow-characterization::App.Services.UserProcessor.process:83",
+          "line_number": 83,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::App.Services.UserProcessor.process",
+          "component": "flow-characterization::App.Services.UserService.save",
+          "conditional_info": null,
+          "file_location": "flow-characterization::App.Services.UserProcessor.process:84",
+          "line_number": 84,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::App.Services.UserService.save",
+          "component": "flow-characterization::App.Services.UserService.notifyAdmin",
+          "conditional_info": null,
+          "file_location": "flow-characterization::App.Services.UserService.save:58",
+          "line_number": 58,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::App.Services.UserService.save",
+          "component": "flow-characterization::App.Services.UserService.validateUser",
+          "conditional_info": null,
+          "file_location": "flow-characterization::App.Services.UserService.save:59",
+          "line_number": 59,
+          "sequence_number": 4
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::App.Services.UserService.validateUser",
+          "component": "flow-characterization::App.Services.is_empty",
+          "conditional_info": null,
+          "file_location": "flow-characterization::App.Services.UserService.validateUser:65",
+          "line_number": 65,
+          "sequence_number": 5
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::App.Services.is_empty",
+          "component": "flow-characterization::App.Services.clean_input",
+          "conditional_info": null,
+          "file_location": "flow-characterization::App.Services.is_empty:15",
+          "line_number": 15,
+          "sequence_number": 6
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::App.Services.UserService.save",
+          "component": "flow-characterization::App.Services.StringHelper.format",
+          "conditional_info": null,
+          "file_location": "flow-characterization::App.Services.UserService.save:60",
+          "line_number": 60,
+          "sequence_number": 7
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::App.Services.StringHelper.format",
+          "component": "flow-characterization::App.Services.clean_input",
+          "conditional_info": null,
+          "file_location": "flow-characterization::App.Services.StringHelper.format:41",
+          "line_number": 41,
+          "sequence_number": 8
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::App.Services.UserProcessor.process",
+          "component": "flow-characterization::App.Services.clean_input",
+          "conditional_info": null,
+          "file_location": "flow-characterization::App.Services.UserProcessor.process:85",
+          "line_number": 85,
+          "sequence_number": 9
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::App.Services.UserProcessor.process",
+      "total_depth": 9
+    },
+    "flow-characterization::App.Services.UserService.save": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::App.Services.UserService.save",
+          "component": "flow-characterization::App.Services.UserService.notifyAdmin",
+          "conditional_info": null,
+          "file_location": "flow-characterization::App.Services.UserService.save:58",
+          "line_number": 58,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::App.Services.UserService.save",
+          "component": "flow-characterization::App.Services.UserService.validateUser",
+          "conditional_info": null,
+          "file_location": "flow-characterization::App.Services.UserService.save:59",
+          "line_number": 59,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::App.Services.UserService.validateUser",
+          "component": "flow-characterization::App.Services.is_empty",
+          "conditional_info": null,
+          "file_location": "flow-characterization::App.Services.UserService.validateUser:65",
+          "line_number": 65,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::App.Services.is_empty",
+          "component": "flow-characterization::App.Services.clean_input",
+          "conditional_info": null,
+          "file_location": "flow-characterization::App.Services.is_empty:15",
+          "line_number": 15,
+          "sequence_number": 4
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::App.Services.UserService.save",
+          "component": "flow-characterization::App.Services.StringHelper.format",
+          "conditional_info": null,
+          "file_location": "flow-characterization::App.Services.UserService.save:60",
+          "line_number": 60,
+          "sequence_number": 5
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::App.Services.StringHelper.format",
+          "component": "flow-characterization::App.Services.clean_input",
+          "conditional_info": null,
+          "file_location": "flow-characterization::App.Services.StringHelper.format:41",
+          "line_number": 41,
+          "sequence_number": 6
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::App.Services.UserService.save",
+      "total_depth": 6
+    },
+    "flow-characterization::App.Services.UserService.validateUser": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::App.Services.UserService.validateUser",
+          "component": "flow-characterization::App.Services.is_empty",
+          "conditional_info": null,
+          "file_location": "flow-characterization::App.Services.UserService.validateUser:65",
+          "line_number": 65,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::App.Services.is_empty",
+          "component": "flow-characterization::App.Services.clean_input",
+          "conditional_info": null,
+          "file_location": "flow-characterization::App.Services.is_empty:15",
+          "line_number": 15,
+          "sequence_number": 2
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::App.Services.UserService.validateUser",
+      "total_depth": 2
+    }
+  },
+  "inferred_param_types": {
+    "flow-characterization::App.Services.StringHelper.format": {},
+    "flow-characterization::App.Services.UserService": {},
+    "flow-characterization::App.Services.UserService.save": {},
+    "flow-characterization::App.Services.UserService.validateUser": {},
+    "flow-characterization::App.Services.clean_input": {},
+    "flow-characterization::App.Services.is_empty": {}
+  },
+  "language": "php",
+  "max_depth": 4,
+  "parsed_trees_kept_after_build": 0,
+  "reverse_call_graph": {
+    "flow-characterization::App.Services.StringHelper.format": [
+      "flow-characterization::App.Services.UserService.save"
+    ],
+    "flow-characterization::App.Services.UserService": [
+      "flow-characterization::App.Services.UserProcessor.process"
+    ],
+    "flow-characterization::App.Services.UserService.notifyAdmin": [
+      "flow-characterization::App.Services.UserService.save"
+    ],
+    "flow-characterization::App.Services.UserService.save": [
+      "flow-characterization::App.Services.UserProcessor.process"
+    ],
+    "flow-characterization::App.Services.UserService.validateUser": [
+      "flow-characterization::App.Services.UserService.save"
+    ],
+    "flow-characterization::App.Services.clean_input": [
+      "flow-characterization::App.Services.is_empty",
+      "flow-characterization::App.Services.StringHelper.format",
+      "flow-characterization::App.Services.UserProcessor.process"
+    ],
+    "flow-characterization::App.Services.is_empty": [
+      "flow-characterization::App.Services.UserService.validateUser"
+    ]
+  },
+  "schema_version": 1
+}

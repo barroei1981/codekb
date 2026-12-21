@@ -1,0 +1,570 @@
+{
+  "call_depths": [
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.Auditable.entryCount.get"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.Auditable.entryCount.set"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.Auditable.record"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.Loggable.log"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.Meters.raw.get"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.Meters.scaled"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.Priority.isUrgent.get"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository._bump"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.build"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.merge"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.of"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.operator-:0"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.operator-:1"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.operator[]:1"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.operator[]=:2"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.version.get"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.version.set"
+    },
+    {
+      "depth": 2,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.summarise"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.tally.get"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.tally.set"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.Shape.area"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.Widget.build"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>._reset"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.classify"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.computeTotal"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.describe"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.extension$String.shout"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.extension$int.shout"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.retryBudget.get"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.retryBudget.set"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.shout"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart<5db2f4947d7a>.splitLabel"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>.Constants.describe"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>.KeyValueStore.export"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>.KeyValueStore.get"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>.KeyValueStore.set"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>.Waypoint.advance"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>._Const.run"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>.export"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart_grammar_upgrade<6384473a7271>.buildTween"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart_grammar_upgrade<6384473a7271>.copyCounts"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart_grammar_upgrade<6384473a7271>.onCollision"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart_grammar_upgrade<6384473a7271>.render"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart_grammar_upgrade<6384473a7271>.waitThenFill"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_dart_unparseable<164f9784393a>.Waypoint.advance"
+    }
+  ],
+  "call_graph": {
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Auditable.entryCount.get": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Auditable.entryCount.set": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Auditable.record": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Loggable.log": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Meters.raw.get": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Meters.scaled": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Priority.isUrgent.get": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository._bump": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.build": [
+      [
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository._bump",
+        151
+      ]
+    ],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.merge": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.of": [
+      [
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.seeded",
+        141
+      ]
+    ],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.operator-:0": [
+      [
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.new",
+        134
+      ]
+    ],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.operator-:1": [
+      [
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.new",
+        138
+      ]
+    ],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.operator[]:1": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.operator[]=:2": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.version.get": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.version.set": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.summarise": [
+      [
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.build",
+        227
+      ]
+    ],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.tally.get": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.tally.set": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Shape.area": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Widget.build": [
+      [
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.describe",
+        161
+      ]
+    ],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>._reset": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.classify": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.computeTotal": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.describe": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.extension$String.shout": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.extension$int.shout": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.retryBudget.get": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.retryBudget.set": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.shout": [],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.splitLabel": [],
+    "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>.Constants.describe": [],
+    "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>.KeyValueStore.export": [],
+    "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>.KeyValueStore.get": [],
+    "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>.KeyValueStore.set": [],
+    "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>.Waypoint.advance": [],
+    "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>._Const.run": [],
+    "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>.export": [],
+    "flow-characterization::parser_test_dart_grammar_upgrade<6384473a7271>.buildTween": [],
+    "flow-characterization::parser_test_dart_grammar_upgrade<6384473a7271>.copyCounts": [],
+    "flow-characterization::parser_test_dart_grammar_upgrade<6384473a7271>.onCollision": [],
+    "flow-characterization::parser_test_dart_grammar_upgrade<6384473a7271>.render": [],
+    "flow-characterization::parser_test_dart_grammar_upgrade<6384473a7271>.waitThenFill": [],
+    "flow-characterization::parser_test_dart_unparseable<164f9784393a>.Waypoint.advance": []
+  },
+  "call_graph_built": true,
+  "callable_components": 45,
+  "circular": [],
+  "components_by_depth": [
+    {
+      "count": 42,
+      "depth": 0,
+      "ids": [
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Auditable.entryCount.get",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Auditable.entryCount.set",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Auditable.record",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Loggable.log",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Meters.raw.get",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Meters.scaled",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Priority.isUrgent.get",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository._bump",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.merge",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.of",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.operator-:0",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.operator-:1",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.operator[]:1",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.operator[]=:2",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.version.get",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.version.set",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.tally.get",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.tally.set",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Shape.area",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>._reset",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.classify",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.computeTotal",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.describe",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.extension$String.shout",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.extension$int.shout",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.retryBudget.get",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.retryBudget.set",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.shout",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.splitLabel",
+        "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>.Constants.describe",
+        "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>.KeyValueStore.export",
+        "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>.KeyValueStore.get",
+        "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>.KeyValueStore.set",
+        "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>.Waypoint.advance",
+        "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>._Const.run",
+        "flow-characterization::parser_test_dart_declaring_constructors<57a4b2f715ec>.export",
+        "flow-characterization::parser_test_dart_grammar_upgrade<6384473a7271>.buildTween",
+        "flow-characterization::parser_test_dart_grammar_upgrade<6384473a7271>.copyCounts",
+        "flow-characterization::parser_test_dart_grammar_upgrade<6384473a7271>.onCollision",
+        "flow-characterization::parser_test_dart_grammar_upgrade<6384473a7271>.render",
+        "flow-characterization::parser_test_dart_grammar_upgrade<6384473a7271>.waitThenFill",
+        "flow-characterization::parser_test_dart_unparseable<164f9784393a>.Waypoint.advance"
+      ]
+    },
+    {
+      "count": 2,
+      "depth": 1,
+      "ids": [
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.build",
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Widget.build"
+      ]
+    },
+    {
+      "count": 1,
+      "depth": 2,
+      "ids": [
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.summarise"
+      ]
+    }
+  ],
+  "dart_inferred_named_param_types": [
+    {
+      "callee": "flow-characterization::parser_test_dart<5db2f4947d7a>.describe",
+      "parameter": "name",
+      "type": "String"
+    }
+  ],
+  "dependencies": {
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository._bump": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository._bump",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.build"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.build": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.build",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.summarise"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository._bump"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.new": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.new",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.of": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.of",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.seeded"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.operator-:0": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.operator-:0",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.new"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.operator-:1": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.operator-:1",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.new"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.seeded": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.seeded",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.summarise": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.summarise",
+      "coupling_strength": "low",
+      "dependency_depth": 2,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.build"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository._bump"
+      ]
+    },
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Widget.build": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_dart<5db2f4947d7a>.Widget.build",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.describe"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.describe": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_dart<5db2f4947d7a>.describe",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_dart<5db2f4947d7a>.Widget.build"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    }
+  },
+  "edges": 6,
+  "entry_points": [
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.summarise",
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.build",
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Widget.build"
+  ],
+  "fixtures": [
+    "parser_test_dart.dart",
+    "parser_test_dart_declaring_constructors.dart",
+    "parser_test_dart_directives.dart",
+    "parser_test_dart_grammar_upgrade.dart",
+    "parser_test_dart_unparseable.dart"
+  ],
+  "flow_cut_at_depth_one": {
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.summarise": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.summarise",
+          "component": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.build",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.summarise:227",
+          "line_number": 227,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": true,
+      "start_component": "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.summarise",
+      "total_depth": 1
+    }
+  },
+  "flows": {
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.build": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.build",
+          "component": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository._bump",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.build:151",
+          "line_number": 151,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.build",
+      "total_depth": 1
+    },
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.summarise": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.summarise",
+          "component": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.build",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.summarise:227",
+          "line_number": 227,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.build",
+          "component": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository._bump",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.build:151",
+          "line_number": 151,
+          "sequence_number": 2
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.summarise",
+      "total_depth": 2
+    },
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Widget.build": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_dart<5db2f4947d7a>.Widget.build",
+          "component": "flow-characterization::parser_test_dart<5db2f4947d7a>.describe",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_dart<5db2f4947d7a>.Widget.build:161",
+          "line_number": 161,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_dart<5db2f4947d7a>.Widget.build",
+      "total_depth": 1
+    }
+  },
+  "inferred_param_types": {
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.build": {},
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.seeded": {
+      "0": "Map"
+    }
+  },
+  "language": "dart",
+  "max_depth": 2,
+  "parsed_trees_kept_after_build": 0,
+  "reverse_call_graph": {
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository._bump": [
+      "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.build"
+    ],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.build": [
+      "flow-characterization::parser_test_dart<5db2f4947d7a>.RepositoryReport.summarise"
+    ],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.new": [
+      "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.operator-:0",
+      "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.operator-:1"
+    ],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.seeded": [
+      "flow-characterization::parser_test_dart<5db2f4947d7a>.Repository.of"
+    ],
+    "flow-characterization::parser_test_dart<5db2f4947d7a>.describe": [
+      "flow-characterization::parser_test_dart<5db2f4947d7a>.Widget.build"
+    ]
+  },
+  "schema_version": 1
+}

@@ -1,0 +1,789 @@
+{
+  "call_depths": [
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java<513940b00442>.StringHelper.clean"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java<513940b00442>.StringHelper.isEmpty"
+    },
+    {
+      "depth": 2,
+      "id": "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java<513940b00442>.UserRepository.findById"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java<513940b00442>.UserRepository.save"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java<513940b00442>.UserService.UserValidator.validate"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java<513940b00442>.UserService.getVersion"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java<513940b00442>.UserService.logActivity"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java<513940b00442>.UserService.notifyAdmin"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java<513940b00442>.UserService.validateUser"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.AbstractInner.abstractMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Circle.area"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.InnerClass.innerMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.InnerClass.privateInnerMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.LocalClass.localMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Person.createDefault"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Person.isAdult"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Rectangle.area"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Shape.area"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Shape.commonMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.StaticNestedClass.instanceNestedMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.StaticNestedClass.staticNestedMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Status.action#1242"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Status.action#12422"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Status.action#6844"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Status.commonMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.TestInterface.defaultMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.TestInterface.staticInterfaceMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.anonymousClassExample"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.arrayMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.boundedGenericMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.extraMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.factorial"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.finalMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.genericMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.higherOrderMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.lambdaExamples"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.main"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodReferenceExamples"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodReturningFunction"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodWithException"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodWithLocalClass"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.multiGenericMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.nativeMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.privateMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.protectedMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.regularMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.run"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.staticMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.strictfpMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.switchExpressionMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.synchronizedMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.toString"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.tryWithResourcesMethod"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.varArgsMethod"
+    }
+  ],
+  "call_graph": {
+    "flow-characterization::parser_test_java<513940b00442>.StringHelper.clean": [],
+    "flow-characterization::parser_test_java<513940b00442>.StringHelper.isEmpty": [],
+    "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser": [
+      [
+        "flow-characterization::parser_test_java<513940b00442>.StringHelper.clean",
+        111
+      ],
+      [
+        "flow-characterization::parser_test_java<513940b00442>.UserService.addUser",
+        113
+      ]
+    ],
+    "flow-characterization::parser_test_java<513940b00442>.UserRepository.findById": [],
+    "flow-characterization::parser_test_java<513940b00442>.UserRepository.save": [],
+    "flow-characterization::parser_test_java<513940b00442>.UserService.UserValidator.validate": [],
+    "flow-characterization::parser_test_java<513940b00442>.UserService.addUser": [
+      [
+        "flow-characterization::parser_test_java<513940b00442>.StringHelper.clean",
+        40
+      ],
+      [
+        "flow-characterization::parser_test_java<513940b00442>.UserService.validateUser",
+        41
+      ],
+      [
+        "flow-characterization::parser_test_java<513940b00442>.UserService.notifyAdmin",
+        43
+      ],
+      [
+        "flow-characterization::parser_test_java<513940b00442>.UserService.logActivity",
+        44
+      ]
+    ],
+    "flow-characterization::parser_test_java<513940b00442>.UserService.getVersion": [],
+    "flow-characterization::parser_test_java<513940b00442>.UserService.logActivity": [],
+    "flow-characterization::parser_test_java<513940b00442>.UserService.notifyAdmin": [],
+    "flow-characterization::parser_test_java<513940b00442>.UserService.validateUser": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.AbstractInner.abstractMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Circle.area": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.InnerClass.innerMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.InnerClass.privateInnerMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.LocalClass.localMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Person.createDefault": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Person.isAdult": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Rectangle.area": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Shape.area": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Shape.commonMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.StaticNestedClass.instanceNestedMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.StaticNestedClass.staticNestedMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Status.action#1242": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Status.action#12422": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Status.action#6844": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Status.commonMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.TestInterface.defaultMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.TestInterface.staticInterfaceMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.anonymousClassExample": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.arrayMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.boundedGenericMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.extraMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.factorial": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.finalMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.genericMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.higherOrderMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.lambdaExamples": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.main": [
+      [
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.lambdaExamples",
+        319
+      ],
+      [
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodReferenceExamples",
+        322
+      ],
+      [
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.higherOrderMethod",
+        325
+      ]
+    ],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodReferenceExamples": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodReturningFunction": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodWithException": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodWithLocalClass": [
+      [
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.LocalClass.localMethod",
+        167
+      ]
+    ],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.multiGenericMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.nativeMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.privateMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.protectedMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.regularMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.run": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.staticMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.strictfpMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.switchExpressionMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.synchronizedMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.toString": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.tryWithResourcesMethod": [],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.varArgsMethod": []
+  },
+  "call_graph_built": true,
+  "callable_components": 56,
+  "circular": [],
+  "components_by_depth": [
+    {
+      "count": 52,
+      "depth": 0,
+      "ids": [
+        "flow-characterization::parser_test_java<513940b00442>.StringHelper.clean",
+        "flow-characterization::parser_test_java<513940b00442>.StringHelper.isEmpty",
+        "flow-characterization::parser_test_java<513940b00442>.UserRepository.findById",
+        "flow-characterization::parser_test_java<513940b00442>.UserRepository.save",
+        "flow-characterization::parser_test_java<513940b00442>.UserService.UserValidator.validate",
+        "flow-characterization::parser_test_java<513940b00442>.UserService.getVersion",
+        "flow-characterization::parser_test_java<513940b00442>.UserService.logActivity",
+        "flow-characterization::parser_test_java<513940b00442>.UserService.notifyAdmin",
+        "flow-characterization::parser_test_java<513940b00442>.UserService.validateUser",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.AbstractInner.abstractMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Circle.area",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.InnerClass.innerMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.InnerClass.privateInnerMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.LocalClass.localMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Person.createDefault",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Person.isAdult",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Rectangle.area",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Shape.area",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Shape.commonMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.StaticNestedClass.instanceNestedMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.StaticNestedClass.staticNestedMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Status.action#1242",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Status.action#12422",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Status.action#6844",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.Status.commonMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.TestInterface.defaultMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.TestInterface.staticInterfaceMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.anonymousClassExample",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.arrayMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.boundedGenericMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.extraMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.factorial",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.finalMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.genericMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.higherOrderMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.lambdaExamples",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodReferenceExamples",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodReturningFunction",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodWithException",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.multiGenericMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.nativeMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.privateMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.protectedMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.regularMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.run",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.staticMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.strictfpMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.switchExpressionMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.synchronizedMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.toString",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.tryWithResourcesMethod",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.varArgsMethod"
+      ]
+    },
+    {
+      "count": 3,
+      "depth": 1,
+      "ids": [
+        "flow-characterization::parser_test_java<513940b00442>.UserService.addUser",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.main",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodWithLocalClass"
+      ]
+    },
+    {
+      "count": 1,
+      "depth": 2,
+      "ids": [
+        "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser"
+      ]
+    }
+  ],
+  "dart_inferred_named_param_types": [],
+  "dependencies": {
+    "flow-characterization::parser_test_java<513940b00442>.StringHelper.clean": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_java<513940b00442>.StringHelper.clean",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_java<513940b00442>.UserService.addUser",
+        "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser",
+      "coupling_strength": "low",
+      "dependency_depth": 2,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_java<513940b00442>.StringHelper.clean",
+        "flow-characterization::parser_test_java<513940b00442>.UserService.addUser"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::parser_test_java<513940b00442>.UserService.logActivity",
+        "flow-characterization::parser_test_java<513940b00442>.UserService.notifyAdmin",
+        "flow-characterization::parser_test_java<513940b00442>.UserService.validateUser"
+      ]
+    },
+    "flow-characterization::parser_test_java<513940b00442>.UserService.addUser": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser",
+      "coupling_strength": "medium",
+      "dependency_depth": 1,
+      "dependents": [
+        "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_java<513940b00442>.StringHelper.clean",
+        "flow-characterization::parser_test_java<513940b00442>.UserService.validateUser",
+        "flow-characterization::parser_test_java<513940b00442>.UserService.notifyAdmin",
+        "flow-characterization::parser_test_java<513940b00442>.UserService.logActivity"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_java<513940b00442>.UserService.logActivity": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_java<513940b00442>.UserService.logActivity",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_java<513940b00442>.UserService.addUser"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_java<513940b00442>.UserService.notifyAdmin": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_java<513940b00442>.UserService.notifyAdmin",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_java<513940b00442>.UserService.addUser"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_java<513940b00442>.UserService.validateUser": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_java<513940b00442>.UserService.validateUser",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_java<513940b00442>.UserService.addUser"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.LocalClass.localMethod": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.LocalClass.localMethod",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodWithLocalClass"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.higherOrderMethod": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.higherOrderMethod",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.main"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.lambdaExamples": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.lambdaExamples",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.main"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.main": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.main",
+      "coupling_strength": "medium",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.lambdaExamples",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodReferenceExamples",
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.higherOrderMethod"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodReferenceExamples": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodReferenceExamples",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.main"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodWithLocalClass": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodWithLocalClass",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.LocalClass.localMethod"
+      ],
+      "transitive_dependencies": []
+    }
+  },
+  "edges": 10,
+  "entry_points": [
+    "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser",
+    "flow-characterization::parser_test_java<513940b00442>.UserService.addUser",
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.main"
+  ],
+  "fixtures": [
+    "parser_test_java.java",
+    "parser_test_java_comprehensive.java"
+  ],
+  "flow_cut_at_depth_one": {
+    "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser",
+          "component": "flow-characterization::parser_test_java<513940b00442>.StringHelper.clean",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser:111",
+          "line_number": 111,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser",
+          "component": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser:113",
+          "line_number": 113,
+          "sequence_number": 2
+        }
+      ],
+      "incomplete": true,
+      "start_component": "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser",
+      "total_depth": 2
+    }
+  },
+  "flows": {
+    "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser",
+          "component": "flow-characterization::parser_test_java<513940b00442>.StringHelper.clean",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser:111",
+          "line_number": 111,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser",
+          "component": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser:113",
+          "line_number": 113,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser",
+          "component": "flow-characterization::parser_test_java<513940b00442>.StringHelper.clean",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser:40",
+          "line_number": 40,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser",
+          "component": "flow-characterization::parser_test_java<513940b00442>.UserService.validateUser",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser:41",
+          "line_number": 41,
+          "sequence_number": 4
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser",
+          "component": "flow-characterization::parser_test_java<513940b00442>.UserService.notifyAdmin",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser:43",
+          "line_number": 43,
+          "sequence_number": 5
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser",
+          "component": "flow-characterization::parser_test_java<513940b00442>.UserService.logActivity",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser:44",
+          "line_number": 44,
+          "sequence_number": 6
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser",
+      "total_depth": 6
+    },
+    "flow-characterization::parser_test_java<513940b00442>.UserService.addUser": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser",
+          "component": "flow-characterization::parser_test_java<513940b00442>.StringHelper.clean",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser:40",
+          "line_number": 40,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser",
+          "component": "flow-characterization::parser_test_java<513940b00442>.UserService.validateUser",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser:41",
+          "line_number": 41,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser",
+          "component": "flow-characterization::parser_test_java<513940b00442>.UserService.notifyAdmin",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser:43",
+          "line_number": 43,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser",
+          "component": "flow-characterization::parser_test_java<513940b00442>.UserService.logActivity",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser:44",
+          "line_number": 44,
+          "sequence_number": 4
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_java<513940b00442>.UserService.addUser",
+      "total_depth": 4
+    },
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.main": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.main",
+          "component": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.lambdaExamples",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.main:319",
+          "line_number": 319,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.main",
+          "component": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodReferenceExamples",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.main:322",
+          "line_number": 322,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.main",
+          "component": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.higherOrderMethod",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.main:325",
+          "line_number": 325,
+          "sequence_number": 3
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.main",
+      "total_depth": 3
+    }
+  },
+  "inferred_param_types": {
+    "flow-characterization::parser_test_java<513940b00442>.StringHelper.clean": {
+      "0": "String"
+    },
+    "flow-characterization::parser_test_java<513940b00442>.UserService.addUser": {
+      "0": "String",
+      "1": "String"
+    },
+    "flow-characterization::parser_test_java<513940b00442>.UserService.logActivity": {},
+    "flow-characterization::parser_test_java<513940b00442>.UserService.notifyAdmin": {
+      "0": "String"
+    },
+    "flow-characterization::parser_test_java<513940b00442>.UserService.validateUser": {
+      "0": "String"
+    },
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.higherOrderMethod": {}
+  },
+  "language": "java",
+  "max_depth": 2,
+  "parsed_trees_kept_after_build": 0,
+  "reverse_call_graph": {
+    "flow-characterization::parser_test_java<513940b00442>.StringHelper.clean": [
+      "flow-characterization::parser_test_java<513940b00442>.UserService.addUser",
+      "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser"
+    ],
+    "flow-characterization::parser_test_java<513940b00442>.UserService.addUser": [
+      "flow-characterization::parser_test_java<513940b00442>.UserProcessor.processUser"
+    ],
+    "flow-characterization::parser_test_java<513940b00442>.UserService.logActivity": [
+      "flow-characterization::parser_test_java<513940b00442>.UserService.addUser"
+    ],
+    "flow-characterization::parser_test_java<513940b00442>.UserService.notifyAdmin": [
+      "flow-characterization::parser_test_java<513940b00442>.UserService.addUser"
+    ],
+    "flow-characterization::parser_test_java<513940b00442>.UserService.validateUser": [
+      "flow-characterization::parser_test_java<513940b00442>.UserService.addUser"
+    ],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.LocalClass.localMethod": [
+      "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodWithLocalClass"
+    ],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.higherOrderMethod": [
+      "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.main"
+    ],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.lambdaExamples": [
+      "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.main"
+    ],
+    "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.methodReferenceExamples": [
+      "flow-characterization::parser_test_java_comprehensive<2c152827233d>.JavaFunctionSyntaxTest.main"
+    ]
+  },
+  "schema_version": 1
+}
