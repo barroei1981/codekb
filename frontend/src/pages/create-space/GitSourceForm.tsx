@@ -17,9 +17,10 @@ import {
   hostInAllowlist,
 } from "./gitUrl";
 import { LabelWithInfo, SupportedLanguageBadges } from "./FieldLabels";
+import type { SourceType } from "./useCreateSpaceSubmit";
 
 interface GitSourceFormInput {
-  sourceType: "git" | "upload";
+  sourceType: SourceType;
   allowedHosts: string[] | null;
   allowCredsInUrl: boolean;
 }

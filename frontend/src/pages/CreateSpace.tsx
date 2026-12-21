@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import Form from "@cloudscape-design/components/form";
 import FormField from "@cloudscape-design/components/form-field";
 import Select from "@cloudscape-design/components/select";
@@ -19,13 +19,10 @@ import BreadcrumbGroup from "@cloudscape-design/components/breadcrumb-group";
 import Tiles from "@cloudscape-design/components/tiles";
 import Badge from "@cloudscape-design/components/badge";
 import DisabledTooltip from "../components/DisabledTooltip";
-import { api, SpaceSummary } from "../api/client";
-import {
-  deriveSpaceNameFromGitUrl,
-  findDuplicateSpaces,
-  friendlyGitError,
-} from "./create-space/gitUrl";
+import { api } from "../api/client";
+import { findDuplicateSpaces } from "./create-space/gitUrl";
 import GitSourceForm, { useGitSourceForm } from "./create-space/GitSourceForm";
+import { useCreateSpaceSubmit, type SourceType } from "./create-space/useCreateSpaceSubmit";
 import UploadSourceForm from "./create-space/UploadSourceForm";
 import { useCreateSpaceConfig } from "./create-space/useCreateSpaceConfig";
 import { DuplicateStatus, formatSpaceDate } from "./create-space/DuplicateStatus";
@@ -53,8 +50,6 @@ const LANGUAGE_OPTIONS = [
   { label: "Terraform only", value: "terraform" },
 ];
 
-type SourceType = "git" | "upload";
-
 export default function CreateSpace() {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
@@ -65,7 +60,6 @@ export default function CreateSpace() {
   // Upload fields
   const [spaceName, setSpaceName] = useState("");
   const [zipFile, setZipFile] = useState<File | null>(null);
-  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
   // Shared fields
   const [language, setLanguage] = useState(LANGUAGE_OPTIONS[0]);
@@ -81,10 +75,6 @@ export default function CreateSpace() {
   const outputLanguage =
     pickedOutputLanguage ?? outputLanguageOptions.find((o) => o.value === uiLanguage) ?? outputLanguageOptions[0];
   const [omitLowBusinessRelevance, setOmitLowBusinessRelevance] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  // Pre-submit duplicate re-check (drives the submit button spinner so the
-  // fresh /spaces fetch doesn't look like a dead pause).
-  const [checkingDuplicates, setCheckingDuplicates] = useState(false);
   const [flash, setFlash] = useState<FlashbarProps.MessageDefinition[]>([]);
   const {
     infraReady,
@@ -98,20 +88,16 @@ export default function CreateSpace() {
   const gitForm = useGitSourceForm({ sourceType, allowedHosts, allowCredsInUrl });
   const { gitUrl, branch, gitSpaceName, isGitValid } = gitForm;
 
-  const queryClient = useQueryClient();
   // Existing spaces, reused from the shared ["spaces"] cache, for a live hint as
   // the user types. Always refetch on mount so returning to this form right
   // after creating a space sees the newest list rather than a stale cache. The
-  // authoritative duplicate check happens at submit with a fresh fetch (below).
+  // authoritative duplicate check happens at submit with a fresh fetch in useCreateSpaceSubmit.
   const { data: existingSpaces = [] } = useQuery({
     queryKey: ["spaces"],
     queryFn: () => api.listSpaces(),
     refetchOnMount: "always",
     staleTime: 0,
   });
-  // Advisory duplicate dialog: holds the matching spaces while it's open.
-  const [duplicateMatches, setDuplicateMatches] = useState<SpaceSummary[]>([]);
-  const [duplicateModalVisible, setDuplicateModalVisible] = useState(false);
 
   // The deployment can turn these options off after the user has picked them.
   useEffect(() => {
@@ -130,107 +116,29 @@ export default function CreateSpace() {
     [sourceType, gitUrl, existingSpaces]
   );
 
-  // The actual create call, shared by the normal submit and the modal's
-  // "Create anyway" action.
-  const createGitSpace = async () => {
-    setSubmitting(true);
-    try {
-      const result = await api.createSpace({
-        git_url: gitUrl,
-        branch: branch.trim() || undefined,
-        space_name: gitSpaceName.trim() || undefined,
-        summarize,
-        omit_low_business_relevance: omitLowBusinessRelevance,
-        overview_language: outputLanguage.value,
-        analysis_language: outputLanguage.value,
-      });
-      // Keep the shared list current so a back-to-back second create (and other
-      // pages) immediately see this new space.
-      queryClient.invalidateQueries({ queryKey: ["spaces"] });
-      const newSpaceId = typeof result?.space_id === "string" ? result.space_id : null;
-      navigate(newSpaceId ? `/spaces/${newSpaceId}` : "/spaces");
-    } catch (e: any) {
-      setFlash([
-        {
-          type: "error",
-          content: `${t("createSpace.failedToStart")} ${friendlyGitError(e.message, allowedHosts, t)}`,
-          dismissible: true,
-          onDismiss: () => setFlash([]),
-        },
-      ]);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleGitSubmit = async () => {
-    // Re-check against the latest server state at click time (another user may
-    // have indexed this repo since the form loaded). The button shows a spinner
-    // meanwhile, so the fetch isn't a dead pause. On any failure we fall back to
-    // the cached hint rather than blocking creation.
-    setCheckingDuplicates(true);
-    let matches = gitDuplicates;
-    try {
-      const latest = await api.listSpaces();
-      queryClient.setQueryData(["spaces"], latest);
-      matches = findDuplicateSpaces(latest, gitUrl);
-    } catch {
-      // keep the cached-memo fallback
-    } finally {
-      setCheckingDuplicates(false);
-    }
-    if (matches.length > 0) {
-      setDuplicateMatches(matches);
-      setDuplicateModalVisible(true);
-      return;
-    }
-    await createGitSpace();
-  };
-
-  const handleUploadSubmit = async () => {
-    if (!zipFile || !spaceName.trim()) return;
-    setSubmitting(true);
-    setUploadProgress(0);
-    try {
-      // 1. Get presigned URL
-      const { space_id, upload_url } = await api.getUploadUrl({
-        space_name: spaceName,
-        summarize,
-        omit_low_business_relevance: omitLowBusinessRelevance,
-      });
-
-      // 2. Upload zip to S3
-      setUploadProgress(30);
-      await api.uploadZipToS3(upload_url, zipFile);
-      setUploadProgress(70);
-
-      // 3. Trigger analysis
-      await api.startUploadAnalysis({
-        space_id,
-        space_name: spaceName,
-        summarize,
-        omit_low_business_relevance: omitLowBusinessRelevance,
-        overview_language: outputLanguage.value,
-        analysis_language: outputLanguage.value,
-      });
-      setUploadProgress(100);
-      navigate(`/spaces/${space_id}`);
-    } catch (e: any) {
-      setFlash([
-        {
-          type: "error",
-          content: `${t("createSpace.failedToUpload")} ${e.message}`,
-          dismissible: true,
-          onDismiss: () => setFlash([]),
-        },
-      ]);
-    } finally {
-      setSubmitting(false);
-      setUploadProgress(null);
-    }
-  };
-
-  const handleSubmit = sourceType === "git" ? handleGitSubmit : handleUploadSubmit;
+  const {
+    submitting,
+    checkingDuplicates,
+    duplicateMatches,
+    duplicateModalVisible,
+    handleSubmit,
+    confirmDuplicate,
+    dismissDuplicate,
+    uploadProgress,
+  } = useCreateSpaceSubmit({
+    sourceType,
+    gitUrl,
+    branch,
+    gitSpaceName,
+    spaceName,
+    zipFile,
+    summarize,
+    omitLowBusinessRelevance,
+    outputLanguage,
+    allowedHosts,
+    gitDuplicates,
+    setFlash,
+  });
 
   const isUploadValid = spaceName.trim().length > 0 && zipFile !== null;
   const isValid = sourceType === "git" ? isGitValid : isUploadValid;
@@ -252,7 +160,7 @@ export default function CreateSpace() {
 
       <Modal
         visible={duplicateModalVisible}
-        onDismiss={() => setDuplicateModalVisible(false)}
+        onDismiss={dismissDuplicate}
         header={t("createSpace.dupHeader")}
         footer={
           <Box float="right">
@@ -262,14 +170,11 @@ export default function CreateSpace() {
               <Button
                 variant="normal"
                 loading={submitting}
-                onClick={() => {
-                  setDuplicateModalVisible(false);
-                  createGitSpace();
-                }}
+                onClick={confirmDuplicate}
               >
                 {t("createSpace.dupCreateAnyway")}
               </Button>
-              <Button variant="primary" onClick={() => setDuplicateModalVisible(false)}>
+              <Button variant="primary" onClick={dismissDuplicate}>
                 {t("common.cancel")}
               </Button>
             </SpaceBetween>
