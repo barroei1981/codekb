@@ -11,7 +11,6 @@ from __future__ import annotations
 import socket  # noqa: F401  pinned module name; tests reach socket through it
 import subprocess  # noqa: F401  pinned module name; tests reach subprocess through it
 import threading
-import time
 from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Callable
@@ -20,9 +19,10 @@ from ..analysis.orchestrator import AnalysisOrchestrator, AnalysisContext
 from ..persistence.knowledge_base_manager import KnowledgeBaseManager
 from ..core.config import ConfigError, get_config, require_config
 from ..core.language_directive import LanguageDirective
-from ..core.logging_utils import get_logger
-from ..gitcreds.providers import get_provider, get_visibility  # noqa: F401  re-exported
+from ..gitcreds.providers import get_visibility  # noqa: F401  re-exported
 from ..gitcreds.resolver import resolve_repo_credential  # noqa: F401  re-exported
+from . import job_start, space_status_store
+from .analysis_pipeline import AnalysisPipeline
 from .component_queries import ComponentQueries
 from .errors import (
     HyperspaceNotFoundError,
@@ -32,49 +32,32 @@ from .errors import (
     SpaceBusyError,  # noqa: F401  re-exported
     SpaceNotFoundError,
 )
-from . import job_start
 from .git_access import (  # noqa: F401  re-exported
-    _GIT_SUBPROCESS_ENV,
-    _embedded_url_token,
-    build_git_env,
-    lookup_repo_visibility,
+    _GIT_SUBPROCESS_ENV, _embedded_url_token, build_git_env, lookup_repo_visibility,
     resolve_git_auth,
 )
 from .git_url_policy import (  # noqa: F401  re-exported
-    ALLOWED_GIT_URL_SCHEMES,
-    _host_in_allowlist,
-    agent_hopper_enabled,
-    allowed_git_hosts,
-    business_relevance_enabled,
-    git_private_addresses_allowed,
-    git_url_credentials_allowed,
-    overview_generation_enabled,
-    validate_git_host,
-    validate_git_url,
-    zip_upload_enabled,
-)
-from .outbound_address_policy import (  # noqa: F401  re-exported
-    _blocked_address_category,
-    _resolve_host_addresses,
+    ALLOWED_GIT_URL_SCHEMES, _host_in_allowlist, agent_hopper_enabled, allowed_git_hosts,
+    business_relevance_enabled, git_private_addresses_allowed, git_url_credentials_allowed,
+    overview_generation_enabled, validate_git_host, validate_git_url, zip_upload_enabled,
 )
 from .hyperspace_overview import HyperspaceOverviews
 from .hyperspaces import QUERYABLE_STATUSES, Hyperspaces  # noqa: F401  re-exported
+from .outbound_address_policy import (  # noqa: F401  re-exported
+    _blocked_address_category, _resolve_host_addresses,
+)
 from .pipeline_pool import pipeline_pool  # noqa: F401  re-exported
-from .analysis_pipeline import AnalysisPipeline
 from .source_acquisition import SourceAcquisition
 from .space_catalog import SpaceCatalog, SpaceLanguageSettingsView
-from . import space_status_store
+from .space_context import SpaceContext
+from .space_ids import (  # noqa: F401  re-exported
+    _slugify_to_space_id, generate_space_id, generate_space_id_from_name, generate_unique_space_id,
+)
 from .space_overview import SpaceOverviews
 from .space_runs import SpaceRuns
 from .space_status_store import SpaceStatusStore
 from .space_status_view import SpaceStatusView
 from .upload_intake import UploadIntake, _is_git_dir_member, safe_extract_zip  # noqa: F401  re-exported
-from .space_ids import (  # noqa: F401  re-exported
-    _slugify_to_space_id,
-    generate_space_id,
-    generate_space_id_from_name,
-    generate_unique_space_id,
-)
 
 # The local source cache — its root path, its scratch-directory conventions, and
 # the startup sweep — lives in source_provider, which owns that cache end to end.
@@ -87,8 +70,6 @@ from .source_provider import (
     SourceCodeProvider,
     sweep_source_cache_scratch,
 )
-
-logger = get_logger(__name__)
 
 
 class CodeKBService:
@@ -167,119 +148,16 @@ class CodeKBService:
         self.space_runs = SpaceRuns(self, self.kb_manager)
         self.catalog = SpaceCatalog(self)
         self.status_store = SpaceStatusStore(self)
-
-    # ── helpers ──────────────────────────────────────────────────────────
-
-    def _ensure_context_cached(self, space_id: str) -> None:
-        """Load a space's context into memory if missing, so reading its source
-        also keeps its KB + call graph resident.
-
-        Best-effort — any error is swallowed so warming never fails the read (no KB
-        yet, or an S3 hiccup). A real context load elsewhere still raises.
-        """
-        try:
-            self._load_context(space_id)
-        except SpaceNotFoundError:
-            pass
-        except Exception as e:
-            logger.debug(f"Could not warm context for '{space_id}': {e}")
+        self.context = SpaceContext(self)
 
     def _load_context(self, space_id: str) -> AnalysisContext:
-        """Load space context (KB + catalog + flow analyzer), cached per space."""
-        # Drop the cached context if the KB changed in S3 (TTL-gated).
-        self._reconcile_version(space_id)
-        with self._context_cache_lock:
-            cached = self._context_cache.get(space_id)
-            if cached is not None:
-                self._context_cache.move_to_end(space_id)  # now most recently used
-                return cached
-
-        # Loaded outside the lock on purpose: load_space reads S3 and can take
-        # seconds. Holding the lock across it would make one slow space block cache
-        # lookups for every other space.
-        try:
-            ctx = self.orchestrator.load_space(space_id)
-        except FileNotFoundError:
-            raise SpaceNotFoundError(space_id)
-        if ctx is None:
-            raise SpaceNotFoundError(space_id)
-
-        # Tag with the version it was built from (the provider compares it to the
-        # on-disk tree to decide re-hydration).
-        ctx.etag = self._read_kb_etag(space_id)
-        ctx.checked_at = time.monotonic()
-
-        with self._context_cache_lock:
-            # The lock was released during the load, so another thread may have
-            # cached this same space meanwhile. Prefer the entry already there, so
-            # callers share one object instead of accumulating duplicate copies.
-            existing = self._context_cache.get(space_id)
-            if existing is not None:
-                self._context_cache.move_to_end(space_id)
-                return existing
-            self._context_cache[space_id] = ctx
-
-            while len(self._context_cache) > self._max_cached_spaces:
-                evicted_id, _ = self._context_cache.popitem(last=False)
-                logger.debug(
-                    f"Evicted coldest space context '{evicted_id}' "
-                    f"(cache at limit {self._max_cached_spaces})"
-                )
-        return ctx
-
-    def _reconcile_version(self, space_id: str) -> None:
-        """Drop the cached context if knowledge_base.json changed in S3.
-
-        One HEAD per space per TTL. Never raises.
-        """
-        if self._refresh_check_ttl_s <= 0:
-            return
-        now = time.monotonic()
-        with self._context_cache_lock:
-            ctx = self._context_cache.get(space_id)
-            if ctx is None:
-                return  # nothing cached → the load sets the baseline
-            if (now - ctx.checked_at) < self._refresh_check_ttl_s:
-                return  # within TTL
-            recorded = ctx.etag
-
-        latest = self._read_kb_etag(space_id)  # HEAD outside the lock
-        with self._context_cache_lock:
-            ctx = self._context_cache.get(space_id)
-            if ctx is None or latest is None:
-                return  # gone, or HEAD failed (rare) → retry next call
-            if recorded is not None and recorded != latest:
-                logger.info(f"Space '{space_id}' knowledge base changed; dropping context")
-                # Pop inline, not invalidate_context: we already hold the (non-reentrant) lock.
-                self._context_cache.pop(space_id, None)
-            else:
-                ctx.etag = latest
-                ctx.checked_at = now
-
-    def _read_kb_etag(self, space_id: str) -> str | None:
-        """Current S3 ETag of a space's knowledge_base.json, via HEAD. None on a miss."""
-        try:
-            bucket = self.kb_manager._get_s3_bucket()
-            key = self.kb_manager._get_s3_key(space_id)
-            resp = self.kb_manager.s3_client.head_object(Bucket=bucket, Key=key)
-            etag = resp.get("ETag")
-            return etag if isinstance(etag, str) else None
-        except Exception as e:
-            logger.debug(f"Could not read knowledge base ETag for '{space_id}': {e}")
-            return None
+        return self.context._load_context(space_id)
 
     def _get_current_etag(self, space_id: str) -> str | None:
-        """The ETag of the cached context, for the provider's disk-staleness check."""
-        with self._context_cache_lock:
-            ctx = self._context_cache.get(space_id)
-            return ctx.etag if ctx else None
+        return self.context._get_current_etag(space_id)
 
     def invalidate_context(self, space_id: str) -> None:
-        """Remove a space from the context cache."""
-        with self._context_cache_lock:
-            self._context_cache.pop(space_id, None)
-
-    # ── source code management ──────────────────────────────────────────
+        self.context.invalidate_context(space_id)
 
     def _source_local_path(self, space_id: str) -> Path:
         """Local path of a space's cached source tree."""
@@ -296,94 +174,19 @@ class CodeKBService:
         return self.source_provider.work_path(space_id, WORK_DIR_ANALYSIS)
 
     def _source_s3_key(self, space_id: str) -> str:
-        """S3 key for the archived source tarball."""
-        return self.source_provider.source_s3_key(space_id)
+        return self.context._source_s3_key(space_id)
 
     def read_source(self, space_id: str, rel_path: str) -> str:
-        """Read one file from a space's source.
-
-        Front door: warms the context cache, then reads via the provider (hydrates
-        from S3 on a miss, retries once if the tree is evicted mid-read).
-
-        Args:
-            space_id: Space to read from.
-            rel_path: Path relative to the source root.
-
-        Returns:
-            File contents, with undecodable bytes replaced.
-
-        Raises:
-            ValueError: If rel_path escapes the source root.
-            FileNotFoundError: If the file does not exist in the repository.
-            SourceNotAvailableError: If the archive cannot be fetched from S3.
-        """
-        self._ensure_context_cached(space_id)
-        return self.source_provider.read_text(space_id, rel_path)
+        return self.context.read_source(space_id, rel_path)
 
     def list_source(self, space_id: str, rel_path: str = "") -> list[tuple[str, bool]]:
-        """List the visible children of a directory in a space's source.
-
-        Front door: warms the context cache, then lists via the provider. See
-        ``read_source`` for details.
-
-        Args:
-            space_id: Space to list from.
-            rel_path: Directory relative to the source root. Empty for the root.
-
-        Returns:
-            ``(path relative to the source root, is a directory)`` pairs, sorted by
-            name.
-
-        Raises:
-            ValueError: If rel_path escapes the source root.
-            NotADirectoryError: If the path is not a directory in the repository.
-            SourceNotAvailableError: If the archive cannot be fetched from S3.
-        """
-        self._ensure_context_cached(space_id)
-        return self.source_provider.list_dir(space_id, rel_path)
+        return self.context.list_source(space_id, rel_path)
 
     def ensure_source_local(self, space_id: str) -> Path:
-        """Ensure a space's source is local and return its root.
-
-        Front door for callers that need the root path to walk themselves: warms
-        the context cache, then hydrates from S3 on a miss.
-
-        Prefer ``read_source`` / ``list_source`` for a single file or a listing —
-        they retry once if the tree is evicted mid-read, which a bare path can't.
-
-        Args:
-            space_id: Space whose source is needed.
-
-        Returns:
-            Path to the extracted source root.
-
-        Raises:
-            SourceNotAvailableError: If the archive cannot be fetched from S3.
-        """
-        self._ensure_context_cached(space_id)
-        return self.source_provider.source_root(space_id)
+        return self.context.ensure_source_local(space_id)
 
     def source_subdir(self, space_id: str, rel_path: str = "") -> Path:
-        """Safe absolute path to a subdirectory of a space's source.
-
-        Front door for callers that walk a subtree themselves: warms the context
-        cache, hydrates on a miss, and rejects a rel_path that escapes the root.
-
-        Args:
-            space_id: Space whose source is needed.
-            rel_path: Directory relative to the source root. Empty for the root.
-
-        Returns:
-            The resolved absolute path (which may or may not exist yet).
-
-        Raises:
-            ValueError: If rel_path escapes the source root.
-            SourceNotAvailableError: If the archive cannot be fetched from S3.
-        """
-        root = self.ensure_source_local(space_id)
-        return self.source_provider.resolve_within(root, rel_path)
-
-    # ── space management ──────────────────────────────────────────────
+        return self.context.source_subdir(space_id, rel_path)
 
     def list_spaces(self) -> list[dict[str, Any]]:
         return self.catalog.list_spaces()
@@ -393,8 +196,6 @@ class CodeKBService:
 
     async def delete_space(self, space_id: str) -> dict[str, Any]:
         return await self.catalog.delete_space(space_id)
-
-    # ── S3 status helpers ───────────────────────────────────────────────
 
     def read_space_language_settings(self, space_id: str) -> SpaceLanguageSettingsView:
         return self.catalog.read_space_language_settings(space_id)
@@ -419,9 +220,7 @@ class CodeKBService:
     def _read_status(self, space_id: str) -> dict[str, Any] | None:
         return self.status_store._read_status(space_id)
 
-    def _read_status_with_etag(
-        self, space_id: str
-    ) -> tuple[dict[str, Any] | None, str | None]:
+    def _read_status_with_etag(self, space_id: str) -> tuple[dict[str, Any] | None, str | None]:
         return self.status_store._read_status_with_etag(space_id)
 
     def mark_space_deleting(self, space_id: str) -> None:
@@ -443,9 +242,6 @@ class CodeKBService:
     _model_metadata = staticmethod(space_status_store._model_metadata)
     _creation_usage = staticmethod(space_status_store._creation_usage)
     _record_recurring_usage = staticmethod(space_status_store._record_recurring_usage)
-
-
-    # ── source acquisition steps ───────────────────────────────────────
 
     def _fetch_remote_refs(
         self, git_url: str, env: dict[str, str] | None = None
@@ -472,8 +268,6 @@ class CodeKBService:
     ) -> dict[str, Any] | None:
         return self.source_acquisition._acquire_source_upload(space_id, source_dir, space_name)
 
-    # ── unified pipeline ────────────────────────────────────────────────
-
     def _run_pipeline(
         self,
         space_id: str,
@@ -497,10 +291,7 @@ class CodeKBService:
             space_id, source_dir, ctx, omit_low_business_relevance
         )
 
-    def _run_space_overview(
-        self,
-        space_id: str,
-    ) -> dict[str, Any] | None:
+    def _run_space_overview(self, space_id: str) -> dict[str, Any] | None:
         return self.space_overviews._run_space_overview(space_id)
 
     def get_space_overview_document(self, space_id: str, doc_key: str) -> str:
@@ -556,8 +347,6 @@ class CodeKBService:
             analysis_language,
         )
 
-    # ── space refresh ──────────────────────────────────────────────────
-
     def refresh_space(
         self,
         space_id: str,
@@ -577,8 +366,6 @@ class CodeKBService:
     def _fail_in_progress_refresh_steps(self, status: dict[str, Any], now_iso: str) -> None:
         self.space_runs._fail_in_progress_refresh_steps(status, now_iso)
 
-    # ── zip upload ──────────────────────────────────────────────────────
-
     def _upload_s3_key(self, space_id: str) -> str:
         return self.upload_intake._upload_s3_key(space_id)
 
@@ -591,10 +378,6 @@ class CodeKBService:
     def _generate_unique_space_id(
         self, raw: str, from_git_url: bool = False, max_attempts: int = 5
     ) -> str:
-        """Generate a space ID that doesn't collide with an existing space.
-
-        Retries with a fresh random suffix up to max_attempts times.
-        """
         return generate_unique_space_id(
             raw,
             lambda space_id: self._read_status(space_id) is not None,
@@ -639,22 +422,14 @@ class CodeKBService:
     def get_analysis_status(self, space_id: str) -> dict[str, Any]:
         return self.status_view.get_analysis_status(space_id)
 
-    # ── global metrics ────────────────────────────────────────────────────
-
-    def get_global_metrics(
-        self, spaces: list[dict[str, Any]] | None = None
-    ) -> dict[str, Any]:
+    def get_global_metrics(self, spaces: list[dict[str, Any]] | None = None) -> dict[str, Any]:
         return self.status_view.get_global_metrics(spaces)
-
-    # ── raw knowledge base ──────────────────────────────────────────────
 
     def get_knowledge_base_raw(self, space_id: str) -> dict[str, Any]:
         return self.component_queries.get_knowledge_base_raw(space_id)
 
     def _vector_keys_for_space(self, space_id: str) -> list[str]:
         return self.component_queries.vector_keys_for_space(space_id)
-
-    # ── code querying ───────────────────────────────────────────────────
 
     def find_component(self, space_id: str, name: str) -> dict[str, Any] | None:
         return self.component_queries.find_component(space_id, name)
@@ -665,9 +440,7 @@ class CodeKBService:
     def get_vector_description(self, space_id: str, component_id: str) -> str | None:
         return self.component_queries.get_vector_description(space_id, component_id)
 
-    def get_vector_descriptions(
-        self, space_id: str, component_ids: list[str]
-    ) -> dict[str, str]:
+    def get_vector_descriptions(self, space_id: str, component_ids: list[str]) -> dict[str, str]:
         return self.component_queries.get_vector_descriptions(space_id, component_ids)
 
     def search_components(
@@ -682,8 +455,6 @@ class CodeKBService:
 
     def get_stats(self, space_id: str) -> dict[str, Any]:
         return self.component_queries.get_stats(space_id)
-
-    # ── flow analysis ───────────────────────────────────────────────────
 
     def trace_flow(self, space_id: str, component: str, depth: int = 10) -> dict[str, Any] | None:
         return self.component_queries.trace_flow(space_id, component, depth)
@@ -703,8 +474,6 @@ class CodeKBService:
             space_id, component_id, depth
         )
 
-    # ── summarizer support ──────────────────────────────────────────────
-
     def get_max_depth(self, space_id: str) -> int:
         return self.component_queries.get_max_depth(space_id)
 
@@ -716,8 +485,6 @@ class CodeKBService:
 
     def get_business_relevance_tier(self, space_id: str, component_id: str) -> str | None:
         return self.component_queries.get_business_relevance_tier(space_id, component_id)
-
-    # ── semantic search ─────────────────────────────────────────────────
 
     def semantic_search(
         self, query: str, n_results: int | None = None, space_id: str | None = None
@@ -747,8 +514,6 @@ class CodeKBService:
         except ValueError:
             return str(file_path)
         return str(self.source_provider.cache_path(space_id) / relative)
-
-    # ── hyperspaces ─────────────────────────────────────────────────────
 
     def _hyperspace_s3_key(self, hyperspace_id: str) -> str:
         return self.hyperspaces.hyperspace_s3_key(hyperspace_id)
@@ -796,8 +561,6 @@ class CodeKBService:
 
     def _write_hyperspace(self, cfg: dict[str, Any], *, if_match: str | None = None) -> None:
         self.hyperspaces.write_hyperspace(cfg, if_match=if_match)
-
-    # ── hyperspace overview (summary-of-summaries) ──────────────────────
 
     def get_hyperspace_overview_document(self, hyperspace_id: str, doc_key: str) -> str:
         return self.hyperspace_overviews.get_hyperspace_overview_document(hyperspace_id, doc_key)
