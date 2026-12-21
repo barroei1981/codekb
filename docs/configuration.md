@@ -25,7 +25,7 @@ the resources.
 | `CODEKB_S3_BUCKET`, `CODEKB_S3_REGION` | Knowledge-base bucket and its region |
 | `CODEKB_S3_VECTORS_BUCKET`, `CODEKB_S3_VECTORS_INDEX`, `CODEKB_S3_VECTORS_REGION` | Vector bucket, index and region |
 | `CODEKB_BEDROCK_MODEL_ID`, `CODEKB_BEDROCK_REGION` | Default model and the region to call Bedrock in. See [Models](#models) |
-| `CODEKB_ALLOWED_GIT_HOSTS` | Hosts CodeKB may clone from, e.g. `github.com`. Empty disables Git URLs |
+| `CODEKB_ALLOWED_GIT_HOSTS` | Hosts CodeKB may clone from, e.g. `github.com`. Empty disables Git URLs. Config key `git.allowed_hosts` |
 | `OTEL_LOGS_EXPORTER` | `none` or `otlp`. See [Logs](#logs) |
 
 Set these from the output of `setup_aws.sh`:
