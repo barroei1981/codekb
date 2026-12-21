@@ -1,9 +1,11 @@
 """Space-changing operations take the space lock: a second one is refused with 409 space_busy."""
 
+import asyncio
 import json
 import threading
 import time
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -13,8 +15,10 @@ from starlette.testclient import TestClient
 import src.api.auth as auth_mod
 from src.api.gates import gate_read, gate_write
 from src.api.routes import analysis, spaces
+from src.core.models import Component, ComponentType, KnowledgeBase
 from src.persistence.conditional_store import ConditionalStoreError
-from src.service.codekb_service import CodeKBService
+from src.persistence.knowledge_base_manager import KnowledgeBaseManager
+from src.service.codekb_service import CodeKBService, SpaceBusyError
 from src.service.space_lock import SpaceLock
 
 GIT_URL = "https://example.com/r.git"
@@ -231,3 +235,112 @@ def test_status_response_lock_is_null_when_the_lock_has_expired(svc, client):
     ).acquire("lock-expired-in-status", "refresh")
 
     assert client.get("/api/spaces/lock-expired-in-status/status").json()["lock"] is None
+
+
+def test_delete_while_refreshing_returns_409_space_busy(svc, client, running_refresh):
+    _seed_ready_space(svc, "lock-delete-during-refresh")
+    assert client.post("/api/spaces/lock-delete-during-refresh/refresh").status_code == 202
+
+    response = client.delete("/api/spaces/lock-delete-during-refresh")
+
+    assert response.status_code == 409, response.text
+    assert response.json()["reason"] == "space_busy"
+    assert response.json()["operation"] == "refresh"
+    assert svc._read_status("lock-delete-during-refresh")["status"] == "REFRESHING"
+
+
+def test_second_delete_while_deleting_names_the_delete(svc, client):
+    _seed_ready_space(svc, "lock-delete-twice")
+    svc.mark_space_deleting("lock-delete-twice")
+
+    response = client.delete("/api/spaces/lock-delete-twice")
+
+    assert response.status_code == 409
+    assert response.json()["operation"] == "delete"
+    asyncio.run(svc.delete_space("lock-delete-twice"))
+
+
+def test_delete_holds_the_lock_until_the_prefix_is_gone(svc):
+    _seed_ready_space(svc, "lock-delete-holds")
+    svc.mark_space_deleting("lock-delete-holds")
+    assert svc.space_lock.peek("lock-delete-holds").operation == "delete"
+
+    asyncio.run(svc.delete_space("lock-delete-holds"))
+
+    assert svc.space_lock.peek("lock-delete-holds") is None
+    listing = svc.kb_manager.s3_client.list_objects_v2(
+        Bucket=svc.kb_manager._get_s3_bucket(), Prefix="spaces/lock-delete-holds/"
+    )
+    assert listing["KeyCount"] == 0
+
+
+def test_delete_without_a_prior_mark_takes_the_lock_itself(svc):
+    _seed_ready_space(svc, "lock-delete-unmarked")
+    svc.space_lock.acquire("lock-delete-unmarked", "refresh")
+
+    with pytest.raises(SpaceBusyError) as refused:
+        asyncio.run(svc.delete_space("lock-delete-unmarked"))
+
+    assert refused.value.operation == "refresh"
+    assert svc._read_status("lock-delete-unmarked")["status"] == "READY"
+
+
+def test_a_delete_refused_for_indexing_gives_the_lock_back(svc):
+    svc.kb_manager.s3_client.put_object(
+        Bucket=svc.kb_manager._get_s3_bucket(),
+        Key="spaces/lock-delete-indexing/status.json",
+        Body=json.dumps({"space_id": "lock-delete-indexing", "status": "ANALYZING"}).encode(),
+        ContentType="application/json",
+    )
+
+    with pytest.raises(SpaceBusyError) as refused:
+        svc.mark_space_deleting("lock-delete-indexing")
+
+    assert refused.value.operation is None
+    assert svc.space_lock.peek("lock-delete-indexing") is None
+
+
+def test_delete_store_error_answers_503_and_leaves_the_space_alone(svc, client, monkeypatch):
+    _seed_ready_space(svc, "lock-delete-store-down")
+
+    def unreachable(*args, **kwargs):
+        raise ConditionalStoreError("bucket unreachable")
+
+    monkeypatch.setattr(svc.space_lock._store, "create_json", unreachable)
+
+    response = client.delete("/api/spaces/lock-delete-store-down")
+
+    assert response.status_code == 503
+    assert svc._read_status("lock-delete-store-down")["status"] == "READY"
+
+
+def test_list_spaces_skips_lock_only_prefix(svc):
+    svc.space_lock.acquire("lock-only-prefix", "settings")
+
+    listed = [space["space_id"] for space in svc.list_spaces()]
+
+    assert "lock-only-prefix" not in listed
+
+
+def test_list_spaces_legacy_kb_without_status_still_listed(svc):
+    legacy = KnowledgeBase(
+        space_id="lock-legacy-kb",
+        source_directory="/tmp/legacy",
+        components=[
+            Component(
+                id="lock-legacy-kb::mod.fn",
+                type=ComponentType.FUNCTION,
+                file_path=Path("mod.py"),
+                line_number=1,
+                end_line_number=3,
+                language="python",
+                space_id="lock-legacy-kb",
+            )
+        ],
+    )
+    KnowledgeBaseManager().export_knowledge_base(legacy)
+
+    entry = next(space for space in svc.list_spaces() if space["space_id"] == "lock-legacy-kb")
+
+    assert entry["status"] == "READY"
+    assert entry["authz_unresolved"] is True

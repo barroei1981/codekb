@@ -10,6 +10,7 @@ from ..core.config import require_config
 from ..core.logging_utils import get_logger
 from ..core.token_usage import operation_usage
 from .errors import SpaceBusyError, SpaceNotFoundError
+from .space_lock_scope import LocksHeldAcrossCalls
 
 if TYPE_CHECKING:
     from .codekb_service import CodeKBService
@@ -43,6 +44,7 @@ class SpaceStatusStore:
 
     def __init__(self, facade: "CodeKBService") -> None:
         self._facade = facade
+        self.locks_held_across_calls = LocksHeldAcrossCalls()
 
     def read_status(self, space_id: str) -> dict[str, Any] | None:
         """Public seam: a space's status record, or None. Used by authz/backfill."""
@@ -117,16 +119,23 @@ class SpaceStatusStore:
             # Space must exist to delete it
             raise SpaceNotFoundError(space_id)
 
-        if current.get("status") in ("ANALYZING", "SUMMARIZING", "REFRESHING"):
-            raise SpaceBusyError(space_id)
+        # Held until delete_space ends; a refusal or a failure before that gives it back.
+        locks = self.locks_held_across_calls
+        locks.take(self._facade.space_lock, space_id, "delete")
+        try:
+            if current.get("status") in ("ANALYZING", "SUMMARIZING", "REFRESHING"):
+                raise SpaceBusyError(space_id)
 
-        now = datetime.now(timezone.utc).isoformat()
-        current.update({
-            "space_id": space_id,
-            "status": "DELETING",
-            "updated_at": now,
-        })
-        self._facade._write_status(space_id, current)
+            now = datetime.now(timezone.utc).isoformat()
+            current.update({
+                "space_id": space_id,
+                "status": "DELETING",
+                "updated_at": now,
+            })
+            self._facade._write_status(space_id, current)
+        except BaseException:
+            locks.release(space_id)
+            raise
         logger.info(f"Marked space '{space_id}' as DELETING")
 
     def _update_pipeline_status(

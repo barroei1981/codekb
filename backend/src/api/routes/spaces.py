@@ -9,6 +9,7 @@ DELETE /spaces/{id}     — delete a space
 import asyncio
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from ...service.codekb_service import (
@@ -23,6 +24,7 @@ from ...core.language_directive import MAX_LANGUAGE_SETTING_LENGTH
 from ...authz.startup import require_authorization
 from ...service.codekb_service import CodeKBService
 from ..auth import current_auth_context, require_current_user
+from ..error_bodies import space_busy_response
 from ..gates import gate_read, gate_repo_read, gate_write
 
 router = APIRouter()
@@ -278,8 +280,10 @@ async def get_space(space_id: str, request: Request, _authz: None = Depends(gate
         raise HTTPException(status_code=404, detail=f"Space not found: {space_id}")
 
 
-@router.delete("/{space_id}", status_code=202)
-async def delete_space(space_id: str, request: Request, _authz: None = Depends(gate_write)) -> dict:
+@router.delete("/{space_id}", status_code=202, response_model=None)
+async def delete_space(
+    space_id: str, request: Request, _authz: None = Depends(gate_write)
+) -> dict | JSONResponse:
     """Delete a space and its knowledge base asynchronously.
 
     Returns 202 Accepted immediately and runs deletion in the background.
@@ -294,11 +298,15 @@ async def delete_space(space_id: str, request: Request, _authz: None = Depends(g
         codekb_service.mark_space_deleting(space_id)
     except SpaceNotFoundError:
         raise HTTPException(status_code=404, detail=f"Space not found: {space_id}")
-    except SpaceBusyError:
+    except SpaceBusyError as e:
+        if e.operation is not None:
+            return space_busy_response(e)
         raise HTTPException(
             status_code=409,
             detail=f"Space '{space_id}' is being indexed; retry once indexing finishes.",
         )
+    except ServiceError as e:
+        raise HTTPException(status_code=e.status_code, detail=str(e))
 
     # Schedule background deletion with exception logging
     async def _delete_with_logging():
