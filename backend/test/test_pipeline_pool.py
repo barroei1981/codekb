@@ -84,7 +84,7 @@ def pool():
     """A size-1 pool used in place of the process-wide one."""
     p = pp.PipelinePool(1)
     with (
-        patch("src.service.codekb_service.pipeline_pool", return_value=p),
+        patch("src.service.space_runs.pipeline_pool", return_value=p),
         patch("src.service.hyperspace_overview.pipeline_pool", return_value=p),
         patch("src.service.upload_intake.pipeline_pool", return_value=p),
         patch("src.service.space_overview.pipeline_pool", return_value=p),
@@ -267,12 +267,12 @@ def test_disabled_pool_lets_errors_before_submit_propagate():
 
 def test_disabled_pool_call_site_starts_its_job(monkeypatch):
     pool = pp.PipelinePool(0)
-    monkeypatch.setattr("src.service.codekb_service.pipeline_pool", lambda: pool)
+    monkeypatch.setattr("src.service.space_runs.pipeline_pool", lambda: pool)
     svc = CodeKBService.instance()
     ran = threading.Event()
     with (
-        patch("src.service.codekb_service.validate_git_url", side_effect=lambda u: u),
-        patch("src.service.codekb_service.lookup_repo_visibility", return_value="private"),
+        patch("src.service.space_runs.validate_git_url", side_effect=lambda u: u),
+        patch("src.service.space_runs.lookup_repo_visibility", return_value="private"),
         patch.object(svc, "_run_pipeline", side_effect=lambda *a, **k: ran.set()),
     ):
         assert svc.start_analysis(GIT_URL, actor_sub="sub-1")["status"] == "SUBMITTED"
@@ -381,8 +381,8 @@ def test_job_still_runs_and_slot_returns_if_watchdog_cannot_start(caplog):
 def test_create_refused_writes_no_status(full_pool, caplog):
     svc = CodeKBService.instance()
     with (
-        patch("src.service.codekb_service.validate_git_url", side_effect=lambda u: u),
-        patch("src.service.codekb_service.lookup_repo_visibility", return_value="private"),
+        patch("src.service.space_runs.validate_git_url", side_effect=lambda u: u),
+        patch("src.service.space_runs.lookup_repo_visibility", return_value="private"),
         patch.object(svc, "_run_pipeline") as run,
         patch.object(svc, "_write_status") as write,
     ):
@@ -453,8 +453,8 @@ def test_job_starting_call_site_hands_its_job_to_the_pool(pool):
     svc = CodeKBService.instance()
     ran = threading.Event()
     with (
-        patch("src.service.codekb_service.validate_git_url", side_effect=lambda u: u),
-        patch("src.service.codekb_service.lookup_repo_visibility", return_value="private"),
+        patch("src.service.space_runs.validate_git_url", side_effect=lambda u: u),
+        patch("src.service.space_runs.lookup_repo_visibility", return_value="private"),
         patch.object(svc, "_run_pipeline", side_effect=lambda *a, **k: ran.set()),
     ):
         res = svc.start_analysis(GIT_URL, actor_sub="sub-1")
@@ -493,8 +493,8 @@ def no_new_threads():
 def test_create_thread_start_failure_ends_failed(pool, no_new_threads):
     svc = CodeKBService.instance()
     with (
-        patch("src.service.codekb_service.validate_git_url", side_effect=lambda u: u),
-        patch("src.service.codekb_service.lookup_repo_visibility", return_value="private"),
+        patch("src.service.space_runs.validate_git_url", side_effect=lambda u: u),
+        patch("src.service.space_runs.lookup_repo_visibility", return_value="private"),
         patch.object(svc, "_generate_unique_space_id", return_value="sp-nothread"),
         patch.object(svc, "_run_pipeline") as run,
     ):
@@ -676,7 +676,7 @@ def test_create_space_returns_429_with_retry_after(full_pool):
     with (
         patch.object(auth_mod, "_REQUIRE_AUTH", False),
         patch("src.api.routes.spaces.gate_repo_read", return_value="private"),
-        patch("src.service.codekb_service.validate_git_url", side_effect=lambda u: u),
+        patch("src.service.space_runs.validate_git_url", side_effect=lambda u: u),
     ):
         resp = client.post("/api/spaces", json={"git_url": GIT_URL})
 
