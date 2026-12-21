@@ -10,10 +10,10 @@ import re
 import shutil
 import uuid
 from pathlib import Path
-from typing import List, Set, Optional, Iterator, Dict, Any, Pattern
+from typing import List, Set, Optional, Iterator, Dict, Any, Pattern, Union
 from .config import get_config, require_config
 from .logging_utils import get_logger, ErrorContext
-from .path_patterns import _ExcludeRule, _glob_to_regex, compile_pattern
+from .path_patterns import IgnorePatternSet, _glob_to_regex
 
 
 logger = get_logger(__name__)
@@ -58,25 +58,26 @@ class FileScanner:
     and file type filtering based on configuration.
     """
 
-    def __init__(self, exclude_patterns: Optional[List[str]] = None):
+    def __init__(self, exclude_patterns: Optional[Union[List[str], IgnorePatternSet]] = None):
         """
         Initialize file scanner.
 
         Args:
-            exclude_patterns: Optional list of exclusion patterns. ``None`` uses
-                the configured patterns; an empty list excludes nothing.
+            exclude_patterns: Optional list of deployment exclusion patterns, or
+                a ready ``IgnorePatternSet``. ``None`` uses the configured
+                patterns; an empty list excludes nothing.
         """
-        self.exclude_patterns = (
-            exclude_patterns
-            if exclude_patterns is not None
-            else get_config("analysis.exclude_patterns", [])
-        )
-        # Precompile patterns once; matching then just runs anchored regexes.
-        self._exclude_rules: List[_ExcludeRule] = [
-            rule
-            for pattern in self.exclude_patterns
-            if (rule := compile_pattern(pattern)) is not None
-        ]
+        if isinstance(exclude_patterns, IgnorePatternSet):
+            self._ignore_set = exclude_patterns
+        else:
+            self._ignore_set = IgnorePatternSet(
+                deployment=(
+                    exclude_patterns
+                    if exclude_patterns is not None
+                    else get_config("analysis.exclude_patterns", [])
+                )
+            )
+        self.exclude_patterns = self._ignore_set.deployment
         self.supported_languages = get_config("analysis.supported_languages", {})
         self.max_file_size_mb = require_config("analysis.max_file_size_mb")
         self.max_files_per_directory = require_config("analysis.max_files_per_directory")
@@ -322,7 +323,9 @@ class FileScanner:
                 dirs[:] = [
                     d
                     for d in dirs
-                    if not self._is_excluded(root_path / d, directory_path, is_dir=True)
+                    if not self._ignore_set.prune_directory(
+                        self._relative_posix(root_path / d, directory_path)
+                    )
                 ]
 
                 # Yield files that pass initial filters
@@ -372,13 +375,21 @@ class FileScanner:
         evaluated in ``scan_directory`` via ``_is_excluded``.
         """
         name = dir_path.name
-        for rule in self._exclude_rules:
-            if rule.match_basename and rule.regex.match(name):
+        for rule in self._ignore_set.rules:
+            if rule.match_basename and not rule.negate and rule.regex.match(name):
                 return True
         return False
 
+    @staticmethod
+    def _relative_posix(path: Path, root: Path) -> str:
+        try:
+            return path.relative_to(root).as_posix()
+        except ValueError:
+            # Not under root (unexpected); fall back to basename matching only.
+            return path.name
+
     def _is_excluded(self, path: Path, root: Path, is_dir: bool) -> bool:
-        """Check whether a path is excluded by any compiled rule.
+        """Check whether a path is excluded by the ignore rules.
 
         Args:
             path: The file or directory being tested.
@@ -386,20 +397,7 @@ class FileScanner:
             is_dir: True when ``path`` is a directory (directory-only rules
                 are skipped for files).
         """
-        name = path.name
-        try:
-            rel_posix = path.relative_to(root).as_posix()
-        except ValueError:
-            # Not under root (unexpected); fall back to basename matching only.
-            rel_posix = name
-
-        for rule in self._exclude_rules:
-            if rule.dir_only and not is_dir:
-                continue
-            target = name if rule.match_basename else rel_posix
-            if rule.regex.match(target):
-                return True
-        return False
+        return self._ignore_set.decide(self._relative_posix(path, root), is_dir=is_dir)
 
     def is_excluded_path(self, rel_path: str) -> bool:
         """Check a repo-relative file path, including its parent directories.
@@ -407,12 +405,7 @@ class FileScanner:
         For callers that hold paths rather than walking a tree (e.g. the refresh
         diff); ``scan_directory`` prunes excluded directories instead.
         """
-        root = Path()
-        path = Path(rel_path)
-        for parent in reversed(path.parents[:-1]):
-            if self._is_excluded(parent, root, is_dir=True):
-                return True
-        return self._is_excluded(path, root, is_dir=False)
+        return self._ignore_set.decide(Path(rel_path).as_posix(), is_dir=False)
 
 
 def ensure_directory_exists(directory_path: Path) -> None:
