@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
@@ -26,7 +26,6 @@ import Alert from "@cloudscape-design/components/alert";
 import ProgressBar from "@cloudscape-design/components/progress-bar";
 import Icon from "@cloudscape-design/components/icon";
 import { api, ApiError, GIT_CREDS_PATH } from "../api/client";
-import { useDefaultTopK } from "../hooks/useSearchDefaults";
 import MermaidBlock from "../components/MermaidBlock";
 import CopyButton from "../components/CopyButton";
 import { SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE, isSupportedLanguage } from "../i18n/languages";
@@ -40,17 +39,10 @@ import {
 } from "./space-detail/PipelineSteps";
 import { BusinessContextPanel, BusinessRelevanceSummary } from "./space-detail/BusinessRelevance";
 import { ComponentDetail } from "./space-detail/ComponentDetail";
+import { TYPE_OPTIONS, useComponentExplorer } from "./space-detail/useComponentExplorer";
 import { useSpaceStatus } from "./space-detail/useSpaceStatus";
 import { StatBox } from "./space-detail/StatBox";
 import { TokenConsumptionTable } from "./space-detail/TokenConsumptionTable";
-
-const TYPE_OPTIONS = [
-  { labelKey: "spaceDetail.typeAll", value: "" },
-  { labelKey: "spaceDetail.typeFunctions", value: "function" },
-  { labelKey: "spaceDetail.typeClasses", value: "class" },
-  { labelKey: "spaceDetail.typeMethods", value: "method" },
-  { labelKey: "spaceDetail.typeVariables", value: "variable" },
-];
 
 export default function SpaceDetail() {
   const { t, i18n } = useTranslation();
@@ -73,27 +65,45 @@ export default function SpaceDetail() {
   const [systemPatterns, setSystemPatterns] = useState<string[] | null>(null);
   const [refreshConfirmVisible, setRefreshConfirmVisible] = useState(false);
 
-  // Explorer: component search
-  const [searchPattern, setSearchPattern] = useState("");
-  const [typeFilter, setTypeFilter] = useState(TYPE_OPTIONS[0]);
-  const [components, setComponents] = useState<Record<string, any>[]>([]);
-  const [searchedPattern, setSearchedPattern] = useState<string | null>(null);
-  const [compLoading, setCompLoading] = useState(false);
-
-  // Explorer: semantic search
-  const defaultTopK = useDefaultTopK();
-  const [semanticQuery, setSemanticQuery] = useState("");
-  const [semanticTopK, setSemanticTopK] = useState<string>(String(defaultTopK));
-  const semanticTopKTouched = useRef(false);
-  const [semanticResults, setSemanticResults] = useState<Record<string, any>[]>([]);
-  const [searchedSemanticQuery, setSearchedSemanticQuery] = useState<string | null>(null);
-  const [semanticLoading, setSemanticLoading] = useState(false);
-
-  // Seed the Top K input from config once it arrives, unless the user has
-  // already edited it.
-  useEffect(() => {
-    if (!semanticTopKTouched.current) setSemanticTopK(String(defaultTopK));
-  }, [defaultTopK]);
+  const {
+    searchPattern,
+    setSearchPattern,
+    typeFilter,
+    setTypeFilter,
+    components,
+    searchedPattern,
+    compLoading,
+    semanticQuery,
+    setSemanticQuery,
+    semanticTopK,
+    setSemanticTopK,
+    semanticTopKTouched,
+    semanticResults,
+    searchedSemanticQuery,
+    semanticLoading,
+    syntacticDetail,
+    syntacticFlow,
+    syntacticDeps,
+    syntacticDetailLoading,
+    syntacticFlowLoading,
+    syntacticDepsLoading,
+    semanticDetail,
+    semanticFlow,
+    semanticDeps,
+    semanticDetailLoading,
+    semanticFlowLoading,
+    semanticDepsLoading,
+    syntacticDetailRef,
+    semanticDetailRef,
+    handleComponentSearch,
+    handleSemanticSearch,
+    handleSelectSyntactic,
+    handleSelectSemantic,
+    handleTraceSyntacticFlow,
+    handleTraceSemanticFlow,
+    handleShowSyntacticDeps,
+    handleShowSemanticDeps,
+  } = useComponentExplorer(spaceId, showError);
 
   useEffect(() => {
     api
@@ -116,21 +126,6 @@ export default function SpaceDetail() {
     loadStatus,
     loadSpace,
   } = useSpaceStatus(spaceId, showError);
-
-  // Explorer: detail panel (per-tab to avoid cross-tab bleed)
-  const [syntacticDetail, setSyntacticDetail] = useState<Record<string, any> | null>(null);
-  const [syntacticFlow, setSyntacticFlow] = useState<Record<string, any> | null>(null);
-  const [syntacticDeps, setSyntacticDeps] = useState<Record<string, any> | null>(null);
-  const [syntacticDetailLoading, setSyntacticDetailLoading] = useState(false);
-  const [syntacticFlowLoading, setSyntacticFlowLoading] = useState(false);
-  const [syntacticDepsLoading, setSyntacticDepsLoading] = useState(false);
-
-  const [semanticDetail, setSemanticDetail] = useState<Record<string, any> | null>(null);
-  const [semanticFlow, setSemanticFlow] = useState<Record<string, any> | null>(null);
-  const [semanticDeps, setSemanticDeps] = useState<Record<string, any> | null>(null);
-  const [semanticDetailLoading, setSemanticDetailLoading] = useState(false);
-  const [semanticFlowLoading, setSemanticFlowLoading] = useState(false);
-  const [semanticDepsLoading, setSemanticDepsLoading] = useState(false);
 
   // Space Overview
   const [overviewDocs, setOverviewDocs] = useState<Record<string, string>>({});
@@ -163,9 +158,6 @@ export default function SpaceDetail() {
   const [overviewEnabled, setOverviewEnabled] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTabId, setActiveTabId] = useState(() => searchParams.get("tab") || "codebase");
-
-  const syntacticDetailRef = useRef<HTMLDivElement>(null);
-  const semanticDetailRef = useRef<HTMLDivElement>(null);
 
   const isRefreshFailed = status?.status === "REFRESH_FAILED";
 
@@ -219,88 +211,6 @@ export default function SpaceDetail() {
         systemPatterns.some((p) => !spacePatterns.includes(p)));
     if (differs) setRefreshConfirmVisible(true);
     else handleRefresh();
-  };
-
-  // Explorer handlers
-  const handleComponentSearch = async () => {
-    if (!spaceId) return;
-    setCompLoading(true);
-    setSyntacticDetail(null); setSyntacticFlow(null); setSyntacticDeps(null);
-    try {
-      const params: { pattern?: string; type?: string } = {};
-      if (searchPattern.trim()) params.pattern = searchPattern.trim();
-      if (typeFilter.value) params.type = typeFilter.value;
-      setComponents(await api.listComponents(spaceId, params));
-      setSearchedPattern(searchPattern.trim());
-    } catch (e: any) { showError(t("spaceDetail.errComponentSearch", { message: e.message })); }
-    finally { setCompLoading(false); }
-  };
-
-  const handleSemanticSearch = async () => {
-    if (!spaceId || !semanticQuery.trim()) return;
-    setSemanticLoading(true);
-    setSemanticDetail(null); setSemanticFlow(null); setSemanticDeps(null);
-    try {
-      setSemanticResults(await api.semanticSearch(spaceId, semanticQuery.trim(), parseInt(semanticTopK) || defaultTopK));
-      setSearchedSemanticQuery(semanticQuery.trim());
-    }
-    catch (e: any) { showError(t("spaceDetail.errSemanticSearch", { message: e.message })); }
-    finally { setSemanticLoading(false); }
-  };
-
-  // Per-tab component selection handlers
-  const handleSelectSyntactic = async (name: string) => {
-    if (!spaceId) return;
-    setSyntacticDetailLoading(true); setSyntacticFlow(null); setSyntacticDeps(null);
-    try {
-      setSyntacticDetail(await api.findComponent(spaceId, name));
-      setTimeout(() => syntacticDetailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
-    }
-    catch (e: any) { showError(t("spaceDetail.errLoadComponent", { message: e.message })); }
-    finally { setSyntacticDetailLoading(false); }
-  };
-
-  const handleSelectSemantic = async (name: string) => {
-    if (!spaceId) return;
-    setSemanticDetailLoading(true); setSemanticFlow(null); setSemanticDeps(null);
-    try {
-      setSemanticDetail(await api.findComponent(spaceId, name));
-      setTimeout(() => semanticDetailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
-    }
-    catch (e: any) { showError(t("spaceDetail.errLoadComponent", { message: e.message })); }
-    finally { setSemanticDetailLoading(false); }
-  };
-
-  const handleTraceSyntacticFlow = async () => {
-    if (!spaceId || !syntacticDetail) return;
-    setSyntacticFlowLoading(true);
-    try { setSyntacticFlow(await api.traceFlow(spaceId, syntacticDetail.name)); }
-    catch (e: any) { showError(t("spaceDetail.errFlowTrace", { message: e.message })); }
-    finally { setSyntacticFlowLoading(false); }
-  };
-
-  const handleTraceSemanticFlow = async () => {
-    if (!spaceId || !semanticDetail) return;
-    setSemanticFlowLoading(true);
-    try { setSemanticFlow(await api.traceFlow(spaceId, semanticDetail.name)); }
-    catch (e: any) { showError(t("spaceDetail.errFlowTrace", { message: e.message })); }
-    finally { setSemanticFlowLoading(false); }
-  };
-
-  const handleShowSyntacticDeps = async () => {
-    if (!spaceId || !syntacticDetail) return;
-    setSyntacticDepsLoading(true);
-    try { setSyntacticDeps(await api.showDependencies(spaceId, syntacticDetail.name)); }
-    catch (e: any) { showError(t("spaceDetail.errDependencies", { message: e.message })); }
-    finally { setSyntacticDepsLoading(false); }
-  };
-
-  const handleShowSemanticDeps = async () => {
-    if (!spaceId || !semanticDetail) return;
-    setSemanticDepsLoading(true);
-    try { setSemanticDeps(await api.showDependencies(spaceId, semanticDetail.name)); }
-    catch (e: any) { showError(t("spaceDetail.errDependencies", { message: e.message })); }
-    finally { setSemanticDepsLoading(false); }
   };
 
   // A manual call always attempts a fetch (retries a previously failed doc).
