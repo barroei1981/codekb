@@ -13,6 +13,7 @@ from unittest.mock import patch
 import pytest
 
 from src.service.codekb_service import CodeKBService, safe_extract_zip
+from src.service.upload_intake import UploadIntake
 
 _10_MIB = 10 * 1024 * 1024
 
@@ -68,17 +69,20 @@ class TestSafeExtractZip:
 class TestMaxUploadBytes:
     def test_reads_configured_cap(self):
         codekb_service = object.__new__(CodeKBService)
-        with patch("src.service.codekb_service.get_config", return_value=500):
+        codekb_service.upload_intake = UploadIntake(codekb_service, None)
+        with patch("src.service.upload_intake.get_config", return_value=500):
             assert codekb_service._max_upload_bytes() == 500 * 1024 * 1024
 
     def test_fails_closed_when_unconfigured(self):
         codekb_service = object.__new__(CodeKBService)
-        with patch("src.service.codekb_service.get_config", return_value=None):
+        codekb_service.upload_intake = UploadIntake(codekb_service, None)
+        with patch("src.service.upload_intake.get_config", return_value=None):
             with pytest.raises(RuntimeError, match="max_upload_size_mb is not configured"):
                 codekb_service._max_upload_bytes()
 
     def test_extract_cap_derives_from_upload_cap_and_ratio(self):
         codekb_service = object.__new__(CodeKBService)
-        with patch("src.service.codekb_service.get_config", return_value=500):
+        codekb_service.upload_intake = UploadIntake(codekb_service, None)
+        with patch("src.service.upload_intake.get_config", return_value=500):
             expected = 500 * 1024 * 1024 * CodeKBService._MAX_DECOMPRESSION_RATIO
             assert codekb_service._max_extract_bytes() == expected

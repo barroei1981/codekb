@@ -86,6 +86,7 @@ def pool():
     with (
         patch("src.service.codekb_service.pipeline_pool", return_value=p),
         patch("src.service.hyperspace_overview.pipeline_pool", return_value=p),
+        patch("src.service.upload_intake.pipeline_pool", return_value=p),
     ):
         yield p
 
