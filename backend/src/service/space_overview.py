@@ -13,6 +13,8 @@ from ..core.token_usage import operation_usage
 from ..persistence.knowledge_base_manager import KnowledgeBaseManager
 from .errors import OverviewInProgressError, ServiceError, SpaceNotFoundError
 from .pipeline_pool import pipeline_pool
+from .space_lock import LockLease
+from .space_lock_scope import lock_held_until_submitted, run_locked
 
 if TYPE_CHECKING:
     from .codekb_service import CodeKBService
@@ -222,18 +224,26 @@ class SpaceOverviews:
         status, etag = self._facade._read_status_with_etag(space_id)
         if not status:
             raise SpaceNotFoundError(space_id)
+        # A second trigger while this space's own overview runs keeps its dedicated refusal
+        # (and message). Any other holder is refused by the lock before the state checks.
+        if status.get("status") == "READY" and self._facade._overview_run_is_fresh(status):
+            raise OverviewInProgressError(space_id)
+        with lock_held_until_submitted(self._facade.space_lock, space_id, "overview") as lease:
+            return self._claim_and_submit(space_id, overview_language, status, etag, lease)
+
+    def _claim_and_submit(
+        self,
+        space_id: str,
+        overview_language: str | None,
+        status: dict[str, Any],
+        etag: str | None,
+        lease: LockLease,
+    ) -> dict[str, Any]:
         if status.get("status") != "READY":
             raise ServiceError(
                 f"Space '{space_id}' is not READY (status: {status.get('status')}). "
                 f"Cannot generate overview."
             )
-        # Refuse a duplicate while a fresh run is in progress (double-click, retry
-        # after a slow response, or a second user) — otherwise a second generator
-        # starts, doubling Bedrock cost and making the final catalog depend on
-        # whichever run finishes last.
-        if self._facade._overview_run_is_fresh(status):
-            raise OverviewInProgressError(space_id)
-
         # Reserve a pipeline slot before the claim write, so a 429 leaves no
         # in_progress claim behind. A lost claim below returns the slot.
         with pipeline_pool().reserve("space_overview", space_id) as slot:
@@ -287,7 +297,13 @@ class SpaceOverviews:
                                 f"Failed to delete prior overview doc {s3_path}", exc_info=True
                             )
 
-                slot.submit(self._facade._run_space_overview, space_id)
+                run_locked(
+                    self._facade.space_lock,
+                    lease,
+                    slot,
+                    self._facade._run_space_overview,
+                    space_id,
+                )
 
         return {
             "space_id": space_id,

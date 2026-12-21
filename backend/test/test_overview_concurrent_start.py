@@ -21,7 +21,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from src.service.codekb_service import CodeKBService, OverviewInProgressError
+from src.service.codekb_service import CodeKBService, OverviewInProgressError, SpaceBusyError
 
 
 def _seed_ready_status(svc: CodeKBService, space_id: str, **extra) -> None:
@@ -174,4 +174,19 @@ def test_hyperspace_overview_conditional_write_loses_race_refuses(monkeypatch):
 
     with pytest.raises(OverviewInProgressError):
         svc.start_hyperspace_overview_generation("hs2")
+    assert worker.calls == 0
+
+
+def test_a_held_lock_refuses_the_overview_before_the_claim(monkeypatch):
+    svc = CodeKBService.instance()
+    _seed_ready_status(svc, "sp-lock-first")
+    svc.space_lock.acquire("sp-lock-first", "refresh")
+    worker = _BlockingWorker()
+    monkeypatch.setattr(CodeKBService, "_run_space_overview", worker)
+
+    with pytest.raises(SpaceBusyError) as refused:
+        svc.start_overview_generation("sp-lock-first")
+
+    assert refused.value.operation == "refresh"
+    assert "overview_status" not in svc._read_status("sp-lock-first")
     assert worker.calls == 0

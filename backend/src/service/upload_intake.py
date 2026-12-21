@@ -16,6 +16,7 @@ from ..core.logging_utils import get_logger
 from ..persistence.knowledge_base_manager import KnowledgeBaseManager
 from .errors import ServiceError
 from .pipeline_pool import pipeline_pool
+from .space_lock_scope import lock_held_until_submitted, run_locked
 
 if TYPE_CHECKING:
     from .codekb_service import CodeKBService
@@ -316,7 +317,13 @@ class UploadIntake:
         source_dir = self._facade._analysis_work_path(space_id)
         # Reserve before the ANALYZING write: on a 429 the status record and the
         # uploaded zip are untouched, so the same upload can be started again.
-        with pipeline_pool().reserve("upload_analysis", space_id) as slot:
+        lock = self._facade.space_lock
+        # The lock comes before the ANALYZING write: a second start of the same upload that
+        # passed the checks above must be refused before it can overwrite this run's status.
+        with (
+            lock_held_until_submitted(lock, space_id, "upload_analysis") as lease,
+            pipeline_pool().reserve("upload_analysis", space_id) as slot,
+        ):
             self._facade._write_status(space_id, status_data)
             # Nothing has run yet: put the PENDING_UPLOAD record back so the same
             # upload can be started again, as after a 429. With no record to put
@@ -332,7 +339,10 @@ class UploadIntake:
                 },
             )
             with self._facade._undo_unless_submitted(slot, undo):
-                slot.submit(
+                run_locked(
+                    lock,
+                    lease,
+                    slot,
                     self._facade._run_pipeline,
                     space_id,
                     source_dir,

@@ -17,7 +17,8 @@ infrastructure together.
   conditional writes, with its settings `CODEKB_LOCK_LEASE_SECONDS`,
   `CODEKB_LOCK_RENEW_SECONDS` and `CODEKB_LOCK_STOP_POLL_SECONDS` (see
   [Configuration](docs/configuration.md#coordination)).
-- A space refresh and a space delete take the space lock for the whole run. A second
+- Every space-changing operation (analysis, zip upload analysis, refresh, overview
+  generation and delete) takes the space lock for the whole run. A second
   operation on the same space is refused with `409` and the body `{"detail", "reason":
   "space_busy", "operation", "since"}`, and `GET /api/spaces/{id}/status` reports the
   holder in a new `lock` field (`null` when the space is free). If the lock cannot be

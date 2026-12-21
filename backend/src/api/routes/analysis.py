@@ -18,6 +18,7 @@ from ...service.codekb_service import (
     overview_generation_enabled,
 )
 from ...core.language_directive import MAX_LANGUAGE_SETTING_LENGTH
+from ...service.errors import SpaceLockUnavailableError
 from ..auth import get_current_user, require_current_user
 from ..error_bodies import space_busy_response
 from ..gates import gate_read, gate_write
@@ -199,13 +200,13 @@ class GenerateOverviewRequest(BaseModel):
     )
 
 
-@router.post("/{space_id}/generate-overview", status_code=202)
+@router.post("/{space_id}/generate-overview", status_code=202, response_model=None)
 async def generate_overview(
     space_id: str,
     request: Request,
     body: GenerateOverviewRequest | None = None,
     _authz: None = Depends(gate_write),
-) -> dict:
+) -> dict | JSONResponse:
     """Trigger Space Overview generation for an existing READY space."""
     require_current_user(request)
     if not overview_generation_enabled():
@@ -219,5 +220,9 @@ async def generate_overview(
         )
     except SpaceNotFoundError:
         raise HTTPException(status_code=404, detail=f"Space not found: {space_id}")
+    except SpaceBusyError as e:
+        return space_busy_response(e)
+    except SpaceLockUnavailableError as e:
+        raise HTTPException(status_code=e.status_code, detail=str(e))
     except ServiceError as e:
         raise HTTPException(status_code=409, detail=str(e))

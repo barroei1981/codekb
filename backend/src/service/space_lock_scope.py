@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from typing import Any
 
 from .pipeline_pool import PipelineSlot
 from .space_lock import LeaseKeeper, LockLease, SpaceLock
@@ -23,21 +24,32 @@ def lock_held_until_submitted(
 
 
 def run_locked(
-    lock: SpaceLock, lease: LockLease, slot: PipelineSlot, job: Callable[[], None]
+    lock: SpaceLock,
+    lease: LockLease,
+    slot: PipelineSlot,
+    job: Callable[..., None],
+    *args: Any,
+    **kwargs: Any,
 ) -> None:
     """Submit ``job`` on the pool slot; the lease is kept renewed while it runs and released after.
 
     If the thread cannot start, ``submit`` raises and the lease stays with the caller's
     ``lock_held_until_submitted`` block, which releases it.
     """
-    slot.submit(_run_holding_lease, lock, lease, job)
+    slot.submit(_run_holding_lease, lock, lease, job, args, kwargs)
 
 
-def _run_holding_lease(lock: SpaceLock, lease: LockLease, job: Callable[[], None]) -> None:
+def _run_holding_lease(
+    lock: SpaceLock,
+    lease: LockLease,
+    job: Callable[..., None],
+    args: tuple[Any, ...],
+    kwargs: dict[str, Any],
+) -> None:
     keeper = LeaseKeeper(lock, lease)
     keeper.start()
     try:
-        job()
+        job(*args, **kwargs)
     finally:
         keeper.stop()
         lock.release(keeper.lease)
