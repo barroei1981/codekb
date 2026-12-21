@@ -338,12 +338,6 @@ class RefreshOrchestrator:
     def _compute_current_language_set(self) -> list[str]:
         return language_set.compute_current_language_set(self)
 
-    def _read_recorded_language_set(self) -> list[str] | None:
-        return language_set.read_recorded_language_set(self)
-
-    def _prior_kb_languages(self) -> set[str] | None:
-        return language_set.prior_kb_languages(self)
-
     def _ensure_prior_kb(self) -> KnowledgeBase | None:
         return language_set.ensure_prior_kb(self)
 
@@ -354,15 +348,7 @@ class RefreshOrchestrator:
 
     # ── Generated-file exclusion on the delta path ─────────────────────
 
-    def _partition_generated_files(
-        self, clone_dir: Path, candidates: list[str]
-    ) -> tuple[list[str], dict[str, int], set[str]]:
-        return language_set.partition_generated_files(self, clone_dir, candidates)
-
     # ── Dart split-library qualification on the delta path ─────────────
-
-    def _changed_dart_paths(self) -> list[str]:
-        return language_set.changed_dart_paths(self)
 
     def _prepare_dart_library_qualification(self, clone_dir: Path) -> dict[str, Any] | None:
         return parse_changed.prepare_dart_library_qualification(self, clone_dir)
@@ -382,23 +368,14 @@ class RefreshOrchestrator:
     def _step_stage_kb(self) -> None:
         publish.step_stage_kb(self)
 
-    def _demoted_vectors(self) -> frozenset[str]:
-        return publish.demoted_vectors(self)
-
     def _step_vector_deletes(self) -> None:
         publish.step_vector_deletes(self)
 
     def _step_commit_kb(self) -> None:
         publish.step_commit_kb(self)
 
-    def _space_statistics(self, kb: KnowledgeBase) -> dict[str, Any] | None:
-        return publish.space_statistics(self, kb)
-
     def _language_set_record_fields(self, *, swap_succeeded: bool) -> dict[str, Any]:
         return publish.language_set_record_fields(self, swap_succeeded=swap_succeeded)
-
-    def _drop_read_caches(self) -> Exception | None:
-        return finalize.drop_read_caches(self)
 
     def _step_invalidate_caches(self) -> None:
         finalize.step_invalidate_caches(self)
@@ -444,9 +421,6 @@ class RefreshOrchestrator:
         self, graph: dict[str, Any], roots: frozenset[str], max_hops: int
     ) -> set[str]:
         return call_graph_phase.reachable_within(graph, roots, max_hops)
-
-    def _rebase_merged_paths(self, *, to_absolute: bool) -> None:
-        merge.rebase_merged_paths(self, to_absolute=to_absolute)
 
     def _inject_merged_context(self) -> None:
         merge.inject_merged_context(self)
@@ -520,8 +494,3 @@ class RefreshOrchestrator:
                     extra={"space_id": self.space_id, "component_id": component_id, "error": str(exc)},
                 )
 
-    @staticmethod
-    def _build_reverse_call_graph(
-        call_graph: dict[str, Any],
-    ) -> dict[str, list[str]]:
-        return call_graph_phase.build_reverse_call_graph(call_graph)

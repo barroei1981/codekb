@@ -30,7 +30,7 @@ def step_language_set(ctx: RefreshContext) -> None:
 
     current = ctx._compute_current_language_set()
     ctx._current_language_set = current
-    recorded = ctx._read_recorded_language_set()
+    recorded = read_recorded_language_set(ctx)
     ctx._recorded_language_set = recorded
 
     current_set = set(current)
@@ -39,7 +39,7 @@ def step_language_set(ctx: RefreshContext) -> None:
         # prior KB, which merge loads much later; load it here and hand the object
         # to merge, so merge still sees exactly the KB it would have imported.
         ctx._language_set_case = "no_record"
-        prior_languages = ctx._prior_kb_languages()
+        prior_languages = prior_kb_languages(ctx)
         if prior_languages is None:
             # The prior KB could not be read, so which languages are absent is
             # unknown — and unknown is not 'all of them'. Reconcile nothing; merge
