@@ -441,6 +441,12 @@ security:
     #   "max-age=31536000; includeSubDomains"
     hsts: ""
 
+# Git
+git:
+  # Hosts CodeKB may clone from, comma or whitespace separated (env
+  # CODEKB_ALLOWED_GIT_HOSTS). Empty rejects every host, so Git URLs are disabled.
+  allowed_hosts: ""
+
 # Feature flags
 #
 # Per-deployment toggles for optional product features. Each is overridable at

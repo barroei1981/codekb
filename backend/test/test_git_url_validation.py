@@ -22,6 +22,7 @@ from unittest.mock import patch
 
 import pytest
 
+from test.config_reload_support import set_env_and_reload_config
 from src.service.codekb_service import (
     ALLOWED_GIT_URL_SCHEMES,
     CodeKBService,
@@ -48,7 +49,7 @@ def _default_allowlist(monkeypatch):
 
     Allowlist-focused tests override or clear it.
     """
-    monkeypatch.setenv("CODEKB_ALLOWED_GIT_HOSTS", _DEFAULT_ALLOWLIST)
+    set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", _DEFAULT_ALLOWLIST)
 
 
 @pytest.fixture(autouse=True)
@@ -78,7 +79,7 @@ class TestAccepts:
 
     def test_allowlisted_private_ip_literal_passes(self, monkeypatch):
         """A customer-VPC Git server addressed by RFC-1918 literal passes when allowlisted."""
-        monkeypatch.setenv("CODEKB_ALLOWED_GIT_HOSTS", "10.0.1.50")
+        set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", "10.0.1.50")
         assert (
             validate_git_url("https://10.0.1.50/org/repo.git") == "https://10.0.1.50/org/repo.git"
         )
@@ -197,12 +198,12 @@ class TestFailClosed:
     """With no allowlist configured, every otherwise-valid host is rejected."""
 
     def test_unset_allowlist_rejects_public_host(self, monkeypatch):
-        monkeypatch.delenv("CODEKB_ALLOWED_GIT_HOSTS", raising=False)
+        set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", None)
         with pytest.raises(ServiceError, match="No Git hosts are permitted"):
             validate_git_url("https://github.com/org/repo.git")
 
     def test_empty_allowlist_rejects_public_host(self, monkeypatch):
-        monkeypatch.setenv("CODEKB_ALLOWED_GIT_HOSTS", "   ")
+        set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", "   ")
         with pytest.raises(ServiceError, match="No Git hosts are permitted"):
             validate_git_url("https://github.com/org/repo.git")
 
@@ -211,25 +212,25 @@ class TestHostAllowlist:
     """CODEKB_ALLOWED_GIT_HOSTS matching — the authoritative SSRF control."""
 
     def test_host_not_in_allowlist_is_rejected(self, monkeypatch):
-        monkeypatch.setenv("CODEKB_ALLOWED_GIT_HOSTS", "git.example.org")
+        set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", "git.example.org")
         with pytest.raises(ServiceError, match="not in the allowed Git hosts list"):
             validate_git_url("https://github.com/org/repo.git")
 
     def test_exact_host_match_passes(self, monkeypatch):
-        monkeypatch.setenv("CODEKB_ALLOWED_GIT_HOSTS", "github.com")
+        set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", "github.com")
         assert validate_git_url("https://github.com/org/repo.git")
 
     def test_subdomain_of_allowlisted_host_passes(self, monkeypatch):
-        monkeypatch.setenv("CODEKB_ALLOWED_GIT_HOSTS", "example.org")
+        set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", "example.org")
         assert validate_git_url("https://git.example.org/pkg/repo.git")
 
     def test_allowlist_accepts_comma_or_whitespace_separators(self, monkeypatch):
-        monkeypatch.setenv("CODEKB_ALLOWED_GIT_HOSTS", "git.example.org, github.com  gitlab.com")
+        set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", "git.example.org, github.com  gitlab.com")
         assert validate_git_url("https://gitlab.com/org/repo.git")
 
     def test_lookalike_suffix_is_not_a_subdomain_match(self, monkeypatch):
         """'evilexample.org' must not match an 'example.org' allowlist entry."""
-        monkeypatch.setenv("CODEKB_ALLOWED_GIT_HOSTS", "example.org")
+        set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", "example.org")
         with pytest.raises(ServiceError, match="not in the allowed Git hosts list"):
             validate_git_url("https://evilexample.org/org/repo.git")
 
@@ -308,14 +309,14 @@ class TestApiInputParameters:
             mock_run.assert_not_called()
 
     def test_list_remote_branches_rejects_when_allowlist_unset(self, monkeypatch):
-        monkeypatch.delenv("CODEKB_ALLOWED_GIT_HOSTS", raising=False)
+        set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", None)
         with patch("src.service.codekb_service.subprocess.run") as mock_run:
             with pytest.raises(ServiceError, match="No Git hosts are permitted"):
                 self._codekb_service().list_remote_branches("https://github.com/org/repo.git")
             mock_run.assert_not_called()
 
     def test_list_remote_branches_rejects_host_not_on_allowlist(self, monkeypatch):
-        monkeypatch.setenv("CODEKB_ALLOWED_GIT_HOSTS", "git.example.org")
+        set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", "git.example.org")
         with patch("src.service.codekb_service.subprocess.run") as mock_run:
             with pytest.raises(ServiceError, match="not in the allowed Git hosts list"):
                 self._codekb_service().list_remote_branches("https://github.com/org/repo.git")
@@ -335,7 +336,7 @@ class TestApiInputParameters:
             mock_thread.assert_not_called()
 
     def test_start_analysis_rejects_when_allowlist_unset_without_persisting(self, monkeypatch):
-        monkeypatch.delenv("CODEKB_ALLOWED_GIT_HOSTS", raising=False)
+        set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", None)
         codekb_service = self._codekb_service()
         with patch.object(CodeKBService, "_write_status") as mock_write:
             with patch("threading.Thread") as mock_thread:
@@ -733,7 +734,7 @@ class TestResolvedAddressGuard:
         """An IP literal placed on the allowlist by exact value is trusted as-is:
         one unambiguous target, no DNS indirection to rebind. Resolution is not
         even attempted."""
-        monkeypatch.setenv("CODEKB_ALLOWED_GIT_HOSTS", "10.0.1.50")
+        set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", "10.0.1.50")
 
         def _must_not_resolve(hostname):
             raise AssertionError("an allowlisted IP literal must not be resolved")
@@ -763,7 +764,7 @@ class TestResolvedAddressGuard:
         private/loopback opt-in; the always-blocked categories still apply, so a
         literal like 169.254.169.254 can never be waved through by allowlisting
         it. Resolution is not attempted for a literal, blocked or not."""
-        monkeypatch.setenv("CODEKB_ALLOWED_GIT_HOSTS", addr)
+        set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", addr)
 
         def _must_not_resolve(hostname):
             raise AssertionError("an allowlisted IP literal must not be resolved")

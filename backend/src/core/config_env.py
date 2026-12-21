@@ -63,6 +63,8 @@ ENV_OVERRIDES: Dict[str, str] = {
     "CODEKB_ROOT_PATH": "server.root_path",
     "CODEKB_BIND_HOST": "server.bind_host",
     "CODEKB_BIND_PORT": "server.bind_port",
+    # Git hosts
+    "CODEKB_ALLOWED_GIT_HOSTS": "git.allowed_hosts",
     # Feature flags
     "CODEKB_ZIP_UPLOAD_ENABLED": "features.zip_upload_enabled",
     "CODEKB_ALLOW_CREDENTIALS_IN_GIT_URL": "features.allow_credentials_in_git_url",
