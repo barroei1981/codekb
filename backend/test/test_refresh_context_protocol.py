@@ -23,6 +23,8 @@ PROTOCOL_METHODS = (
     "_rebase_merged_paths",
     "_reachable_within",
     "_prompt_hops",
+    "_widen_stale_callers",
+    "_score_business_relevance",
     "_build_reverse_call_graph",
 )
 PROTOCOL_CLASS_CONSTANTS = ("LANGUAGE_SET_FIELD",)
