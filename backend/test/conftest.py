@@ -12,6 +12,8 @@ credentials:
 
 import json
 import os
+import threading
+import time
 from typing import Any, Dict, List
 from unittest.mock import MagicMock, patch
 
@@ -260,6 +262,31 @@ def mock_aws_services(mock_s3, mock_s3vectors, mock_bedrock_runtime, mock_kms):
         }
 
         S3VectorsClient._bedrock_client = None
+
+
+PIPELINE_THREAD_PREFIX = "codekb-pipeline-"
+PIPELINE_THREAD_JOIN_TIMEOUT_SECONDS = 10.0
+
+
+@pytest.fixture(autouse=True)
+def _pipeline_threads_end_with_their_test():
+    """Fail a test that leaves a background pipeline thread running.
+
+    A job thread logs "Pipeline finished" and releases its space lock after the
+    job body returns, so a test that only waited for the job's own signal can end
+    first. The thread then writes into a later test's captured logs, or releases
+    its lock against a mocked bucket that is already gone. Joining here, after the
+    test's own fixtures are undone, closes that window for every test.
+    """
+    yield
+    deadline = time.monotonic() + PIPELINE_THREAD_JOIN_TIMEOUT_SECONDS
+    still_running = []
+    for thread in threading.enumerate():
+        if thread.name.startswith(PIPELINE_THREAD_PREFIX):
+            thread.join(max(0.0, deadline - time.monotonic()))
+            if thread.is_alive():
+                still_running.append(thread.name)
+    assert not still_running, f"pipeline threads still running after the test: {still_running}"
 
 
 @pytest.fixture(autouse=True)

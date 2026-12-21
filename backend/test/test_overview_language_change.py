@@ -13,6 +13,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from src.service.codekb_service import CodeKBService, OverviewInProgressError
+from src.service.pipeline_pool import pipeline_pool
 
 
 def _seed_status(svc: CodeKBService, space_id: str, **extra) -> None:
@@ -51,6 +52,11 @@ def _wait_for_run(worker: _RecordingWorker, count: int = 1) -> None:
     while len(worker.resolved) < count and time.monotonic() < deadline:
         time.sleep(0.01)
     assert len(worker.resolved) >= count, "overview worker never ran"
+    # The run releases its space lock after the worker returns; a following
+    # request is refused as busy until the pool slot is free again.
+    while pipeline_pool().in_use and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert not pipeline_pool().in_use, "overview run did not release its pipeline slot"
 
 
 def test_language_set_on_space_created_without_one(worker):
