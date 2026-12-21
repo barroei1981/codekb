@@ -1,0 +1,105 @@
+{
+  "case": "hyperspaces",
+  "entry_point": "CodeKBService.create_hyperspace+read_hyperspace_config+get_hyperspace+list_hyperspaces+update_hyperspace+delete_hyperspace",
+  "return_value": {
+    "create_hyperspace": {
+      "created_at": "<time>",
+      "created_by": "characterizer",
+      "hyperspace_id": "<hyperspace-id>",
+      "name": "char-hyperspace",
+      "space_ids": [
+        "<space-id>"
+      ]
+    },
+    "delete_hyperspace": {
+      "deleted": true,
+      "hyperspace_id": "<hyperspace-id>"
+    },
+    "get_hyperspace": {
+      "created_at": "<time>",
+      "created_by": "characterizer",
+      "hyperspace_id": "<hyperspace-id>",
+      "invalid": false,
+      "missing_space_ids": [],
+      "name": "char-hyperspace",
+      "overview_staleness": {
+        "reasons": [],
+        "stale": false
+      },
+      "space_ids": [
+        "<space-id>"
+      ],
+      "spaces": [
+        {
+          "component_count": 52,
+          "space_id": "<space-id>",
+          "space_name": "char-upload",
+          "status": "READY"
+        }
+      ]
+    },
+    "list_hyperspaces": [
+      {
+        "created_at": "<time>",
+        "created_by": "characterizer",
+        "hyperspace_id": "<hyperspace-id>",
+        "invalid": false,
+        "missing_space_ids": [],
+        "name": "char-hyperspace",
+        "overview_staleness": {
+          "reasons": [],
+          "stale": false
+        },
+        "space_ids": [
+          "<space-id>"
+        ],
+        "spaces": [
+          {
+            "component_count": 52,
+            "space_id": "<space-id>",
+            "space_name": "char-upload",
+            "status": "READY"
+          }
+        ]
+      }
+    ],
+    "read_after_delete": null,
+    "read_hyperspace_config": {
+      "created_at": "<time>",
+      "created_by": "characterizer",
+      "hyperspace_id": "<hyperspace-id>",
+      "name": "char-hyperspace",
+      "space_ids": [
+        "<space-id>"
+      ]
+    },
+    "update_hyperspace": {
+      "created_at": "<time>",
+      "created_by": "characterizer",
+      "hyperspace_id": "<hyperspace-id>",
+      "invalid": false,
+      "missing_space_ids": [],
+      "name": "char-hyperspace",
+      "overview_staleness": {
+        "reasons": [],
+        "stale": false
+      },
+      "space_ids": [
+        "<space-id>"
+      ],
+      "spaces": [
+        {
+          "component_count": 52,
+          "space_id": "<space-id>",
+          "space_name": "char-upload",
+          "status": "READY"
+        }
+      ],
+      "updated_at": "<time>",
+      "updated_by": "characterizer"
+    }
+  },
+  "s3_objects": {},
+  "schema_version": 1,
+  "status_transitions": []
+}

@@ -1,0 +1,54 @@
+{
+  "case": "errors",
+  "entry_point": "CodeKBService error paths",
+  "return_value": {
+    "create_hyperspace_empty": {
+      "message": "A hyperspace requires at least 1 space.",
+      "status_code": 400,
+      "type": "ServiceError"
+    },
+    "get_hyperspace_missing": {
+      "message": "Hyperspace not found: char-missing",
+      "status_code": 400,
+      "type": "HyperspaceNotFoundError"
+    },
+    "get_space_missing": {
+      "message": "Space not found: char-missing",
+      "status_code": 400,
+      "type": "SpaceNotFoundError"
+    },
+    "refresh_space_missing": {
+      "message": "Space not found: char-missing",
+      "status_code": 400,
+      "type": "SpaceNotFoundError"
+    },
+    "refresh_space_not_ready": {
+      "message": "Space '<pending-space-id>' is not ready (status: PENDING_UPLOAD). Space refresh requires a successfully analyzed Space.",
+      "status_code": 409,
+      "type": "ServiceError"
+    },
+    "refresh_space_upload_sourced": {
+      "message": "Space '<upload-space-id>' is upload-sourced. Space refresh supports git-sourced Spaces only in this release.",
+      "status_code": 400,
+      "type": "ServiceError"
+    },
+    "start_analysis_disallowed_host": {
+      "message": "git_url host 'disallowed.example.test' is not in the allowed Git hosts list (CODEKB_ALLOWED_GIT_HOSTS).",
+      "status_code": 400,
+      "type": "ServiceError"
+    },
+    "start_analysis_disallowed_scheme": {
+      "message": "git_url scheme 'ftp' is not supported. Use https or ssh.",
+      "status_code": 400,
+      "type": "ServiceError"
+    },
+    "start_upload_analysis_without_upload": {
+      "message": "Upload not found for space char-never-uploaded. Upload the zip first.",
+      "status_code": 400,
+      "type": "ServiceError"
+    }
+  },
+  "s3_objects": {},
+  "schema_version": 1,
+  "status_transitions": []
+}

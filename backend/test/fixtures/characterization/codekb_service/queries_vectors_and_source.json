@@ -1,0 +1,66 @@
+{
+  "case": "queries_vectors_and_source",
+  "entry_point": "CodeKBService.semantic_search+get_vector_description+get_vector_descriptions+get_business_relevance_tier+read_source+read_space_language_settings",
+  "return_value": {
+    "get_business_relevance_tier": null,
+    "get_vector_description": "Describes parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+    "get_vector_descriptions": {
+      "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested": "Describes parser_test_python<266492eba1bf>.Calculator.process_with_nested"
+    },
+    "read_source": "# Parser test fixture - Python\n# Comprehensive test code covering real-world patterns\n\n# Constants\nMAX_RETRIES = 3\nDEFAULT_TIMEOUT = 30\n\n# Lambda assignment (intentional for parser testing)\nvalidate_i",
+    "read_space_language_settings": {
+      "analysis_language": null,
+      "overview_language": null
+    },
+    "semantic_search": [
+      {
+        "distance": 0.5,
+        "key": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+        "metadata": {
+          "business_relevance_contributions": {},
+          "business_relevance_reasons": [],
+          "business_relevance_signals": {},
+          "component_id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+          "description": "Describes parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "line_number": 67,
+          "space_id": "<space-id>",
+          "type": "method"
+        }
+      },
+      {
+        "distance": 0.5,
+        "key": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid",
+        "metadata": {
+          "business_relevance_contributions": {},
+          "business_relevance_reasons": [],
+          "business_relevance_signals": {},
+          "component_id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid",
+          "description": "Describes parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid",
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "line_number": 70,
+          "space_id": "<space-id>",
+          "type": "method"
+        }
+      },
+      {
+        "distance": 0.5,
+        "key": "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate",
+        "metadata": {
+          "business_relevance_contributions": {},
+          "business_relevance_reasons": [],
+          "business_relevance_signals": {},
+          "component_id": "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate",
+          "description": "Describes parser_test_typescript<8340152d673a>.Calculator._validate",
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "line_number": 52,
+          "space_id": "<space-id>",
+          "type": "method"
+        }
+      }
+    ]
+  },
+  "s3_objects": {},
+  "schema_version": 1,
+  "status_transitions": []
+}

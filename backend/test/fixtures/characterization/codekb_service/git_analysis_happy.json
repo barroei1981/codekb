@@ -1,0 +1,323 @@
+{
+  "case": "git_analysis_happy",
+  "entry_point": "CodeKBService.start_analysis+get_analysis_status",
+  "return_value": {
+    "final_status": {
+      "bedrock_model": {
+        "model_id": "us.anthropic.claude-opus-4-6-v1",
+        "region": "us-east-1"
+      },
+      "branch": "main",
+      "component_count": 52,
+      "created_at": "<time>",
+      "exclude_patterns": [
+        ".git/",
+        ".svn/",
+        ".hg/",
+        "node_modules/",
+        "__pycache__/",
+        "__MACOSX/",
+        ".pytest_cache/",
+        ".mypy_cache/",
+        "build/",
+        "dist/",
+        ".venv/",
+        "venv/",
+        ".env",
+        "*.egg-info",
+        "._*",
+        "test/",
+        "tests/",
+        "__tests__/",
+        ".claude/",
+        ".kiro/",
+        ".codex/",
+        ".opencode/",
+        ".cursor/"
+      ],
+      "git_commit_hash": "<sha>",
+      "git_url": "https://git.example.test/char-org/char-repo.git",
+      "id_scheme": "v2",
+      "languages": [
+        "python",
+        "typescript"
+      ],
+      "omit_low_business_relevance": false,
+      "pipeline_steps": [
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "clone",
+          "updated_at": "<time>"
+        },
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "analyze",
+          "updated_at": "<time>"
+        },
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "save",
+          "updated_at": "<time>"
+        }
+      ],
+      "repo_key": "git.example.test/char-org/char-repo",
+      "source_directory": "<tmp>/<space-id>",
+      "space_id": "<space-id>",
+      "statistics": {
+        "business_relevance_function_method_count": 0,
+        "business_relevance_function_method_tiers": {},
+        "business_relevance_tiers": {},
+        "call_graph_entries": 16,
+        "components_by_language": {
+          "python": 24,
+          "typescript": 28
+        },
+        "components_by_type": {
+          "class": 4,
+          "constant": 10,
+          "function": 11,
+          "interface": 1,
+          "method": 20,
+          "variable": 6
+        },
+        "directory": "<tmp>/<space-id>-analysis",
+        "files_analyzed": 2,
+        "skipped_file_count": 0,
+        "skipped_files": {},
+        "total_components": 52,
+        "total_lines": 180
+      },
+      "status": "READY",
+      "updated_at": "<time>",
+      "vector_count": 0,
+      "version": "1.0",
+      "visibility": "public"
+    },
+    "list_remote_branches": {
+      "branches": [
+        "main"
+      ],
+      "git_url": "https://git.example.test/char-org/char-repo.git",
+      "tags": []
+    },
+    "start_analysis": {
+      "branch": "main",
+      "git_url": "https://git.example.test/char-org/char-repo.git",
+      "message": "Analysis started. Poll GET /api/spaces/{id}/status for progress.",
+      "space_id": "<space-id>",
+      "status": "SUBMITTED"
+    }
+  },
+  "s3_objects": {
+    "spaces/<space-id>/knowledge_base.json": {
+      "component_hashes": {
+        "<space-id>::parser_test_python<319d5ed79e62>.Calculator": "35039934c64f0f01b52e763ae8350749cbecde3838cf4fda39ffdbdf64761abd",
+        "<space-id>::parser_test_python<319d5ed79e62>.Calculator.__init__": "e4639e81df9c7ab341ec8bd22b247c1f177f6562ebed65c4877c650fc82c2e29",
+        "<space-id>::parser_test_python<319d5ed79e62>.Calculator._validate": "077d11c807a9ad6a792029f53404e9b43d08f14a961106303c7e7806d574b1eb",
+        "<space-id>::parser_test_python<319d5ed79e62>.Calculator.add": "f0ecb2b7c5885101a4dff5a06103e92f02f6fd9d74ddb86da7108df13c50c1a3",
+        "<space-id>::parser_test_python<319d5ed79e62>.Calculator.calculate": "4f1524b70220de5a4cc1fb5bf1524da16af5f80f368375bf6dace1dcdc63845b",
+        "<space-id>::parser_test_python<319d5ed79e62>.Calculator.calculate.product": "0ac6c83e47ada296bf1d1ca811318185ce7652af1f832ad1f3e8f341bf7bb9c2",
+        "<space-id>::parser_test_python<319d5ed79e62>.Calculator.calculate.sum_result": "abf16431d0e6639eb9d2d7c8fd6cf9479673aef91e9b7c35fc403661e0159f33",
+        "<space-id>::parser_test_python<319d5ed79e62>.Calculator.multiply": "b209fb38a194417b52b7471b7723c53fb47767199312306aef02595e612fef5e",
+        "<space-id>::parser_test_python<319d5ed79e62>.Calculator.process_with_nested": "69531e5cb8c964a00d61b8b35da64611504d0e8abc5ceae7397c173c87dbe017",
+        "<space-id>::parser_test_python<319d5ed79e62>.Calculator.process_with_nested.filter_valid": "a3b992c2846f69c108a3af5818738761a60449f2149a90d2b559d38338a74620",
+        "<space-id>::parser_test_python<319d5ed79e62>.Calculator.process_with_nested.valid_items": "d1f632a4502c182b55ba7c3f852a35694a2df37ae43dbcfc9bb5e34fad88d6b3",
+        "<space-id>::parser_test_python<319d5ed79e62>.DEFAULT_TIMEOUT": "82487d61cb4ceba0db81b69b24dbac14fc3350398a9b2cc12c67126ad13067ff",
+        "<space-id>::parser_test_python<319d5ed79e62>.DataProcessor": "6b44fe459d0cd40276dad44f68038d5f4cdbbb125d0e0dbdc38b8fc5cde4dfd9",
+        "<space-id>::parser_test_python<319d5ed79e62>.DataProcessor.__init__": "8ae8c6a47dca9a26a584f79fd15cc648b1884f649b9d91e1dd0791c78e2236cf",
+        "<space-id>::parser_test_python<319d5ed79e62>.DataProcessor.process": "92e99a3394c139cce4ebde0197c14bec9792455c02e6b26220beb9a3e60b8eab",
+        "<space-id>::parser_test_python<319d5ed79e62>.DataProcessor.process.cleaned": "9045b547cce0c50f88711cde2f10cac4daef763b06417553d84b5775d5c53386",
+        "<space-id>::parser_test_python<319d5ed79e62>.MAX_RETRIES": "841f5a26864ec8d520bfa3a377c81d5d7f3f7047f934eb6a8870f82cba893041",
+        "<space-id>::parser_test_python<319d5ed79e62>._private_helper": "74a48ec8540985a0cc2937d84f12a60e254b6f5c72ccb8c8bc3786a8f0be237c",
+        "<space-id>::parser_test_python<319d5ed79e62>.another_helper": "534044464379815941a512930005a29c1221484b13f0626740482562b7b64760",
+        "<space-id>::parser_test_python<319d5ed79e62>.helper_function": "de566cfdd47a747eb8bcd169ccc5a72f2eb5b639e75cd70d295480bcd0556e8f",
+        "<space-id>::parser_test_python<319d5ed79e62>.main_function": "8d065c3b68e8f376abd51e69590f6005d9b97873403d3a184c3ed05400346a56",
+        "<space-id>::parser_test_python<319d5ed79e62>.main_function.final": "438f04294f39468628e5375366b387f81d4957407d042f6e03e15c90f51bdd32",
+        "<space-id>::parser_test_python<319d5ed79e62>.main_function.result": "9799e26dc6153a9e1411d7f00fd65026f348776c8f97d1821f89f08a44daca31",
+        "<space-id>::parser_test_python<319d5ed79e62>.validate_input": "0019a578498511c31945432f2c40cdf3d030f3d0555f236ea9b8f6ee8d94f76e",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator": "41bc5b2fff51933947ea7c4766e30ecef8293f9631901c3c3ad6b940239f5922",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator._validate": "d3400fd71c69b0cf870a9731eeec22bb7de2cf81c90ad5a7363d11dd62adead5",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator.add": "92daf52d5eeba6e47d339b7b1a628c5d044988d09b0f35df5da6f6c46f1e1383",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#54de": "30f494f1e6203e051a1fa3654f4a693dc6bb3b437b94f585c96a3243541f8b14",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#dc76": "3253846d37e4e6983ffce24607a09cd03bbef4fd5e55e074621d2e0c729dbe48",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator.calculate": "1781e882a51b2b1576df36ff119dc51ac67290ec860c89e8131ab79c3a39ea78",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator.constructor": "159f758addc612ee1e8b0b99833586eee88c045ba5334496125a9e130ccbb728",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator.filterValid": "3253846d37e4e6983ffce24607a09cd03bbef4fd5e55e074621d2e0c729dbe48",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator.multiply": "4aed51fe5084a18368ee722a8b32f8e0fae481488ce9061e349dd79cf335c1f1",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator.processWithNested": "da3521f4d93565bcc00f644c3830dd08eeaade864ae7f49b406afbc11677f0bb",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator.product": "ba372650a6b14e925fc5512d50ab09ee8ffef5e05702eb295244603c1c865cd4",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator.sumResult": "6b48feff599f068444b86f07e3f3d180d4e21b9cd82086aec6195049f1704fbe",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator.validItems": "c61e563c53183a5df8697b2face62f31a37f8d27a1493e61bf121ef169988627",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.CalculatorConfig": "7927967a3d06bafb6419c7c765a9ce01e38062ee93ec04bc598e4cbdbe444392",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.DEFAULT_TIMEOUT": "cdbccabc13d7f3741fbc6fa42f504481538d63ad06a0ab53a1ff339756bf34e9",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.DataProcessor": "38af6ec54fa6c69181675c2ee43f452aa2fb2fe8060b9dba513e7d54c3cc9a7f",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.DataProcessor.cleaned": "27b70545506575b5e9265996b3786cf44249dbf6ce6dd64782d7608068803c87",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.DataProcessor.constructor": "4b4890c59f7f65ede8ab521b1ef543068d2c8d36aa42887783951cb551ebe1f9",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.DataProcessor.process": "325d6aee64ea0f1ab46a0f13769090bf45470c41dad4ddf61937e49ac8402615",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.MAX_RETRIES": "e65599cc00a3d719e2ba7d3e3b31af566a733a467ef7c215f4b0113a50232a1b",
+        "<space-id>::parser_test_typescript<8ff2182174ad>._privateHelper": "c472f00e8085ca6a1ff8c54cda938c8aec895cbc22424ea9274c4935d2b9eb6b",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.anonymous": "09751c59059cc30b76ce21346033f26b5a2ef34043729e648dc63d3f7fd91456",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.anotherHelper": "0545d77f985eb858abf86117bba5818c9058f499edc21393b308df09a6cb0758",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.final": "77dcf199274314ff222aa5a04e3b06c8b8151b69542cea686cee2e1d9b43815f",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.helperFunction": "814c7e25f1c92f6e51ce0f31d35e1e504503dd36910782350d5640305cfe8b44",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.mainFunction": "27560a475bc755fa9db647e487bbf82c46e78b1e38395cf3b60543651b2201d1",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.result": "158a748a6f2740a376b6c24fb98941dde354dce4a3ff3f279a9c921f2f634861",
+        "<space-id>::parser_test_typescript<8ff2182174ad>.validateInput": "09751c59059cc30b76ce21346033f26b5a2ef34043729e648dc63d3f7fd91456"
+      },
+      "fields": [
+        "analysis_metadata",
+        "call_graph",
+        "components",
+        "created_at",
+        "export_metadata",
+        "id_scheme",
+        "source_directory",
+        "space_id",
+        "version"
+      ]
+    },
+    "spaces/<space-id>/source.tar.gz": {
+      "archive_members": {
+        ".": null,
+        "./src": null,
+        "./src/parser_test_python.py": "df79b18fdefe4cb5f057bcbcc87f5fe98178eaf12fc9b060e627d3eedf6955e7",
+        "./src/parser_test_typescript.ts": "29cf27fb8ed8f1e9bf62fb1b655e1654f39b4d6b96a96d364dcb6f5940b3c246"
+      }
+    },
+    "spaces/<space-id>/status.json": {
+      "bedrock_model": {
+        "model_id": "us.anthropic.claude-opus-4-6-v1",
+        "region": "us-east-1"
+      },
+      "branch": "main",
+      "component_count": 52,
+      "created_at": "<time>",
+      "exclude_patterns": [
+        ".git/",
+        ".svn/",
+        ".hg/",
+        "node_modules/",
+        "__pycache__/",
+        "__MACOSX/",
+        ".pytest_cache/",
+        ".mypy_cache/",
+        "build/",
+        "dist/",
+        ".venv/",
+        "venv/",
+        ".env",
+        "*.egg-info",
+        "._*",
+        "test/",
+        "tests/",
+        "__tests__/",
+        ".claude/",
+        ".kiro/",
+        ".codex/",
+        ".opencode/",
+        ".cursor/"
+      ],
+      "git_commit_hash": "<sha>",
+      "git_url": "https://git.example.test/char-org/char-repo.git",
+      "id_scheme": "v2",
+      "languages": [
+        "python",
+        "typescript"
+      ],
+      "omit_low_business_relevance": false,
+      "pipeline_steps": [
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "clone",
+          "updated_at": "<time>"
+        },
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "analyze",
+          "updated_at": "<time>"
+        },
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "save",
+          "updated_at": "<time>"
+        }
+      ],
+      "repo_key": "git.example.test/char-org/char-repo",
+      "source_directory": "<tmp>/<space-id>",
+      "space_id": "<space-id>",
+      "statistics": {
+        "business_relevance_function_method_count": 0,
+        "business_relevance_function_method_tiers": {},
+        "business_relevance_tiers": {},
+        "call_graph_entries": 16,
+        "components_by_language": {
+          "python": 24,
+          "typescript": 28
+        },
+        "components_by_type": {
+          "class": 4,
+          "constant": 10,
+          "function": 11,
+          "interface": 1,
+          "method": 20,
+          "variable": 6
+        },
+        "directory": "<tmp>/<space-id>-analysis",
+        "files_analyzed": 2,
+        "skipped_file_count": 0,
+        "skipped_files": {},
+        "total_components": 52,
+        "total_lines": 180
+      },
+      "status": "READY",
+      "updated_at": "<time>",
+      "vector_count": 0,
+      "version": "1.0",
+      "visibility": "public"
+    }
+  },
+  "schema_version": 1,
+  "status_transitions": [
+    {
+      "status": "ANALYZING",
+      "step": "clone",
+      "step_status": "in_progress"
+    },
+    {
+      "status": "ANALYZING",
+      "step": "clone",
+      "step_status": "completed"
+    },
+    {
+      "status": "ANALYZING",
+      "step": "clone",
+      "step_status": "completed"
+    },
+    {
+      "status": "ANALYZING",
+      "step": "analyze",
+      "step_status": "in_progress"
+    },
+    {
+      "status": "ANALYZING",
+      "step": "analyze",
+      "step_status": "completed"
+    },
+    {
+      "status": "ANALYZING",
+      "step": "save",
+      "step_status": "in_progress"
+    },
+    {
+      "status": "ANALYZING",
+      "step": "save",
+      "step_status": "completed"
+    }
+  ]
+}

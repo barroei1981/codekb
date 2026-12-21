@@ -1,0 +1,291 @@
+{
+  "case": "overview",
+  "entry_point": "CodeKBService.start_overview_generation+get_space_overview_document",
+  "return_value": {
+    "business_overview": "# Generated document\n\nWritten by the fake model.",
+    "final_status": {
+      "bedrock_model": {
+        "model_id": "us.anthropic.claude-opus-4-6-v1",
+        "region": "us-east-1"
+      },
+      "component_count": 52,
+      "created_at": "<time>",
+      "exclude_patterns": [
+        ".git/",
+        ".svn/",
+        ".hg/",
+        "node_modules/",
+        "__pycache__/",
+        "__MACOSX/",
+        ".pytest_cache/",
+        ".mypy_cache/",
+        "build/",
+        "dist/",
+        ".venv/",
+        "venv/",
+        ".env",
+        "*.egg-info",
+        "._*",
+        "test/",
+        "tests/",
+        "__tests__/",
+        ".claude/",
+        ".kiro/",
+        ".codex/",
+        ".opencode/",
+        ".cursor/"
+      ],
+      "id_scheme": "v2",
+      "languages": [
+        "python",
+        "typescript"
+      ],
+      "omit_low_business_relevance": false,
+      "overview_done": 5,
+      "overview_percent": 100.0,
+      "overview_stats": {
+        "failed": 0,
+        "generated": 4,
+        "llm_workload": {
+          "effort": null,
+          "input": 35,
+          "model_id": "us.anthropic.claude-opus-4-6-v1",
+          "output": 15,
+          "region": "us-east-1",
+          "thinking": null,
+          "total": 50,
+          "workload": "overview"
+        },
+        "region": "us-east-1",
+        "token_usage": {
+          "by_model": {
+            "us.anthropic.claude-opus-4-6-v1": {
+              "input": 35,
+              "output": 15
+            }
+          },
+          "totals": {
+            "input": 35,
+            "output": 15,
+            "total": 50
+          }
+        },
+        "total": 4
+      },
+      "overview_status": "completed",
+      "overview_total": 5,
+      "pipeline_steps": [
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "extract",
+          "updated_at": "<time>"
+        },
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "analyze",
+          "updated_at": "<time>"
+        },
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "summarize",
+          "updated_at": "<time>"
+        },
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "save",
+          "updated_at": "<time>"
+        }
+      ],
+      "pricing_url": "https://aws.amazon.com/bedrock/pricing/",
+      "source_directory": "<tmp>/<space-id>",
+      "source_type": "upload",
+      "space_id": "<space-id>",
+      "space_name": "char-upload",
+      "space_overview_docs": [
+        {
+          "generated_at": "<time>",
+          "key": "business_overview",
+          "s3_path": "spaces/<space-id>/docs/business_overview.md",
+          "title": "Business Overview"
+        },
+        {
+          "generated_at": "<time>",
+          "key": "application_architecture",
+          "s3_path": "spaces/<space-id>/docs/application_architecture.md",
+          "title": "Application Architecture Overview"
+        },
+        {
+          "generated_at": "<time>",
+          "key": "technology_stack",
+          "s3_path": "spaces/<space-id>/docs/technology_stack.md",
+          "title": "Technology Stack"
+        },
+        {
+          "generated_at": "<time>",
+          "key": "deployment_architecture",
+          "s3_path": "spaces/<space-id>/docs/deployment_architecture.md",
+          "title": "Deployment Architecture"
+        }
+      ],
+      "statistics": {
+        "business_relevance_function_method_count": 0,
+        "business_relevance_function_method_tiers": {},
+        "business_relevance_tiers": {},
+        "call_graph_entries": 16,
+        "components_by_language": {
+          "python": 24,
+          "typescript": 28
+        },
+        "components_by_type": {
+          "class": 4,
+          "constant": 10,
+          "function": 11,
+          "interface": 1,
+          "method": 20,
+          "variable": 6
+        },
+        "directory": "<tmp>/<space-id>-analysis",
+        "files_analyzed": 2,
+        "skipped_file_count": 0,
+        "skipped_files": {},
+        "total_components": 52,
+        "total_lines": 180
+      },
+      "status": "READY",
+      "token_usage": {
+        "space_creation": {
+          "by_model": {
+            "us.anthropic.claude-opus-4-6-v1": {
+              "input": 30,
+              "output": 15
+            }
+          },
+          "generated_at": "<time>",
+          "totals": {
+            "input": 30,
+            "output": 15,
+            "total": 45
+          },
+          "workloads": [
+            {
+              "effort": null,
+              "input": 30,
+              "model_id": "us.anthropic.claude-opus-4-6-v1",
+              "output": 15,
+              "region": "us-east-1",
+              "thinking": null,
+              "total": 45,
+              "workload": "summarization"
+            }
+          ]
+        },
+        "space_overview": {
+          "cumulative": {
+            "by_model": {
+              "us.anthropic.claude-opus-4-6-v1": {
+                "input": 35,
+                "output": 15
+              }
+            },
+            "totals": {
+              "input": 35,
+              "output": 15,
+              "total": 50
+            }
+          },
+          "generation_count": 1,
+          "last_generation": {
+            "at": "<time>",
+            "by_model": {
+              "us.anthropic.claude-opus-4-6-v1": {
+                "input": 35,
+                "output": 15
+              }
+            },
+            "documents": 4,
+            "totals": {
+              "input": 35,
+              "output": 15,
+              "total": 50
+            },
+            "trigger": "initial",
+            "workloads": [
+              {
+                "effort": null,
+                "input": 35,
+                "model_id": "us.anthropic.claude-opus-4-6-v1",
+                "output": 15,
+                "region": "us-east-1",
+                "thinking": null,
+                "total": 50,
+                "workload": "overview"
+              }
+            ]
+          },
+          "recent": [
+            {
+              "at": "<time>",
+              "by_model": {
+                "us.anthropic.claude-opus-4-6-v1": {
+                  "input": 35,
+                  "output": 15
+                }
+              },
+              "documents": 4,
+              "totals": {
+                "input": 35,
+                "output": 15,
+                "total": 50
+              },
+              "trigger": "initial",
+              "workloads": [
+                {
+                  "effort": null,
+                  "input": 35,
+                  "model_id": "us.anthropic.claude-opus-4-6-v1",
+                  "output": 15,
+                  "region": "us-east-1",
+                  "thinking": null,
+                  "total": 50,
+                  "workload": "overview"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "updated_at": "<time>",
+      "vector_count": 31,
+      "version": "1.0"
+    },
+    "start_overview_generation": {
+      "message": "Space Overview generation started. Poll GET /api/spaces/{id}/status for progress.",
+      "space_id": "<space-id>",
+      "status": "SUBMITTED"
+    }
+  },
+  "s3_objects": {
+    "spaces/<space-id>/docs/application_architecture.md": {
+      "bytes": 48,
+      "sha256": "81fc776a5ddc197e402c926ab17f5848f76484b2438163047aaab0bb021ad611"
+    },
+    "spaces/<space-id>/docs/business_overview.md": {
+      "bytes": 48,
+      "sha256": "81fc776a5ddc197e402c926ab17f5848f76484b2438163047aaab0bb021ad611"
+    },
+    "spaces/<space-id>/docs/deployment_architecture.md": {
+      "bytes": 48,
+      "sha256": "81fc776a5ddc197e402c926ab17f5848f76484b2438163047aaab0bb021ad611"
+    },
+    "spaces/<space-id>/docs/technology_stack.md": {
+      "bytes": 48,
+      "sha256": "81fc776a5ddc197e402c926ab17f5848f76484b2438163047aaab0bb021ad611"
+    }
+  },
+  "schema_version": 1,
+  "status_transitions": []
+}

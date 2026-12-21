@@ -1,0 +1,1203 @@
+{
+  "case": "queries_catalog",
+  "entry_point": "CodeKBService.list_spaces+get_space+get_knowledge_base_raw+find_component+search_components+list_components+get_stats",
+  "return_value": {
+    "find_component": {
+      "attributes": {
+        "complexity_score": 1,
+        "decorators": [],
+        "documentation": null,
+        "is_abstract": false,
+        "is_final": false,
+        "is_static": false,
+        "line_count": 8,
+        "parameters": [
+          {
+            "default_value": null,
+            "name": "self",
+            "required": true,
+            "type_hint": null
+          },
+          {
+            "default_value": null,
+            "name": "items",
+            "required": true,
+            "type_hint": null
+          }
+        ],
+        "return_type": null,
+        "signature": "def process_with_nested(self, items)",
+        "visibility": "public"
+      },
+      "business_behavior": {
+        "business_relevance_reasons": [],
+        "business_rules": [],
+        "confidence_score": 0.7,
+        "description": "A method that handles data_processing, retrieval",
+        "design_patterns": [],
+        "domain_concepts": [
+          "data_processing",
+          "retrieval"
+        ]
+      },
+      "content_hash": "69531e5cb8c964a00d61b8b35da64611504d0e8abc5ceae7397c173c87dbe017",
+      "end_line_number": 74,
+      "file_path": "<tmp>/<space-id>/parser_test_python.py",
+      "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+      "language": "python",
+      "line_number": 67,
+      "name": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+      "parent_component": "<space-id>::parser_test_python<266492eba1bf>.Calculator",
+      "source_code": "    def process_with_nested(self, items):\n        \"\"\"Method with nested function.\"\"\"\n\n        def filter_valid(item):\n            return self._validate(item)\n\n        valid_items = [i for i in items if filter_valid(i)]\n        return sum(valid_items)",
+      "space_id": "<space-id>",
+      "type": "method"
+    },
+    "find_component_unknown": null,
+    "get_space": {
+      "analysis_language": null,
+      "component_count": 52,
+      "created_at": "<time>",
+      "created_by": null,
+      "exclude_patterns": [
+        ".git/",
+        ".svn/",
+        ".hg/",
+        "node_modules/",
+        "__pycache__/",
+        "__MACOSX/",
+        ".pytest_cache/",
+        ".mypy_cache/",
+        "build/",
+        "dist/",
+        ".venv/",
+        "venv/",
+        ".env",
+        "*.egg-info",
+        "._*",
+        "test/",
+        "tests/",
+        "__tests__/",
+        ".claude/",
+        ".kiro/",
+        ".codex/",
+        ".opencode/",
+        ".cursor/"
+      ],
+      "git_commit_hash": null,
+      "git_url": "",
+      "id_scheme": "v2",
+      "overview_language": null,
+      "source_directory": "<tmp>/<space-id>",
+      "space_id": "<space-id>",
+      "space_name": "char-upload",
+      "statistics": {
+        "business_relevance_function_method_count": 0,
+        "business_relevance_function_method_tiers": {},
+        "business_relevance_tiers": {},
+        "call_graph_entries": 16,
+        "components_by_language": {
+          "python": 24,
+          "typescript": 28
+        },
+        "components_by_type": {
+          "class": 4,
+          "constant": 10,
+          "function": 11,
+          "interface": 1,
+          "method": 20,
+          "variable": 6
+        },
+        "directory": "<tmp>/<space-id>-analysis",
+        "files_analyzed": 2,
+        "skipped_file_count": 0,
+        "skipped_files": {},
+        "total_components": 52,
+        "total_lines": 180
+      },
+      "vector_count": 31,
+      "version": "1.0",
+      "visibility": "private"
+    },
+    "get_stats": {
+      "business_relevance_function_method_count": 0,
+      "business_relevance_function_method_tiers": {},
+      "business_relevance_tiers": {},
+      "call_graph_entries": 16,
+      "components_by_language": {
+        "python": 24,
+        "typescript": 28
+      },
+      "components_by_type": {
+        "class": 4,
+        "constant": 10,
+        "function": 11,
+        "interface": 1,
+        "method": 20,
+        "variable": 6
+      },
+      "files_analyzed": 2,
+      "skipped_file_count": 0,
+      "skipped_files": {},
+      "total_components": 52,
+      "total_lines": 180
+    },
+    "knowledge_base_component_count": 52,
+    "knowledge_base_keys": [
+      "analysis_metadata",
+      "call_graph",
+      "components",
+      "created_at",
+      "export_metadata",
+      "id_scheme",
+      "source_directory",
+      "space_id",
+      "version"
+    ],
+    "list_components_by_type": [
+      {
+        "attributes": {
+          "complexity_score": 1,
+          "decorators": [],
+          "documentation": null,
+          "is_abstract": false,
+          "is_final": false,
+          "is_static": false,
+          "line_count": 36,
+          "parameters": [],
+          "return_type": null,
+          "signature": "class Calculator",
+          "visibility": "public"
+        },
+        "business_behavior": {
+          "business_relevance_reasons": [],
+          "business_rules": [],
+          "confidence_score": 0.7,
+          "description": "A class that represents handles data_processing, retrieval",
+          "design_patterns": [],
+          "domain_concepts": [
+            "data_processing",
+            "retrieval"
+          ]
+        },
+        "content_hash": "35039934c64f0f01b52e763ae8350749cbecde3838cf4fda39ffdbdf64761abd",
+        "end_line_number": 74,
+        "file_path": "<tmp>/<space-id>/parser_test_python.py",
+        "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator",
+        "language": "python",
+        "line_number": 39,
+        "name": "<space-id>::parser_test_python<266492eba1bf>.Calculator",
+        "parent_component": null,
+        "space_id": "<space-id>",
+        "type": "class"
+      },
+      {
+        "attributes": {
+          "complexity_score": 1,
+          "decorators": [],
+          "documentation": null,
+          "is_abstract": false,
+          "is_final": false,
+          "is_static": false,
+          "line_count": 12,
+          "parameters": [],
+          "return_type": null,
+          "signature": "class DataProcessor",
+          "visibility": "public"
+        },
+        "business_behavior": {
+          "business_relevance_reasons": [],
+          "business_rules": [],
+          "confidence_score": 0.8,
+          "description": "A class that represents handles data_processing, retrieval",
+          "design_patterns": [
+            "model"
+          ],
+          "domain_concepts": [
+            "data_processing",
+            "retrieval"
+          ]
+        },
+        "content_hash": "6b44fe459d0cd40276dad44f68038d5f4cdbbb125d0e0dbdc38b8fc5cde4dfd9",
+        "end_line_number": 88,
+        "file_path": "<tmp>/<space-id>/parser_test_python.py",
+        "id": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor",
+        "language": "python",
+        "line_number": 77,
+        "name": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor",
+        "parent_component": null,
+        "space_id": "<space-id>",
+        "type": "class"
+      },
+      {
+        "attributes": {
+          "complexity_score": 1,
+          "decorators": [],
+          "documentation": null,
+          "is_abstract": false,
+          "is_final": false,
+          "is_static": false,
+          "line_count": 40,
+          "parameters": [],
+          "return_type": null,
+          "signature": "class declaration Calculator",
+          "visibility": "public"
+        },
+        "business_behavior": {
+          "business_relevance_reasons": [],
+          "business_rules": [],
+          "confidence_score": 0.7,
+          "description": "A class that represents handles data_processing, retrieval",
+          "design_patterns": [],
+          "domain_concepts": [
+            "data_processing",
+            "retrieval"
+          ]
+        },
+        "content_hash": "41bc5b2fff51933947ea7c4766e30ecef8293f9631901c3c3ad6b940239f5922",
+        "end_line_number": 74,
+        "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+        "id": "<space-id>::parser_test_typescript<8340152d673a>.Calculator",
+        "language": "typescript",
+        "line_number": 35,
+        "name": "<space-id>::parser_test_typescript<8340152d673a>.Calculator",
+        "parent_component": null,
+        "space_id": "<space-id>",
+        "type": "class"
+      },
+      {
+        "attributes": {
+          "complexity_score": 1,
+          "decorators": [],
+          "documentation": null,
+          "is_abstract": false,
+          "is_final": false,
+          "is_static": false,
+          "line_count": 15,
+          "parameters": [],
+          "return_type": null,
+          "signature": "class declaration DataProcessor",
+          "visibility": "public"
+        },
+        "business_behavior": {
+          "business_relevance_reasons": [],
+          "business_rules": [],
+          "confidence_score": 0.8,
+          "description": "A class that represents handles data_processing, retrieval",
+          "design_patterns": [
+            "model"
+          ],
+          "domain_concepts": [
+            "data_processing",
+            "retrieval"
+          ]
+        },
+        "content_hash": "38af6ec54fa6c69181675c2ee43f452aa2fb2fe8060b9dba513e7d54c3cc9a7f",
+        "end_line_number": 90,
+        "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+        "id": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor",
+        "language": "typescript",
+        "line_number": 76,
+        "name": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor",
+        "parent_component": null,
+        "space_id": "<space-id>",
+        "type": "class"
+      }
+    ],
+    "list_components_ids": [
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.MAX_RETRIES",
+        "constant"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.DEFAULT_TIMEOUT",
+        "constant"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.validate_input",
+        "function"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.helper_function",
+        "function"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.another_helper",
+        "function"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.main_function",
+        "function"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.main_function.result",
+        "variable"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.main_function.final",
+        "variable"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>._private_helper",
+        "function"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator",
+        "class"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.__init__",
+        "method"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.add",
+        "method"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.multiply",
+        "method"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator._validate",
+        "method"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.calculate",
+        "method"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.calculate.sum_result",
+        "variable"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.calculate.product",
+        "variable"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+        "method"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid",
+        "method"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.valid_items",
+        "variable"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.DataProcessor",
+        "class"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.__init__",
+        "method"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.process",
+        "method"
+      ],
+      [
+        "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.process.cleaned",
+        "variable"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.MAX_RETRIES",
+        "constant"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.DEFAULT_TIMEOUT",
+        "constant"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.validateInput",
+        "function"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.anonymous",
+        "function"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.helperFunction",
+        "function"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.anotherHelper",
+        "function"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.mainFunction",
+        "function"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.result",
+        "constant"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.final",
+        "constant"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>._privateHelper",
+        "function"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.CalculatorConfig",
+        "interface"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator",
+        "class"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.constructor",
+        "method"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.add",
+        "method"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.multiply",
+        "method"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate",
+        "method"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.calculate",
+        "method"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.sumResult",
+        "constant"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.product",
+        "constant"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.processWithNested",
+        "method"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.filterValid",
+        "method"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.anonymous#dc76",
+        "method"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.validItems",
+        "constant"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.anonymous#54de",
+        "method"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor",
+        "class"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.constructor",
+        "method"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.process",
+        "method"
+      ],
+      [
+        "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.cleaned",
+        "constant"
+      ]
+    ],
+    "list_spaces": [
+      {
+        "component_count": 52,
+        "created_at": "<time>",
+        "created_by": null,
+        "created_by_sub": null,
+        "error": null,
+        "git_commit_hash": null,
+        "git_url": "",
+        "id_scheme": "v2",
+        "language_count": 2,
+        "languages": [
+          "python",
+          "typescript"
+        ],
+        "omit_low_business_relevance": false,
+        "provider": null,
+        "repo_key": null,
+        "source_directory": "<tmp>/<space-id>",
+        "source_type": "upload",
+        "space_id": "<space-id>",
+        "space_name": "char-upload",
+        "status": "READY",
+        "total_lines": 180,
+        "vector_count": 31,
+        "visibility": "private"
+      }
+    ],
+    "search_components": [
+      {
+        "attributes": {
+          "complexity_score": 1,
+          "decorators": [],
+          "documentation": null,
+          "is_abstract": false,
+          "is_final": false,
+          "is_static": false,
+          "line_count": 8,
+          "parameters": [
+            {
+              "default_value": null,
+              "name": "self",
+              "required": true,
+              "type_hint": null
+            },
+            {
+              "default_value": null,
+              "name": "items",
+              "required": true,
+              "type_hint": null
+            }
+          ],
+          "return_type": null,
+          "signature": "def process_with_nested(self, items)",
+          "visibility": "public"
+        },
+        "business_behavior": {
+          "business_relevance_reasons": [],
+          "business_rules": [],
+          "confidence_score": 0.7,
+          "description": "A method that handles data_processing, retrieval",
+          "design_patterns": [],
+          "domain_concepts": [
+            "data_processing",
+            "retrieval"
+          ]
+        },
+        "content_hash": "69531e5cb8c964a00d61b8b35da64611504d0e8abc5ceae7397c173c87dbe017",
+        "end_line_number": 74,
+        "file_path": "<tmp>/<space-id>/parser_test_python.py",
+        "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+        "language": "python",
+        "line_number": 67,
+        "name": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+        "parent_component": "<space-id>::parser_test_python<266492eba1bf>.Calculator",
+        "space_id": "<space-id>",
+        "type": "method"
+      },
+      {
+        "attributes": {
+          "complexity_score": 1,
+          "decorators": [],
+          "documentation": null,
+          "is_abstract": false,
+          "is_final": false,
+          "is_static": false,
+          "line_count": 2,
+          "parameters": [
+            {
+              "default_value": null,
+              "name": "item",
+              "required": true,
+              "type_hint": null
+            }
+          ],
+          "return_type": null,
+          "signature": "def filter_valid(item)",
+          "visibility": "public"
+        },
+        "business_behavior": {
+          "business_relevance_reasons": [],
+          "business_rules": [],
+          "confidence_score": 0.7,
+          "description": "A method that handles data_processing, retrieval",
+          "design_patterns": [],
+          "domain_concepts": [
+            "data_processing",
+            "retrieval"
+          ]
+        },
+        "content_hash": "a3b992c2846f69c108a3af5818738761a60449f2149a90d2b559d38338a74620",
+        "end_line_number": 71,
+        "file_path": "<tmp>/<space-id>/parser_test_python.py",
+        "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid",
+        "language": "python",
+        "line_number": 70,
+        "name": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid",
+        "parent_component": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+        "space_id": "<space-id>",
+        "type": "method"
+      },
+      {
+        "attributes": {
+          "complexity_score": 1,
+          "decorators": [],
+          "documentation": null,
+          "is_abstract": false,
+          "is_final": false,
+          "is_static": false,
+          "line_count": 1,
+          "parameters": [],
+          "return_type": null,
+          "signature": "valid_items = [i for i in items if filter_valid(i)]",
+          "visibility": "public"
+        },
+        "business_behavior": {
+          "business_relevance_reasons": [],
+          "business_rules": [],
+          "confidence_score": 0.7,
+          "description": "A variable storing handles data_processing, retrieval",
+          "design_patterns": [],
+          "domain_concepts": [
+            "data_processing",
+            "retrieval"
+          ]
+        },
+        "content_hash": "d1f632a4502c182b55ba7c3f852a35694a2df37ae43dbcfc9bb5e34fad88d6b3",
+        "end_line_number": 73,
+        "file_path": "<tmp>/<space-id>/parser_test_python.py",
+        "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.valid_items",
+        "language": "python",
+        "line_number": 73,
+        "name": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.valid_items",
+        "parent_component": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+        "space_id": "<space-id>",
+        "type": "variable"
+      },
+      {
+        "attributes": {
+          "complexity_score": 1,
+          "decorators": [],
+          "documentation": null,
+          "is_abstract": false,
+          "is_final": false,
+          "is_static": false,
+          "line_count": 12,
+          "parameters": [],
+          "return_type": null,
+          "signature": "class DataProcessor",
+          "visibility": "public"
+        },
+        "business_behavior": {
+          "business_relevance_reasons": [],
+          "business_rules": [],
+          "confidence_score": 0.8,
+          "description": "A class that represents handles data_processing, retrieval",
+          "design_patterns": [
+            "model"
+          ],
+          "domain_concepts": [
+            "data_processing",
+            "retrieval"
+          ]
+        },
+        "content_hash": "6b44fe459d0cd40276dad44f68038d5f4cdbbb125d0e0dbdc38b8fc5cde4dfd9",
+        "end_line_number": 88,
+        "file_path": "<tmp>/<space-id>/parser_test_python.py",
+        "id": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor",
+        "language": "python",
+        "line_number": 77,
+        "name": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor",
+        "parent_component": null,
+        "space_id": "<space-id>",
+        "type": "class"
+      },
+      {
+        "attributes": {
+          "complexity_score": 1,
+          "decorators": [],
+          "documentation": null,
+          "is_abstract": false,
+          "is_final": false,
+          "is_static": false,
+          "line_count": 2,
+          "parameters": [
+            {
+              "default_value": null,
+              "name": "self",
+              "required": true,
+              "type_hint": null
+            }
+          ],
+          "return_type": null,
+          "signature": "def __init__(self)",
+          "visibility": "private"
+        },
+        "business_behavior": {
+          "business_relevance_reasons": [],
+          "business_rules": [],
+          "confidence_score": 0.8,
+          "description": "A method that handles data_processing, retrieval",
+          "design_patterns": [
+            "model"
+          ],
+          "domain_concepts": [
+            "data_processing",
+            "retrieval"
+          ]
+        },
+        "content_hash": "8ae8c6a47dca9a26a584f79fd15cc648b1884f649b9d91e1dd0791c78e2236cf",
+        "end_line_number": 81,
+        "file_path": "<tmp>/<space-id>/parser_test_python.py",
+        "id": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.__init__",
+        "language": "python",
+        "line_number": 80,
+        "name": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.__init__",
+        "parent_component": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor",
+        "space_id": "<space-id>",
+        "type": "method"
+      },
+      {
+        "attributes": {
+          "complexity_score": 1,
+          "decorators": [],
+          "documentation": null,
+          "is_abstract": false,
+          "is_final": false,
+          "is_static": false,
+          "line_count": 6,
+          "parameters": [
+            {
+              "default_value": null,
+              "name": "self",
+              "required": true,
+              "type_hint": null
+            },
+            {
+              "default_value": null,
+              "name": "data",
+              "required": true,
+              "type_hint": null
+            }
+          ],
+          "return_type": null,
+          "signature": "def process(self, data)",
+          "visibility": "public"
+        },
+        "business_behavior": {
+          "business_relevance_reasons": [],
+          "business_rules": [],
+          "confidence_score": 0.8,
+          "description": "A method that handles data_processing, retrieval",
+          "design_patterns": [
+            "model"
+          ],
+          "domain_concepts": [
+            "data_processing",
+            "retrieval"
+          ]
+        },
+        "content_hash": "92e99a3394c139cce4ebde0197c14bec9792455c02e6b26220beb9a3e60b8eab",
+        "end_line_number": 88,
+        "file_path": "<tmp>/<space-id>/parser_test_python.py",
+        "id": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.process",
+        "language": "python",
+        "line_number": 83,
+        "name": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.process",
+        "parent_component": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor",
+        "space_id": "<space-id>",
+        "type": "method"
+      },
+      {
+        "attributes": {
+          "complexity_score": 1,
+          "decorators": [],
+          "documentation": null,
+          "is_abstract": false,
+          "is_final": false,
+          "is_static": false,
+          "line_count": 1,
+          "parameters": [],
+          "return_type": null,
+          "signature": "cleaned = _private_helper(str(data))",
+          "visibility": "public"
+        },
+        "business_behavior": {
+          "business_relevance_reasons": [],
+          "business_rules": [],
+          "confidence_score": 0.8,
+          "description": "A variable storing handles data_processing, retrieval",
+          "design_patterns": [
+            "model"
+          ],
+          "domain_concepts": [
+            "data_processing",
+            "retrieval"
+          ]
+        },
+        "content_hash": "9045b547cce0c50f88711cde2f10cac4daef763b06417553d84b5775d5c53386",
+        "end_line_number": 85,
+        "file_path": "<tmp>/<space-id>/parser_test_python.py",
+        "id": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.process.cleaned",
+        "language": "python",
+        "line_number": 85,
+        "name": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.process.cleaned",
+        "parent_component": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.process",
+        "space_id": "<space-id>",
+        "type": "variable"
+      },
+      {
+        "attributes": {
+          "complexity_score": 1,
+          "decorators": [],
+          "documentation": null,
+          "is_abstract": false,
+          "is_final": false,
+          "is_static": false,
+          "line_count": 8,
+          "parameters": [
+            {
+              "default_value": null,
+              "name": "items",
+              "required": true,
+              "type_hint": null
+            }
+          ],
+          "return_type": null,
+          "signature": "processWithNested(items: number[]): number {\n        const filterValid = (item: number): boolean => ",
+          "visibility": "public"
+        },
+        "business_behavior": {
+          "business_relevance_reasons": [],
+          "business_rules": [],
+          "confidence_score": 0.7,
+          "description": "A method that handles data_processing, retrieval",
+          "design_patterns": [],
+          "domain_concepts": [
+            "data_processing",
+            "retrieval"
+          ]
+        },
+        "content_hash": "da3521f4d93565bcc00f644c3830dd08eeaade864ae7f49b406afbc11677f0bb",
+        "end_line_number": 73,
+        "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+        "id": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.processWithNested",
+        "language": "typescript",
+        "line_number": 66,
+        "name": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.processWithNested",
+        "parent_component": "<space-id>::parser_test_typescript<8340152d673a>.Calculator",
+        "space_id": "<space-id>",
+        "type": "method"
+      },
+      {
+        "attributes": {
+          "complexity_score": 1,
+          "decorators": [],
+          "documentation": null,
+          "is_abstract": false,
+          "is_final": false,
+          "is_static": false,
+          "line_count": 15,
+          "parameters": [],
+          "return_type": null,
+          "signature": "class declaration DataProcessor",
+          "visibility": "public"
+        },
+        "business_behavior": {
+          "business_relevance_reasons": [],
+          "business_rules": [],
+          "confidence_score": 0.8,
+          "description": "A class that represents handles data_processing, retrieval",
+          "design_patterns": [
+            "model"
+          ],
+          "domain_concepts": [
+            "data_processing",
+            "retrieval"
+          ]
+        },
+        "content_hash": "38af6ec54fa6c69181675c2ee43f452aa2fb2fe8060b9dba513e7d54c3cc9a7f",
+        "end_line_number": 90,
+        "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+        "id": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor",
+        "language": "typescript",
+        "line_number": 76,
+        "name": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor",
+        "parent_component": null,
+        "space_id": "<space-id>",
+        "type": "class"
+      },
+      {
+        "attributes": {
+          "complexity_score": 1,
+          "decorators": [],
+          "documentation": null,
+          "is_abstract": false,
+          "is_final": false,
+          "is_static": false,
+          "line_count": 1,
+          "parameters": [],
+          "return_type": null,
+          "signature": "const cleaned = _privateHelper(data);",
+          "visibility": "public"
+        },
+        "business_behavior": {
+          "business_relevance_reasons": [],
+          "business_rules": [],
+          "confidence_score": 0.8,
+          "description": "A constant defining handles data_processing, retrieval",
+          "design_patterns": [
+            "model"
+          ],
+          "domain_concepts": [
+            "data_processing",
+            "retrieval"
+          ]
+        },
+        "content_hash": "27b70545506575b5e9265996b3786cf44249dbf6ce6dd64782d7608068803c87",
+        "end_line_number": 84,
+        "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+        "id": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.cleaned",
+        "language": "typescript",
+        "line_number": 84,
+        "name": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.cleaned",
+        "parent_component": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor",
+        "space_id": "<space-id>",
+        "type": "constant"
+      },
+      {
+        "attributes": {
+          "complexity_score": 1,
+          "decorators": [],
+          "documentation": null,
+          "is_abstract": false,
+          "is_final": false,
+          "is_static": false,
+          "line_count": 3,
+          "parameters": [],
+          "return_type": null,
+          "signature": "constructor() {\n        this.calculator = new Calculator();\n    }",
+          "visibility": "public"
+        },
+        "business_behavior": {
+          "business_relevance_reasons": [],
+          "business_rules": [],
+          "confidence_score": 0.8,
+          "description": "A method that handles data_processing, retrieval",
+          "design_patterns": [
+            "model"
+          ],
+          "domain_concepts": [
+            "data_processing",
+            "retrieval"
+          ]
+        },
+        "content_hash": "4b4890c59f7f65ede8ab521b1ef543068d2c8d36aa42887783951cb551ebe1f9",
+        "end_line_number": 81,
+        "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+        "id": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.constructor",
+        "language": "typescript",
+        "line_number": 79,
+        "name": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.constructor",
+        "parent_component": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor",
+        "space_id": "<space-id>",
+        "type": "method"
+      },
+      {
+        "attributes": {
+          "complexity_score": 1,
+          "decorators": [],
+          "documentation": null,
+          "is_abstract": false,
+          "is_final": false,
+          "is_static": false,
+          "line_count": 7,
+          "parameters": [
+            {
+              "default_value": null,
+              "name": "data",
+              "required": true,
+              "type_hint": null
+            }
+          ],
+          "return_type": null,
+          "signature": "process(data: string): number | null {\n        const cleaned = _privateHelper(data);\n        if (val",
+          "visibility": "public"
+        },
+        "business_behavior": {
+          "business_relevance_reasons": [],
+          "business_rules": [],
+          "confidence_score": 0.8,
+          "description": "A method that handles data_processing, retrieval",
+          "design_patterns": [
+            "model"
+          ],
+          "domain_concepts": [
+            "data_processing",
+            "retrieval"
+          ]
+        },
+        "content_hash": "325d6aee64ea0f1ab46a0f13769090bf45470c41dad4ddf61937e49ac8402615",
+        "end_line_number": 89,
+        "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+        "id": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.process",
+        "language": "typescript",
+        "line_number": 83,
+        "name": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.process",
+        "parent_component": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor",
+        "space_id": "<space-id>",
+        "type": "method"
+      }
+    ],
+    "search_components_by_type": [
+      {
+        "attributes": {
+          "complexity_score": 1,
+          "decorators": [],
+          "documentation": null,
+          "is_abstract": false,
+          "is_final": false,
+          "is_static": false,
+          "line_count": 36,
+          "parameters": [],
+          "return_type": null,
+          "signature": "class Calculator",
+          "visibility": "public"
+        },
+        "business_behavior": {
+          "business_relevance_reasons": [],
+          "business_rules": [],
+          "confidence_score": 0.7,
+          "description": "A class that represents handles data_processing, retrieval",
+          "design_patterns": [],
+          "domain_concepts": [
+            "data_processing",
+            "retrieval"
+          ]
+        },
+        "content_hash": "35039934c64f0f01b52e763ae8350749cbecde3838cf4fda39ffdbdf64761abd",
+        "end_line_number": 74,
+        "file_path": "<tmp>/<space-id>/parser_test_python.py",
+        "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator",
+        "language": "python",
+        "line_number": 39,
+        "name": "<space-id>::parser_test_python<266492eba1bf>.Calculator",
+        "parent_component": null,
+        "space_id": "<space-id>",
+        "type": "class"
+      },
+      {
+        "attributes": {
+          "complexity_score": 1,
+          "decorators": [],
+          "documentation": null,
+          "is_abstract": false,
+          "is_final": false,
+          "is_static": false,
+          "line_count": 12,
+          "parameters": [],
+          "return_type": null,
+          "signature": "class DataProcessor",
+          "visibility": "public"
+        },
+        "business_behavior": {
+          "business_relevance_reasons": [],
+          "business_rules": [],
+          "confidence_score": 0.8,
+          "description": "A class that represents handles data_processing, retrieval",
+          "design_patterns": [
+            "model"
+          ],
+          "domain_concepts": [
+            "data_processing",
+            "retrieval"
+          ]
+        },
+        "content_hash": "6b44fe459d0cd40276dad44f68038d5f4cdbbb125d0e0dbdc38b8fc5cde4dfd9",
+        "end_line_number": 88,
+        "file_path": "<tmp>/<space-id>/parser_test_python.py",
+        "id": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor",
+        "language": "python",
+        "line_number": 77,
+        "name": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor",
+        "parent_component": null,
+        "space_id": "<space-id>",
+        "type": "class"
+      },
+      {
+        "attributes": {
+          "complexity_score": 1,
+          "decorators": [],
+          "documentation": null,
+          "is_abstract": false,
+          "is_final": false,
+          "is_static": false,
+          "line_count": 40,
+          "parameters": [],
+          "return_type": null,
+          "signature": "class declaration Calculator",
+          "visibility": "public"
+        },
+        "business_behavior": {
+          "business_relevance_reasons": [],
+          "business_rules": [],
+          "confidence_score": 0.7,
+          "description": "A class that represents handles data_processing, retrieval",
+          "design_patterns": [],
+          "domain_concepts": [
+            "data_processing",
+            "retrieval"
+          ]
+        },
+        "content_hash": "41bc5b2fff51933947ea7c4766e30ecef8293f9631901c3c3ad6b940239f5922",
+        "end_line_number": 74,
+        "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+        "id": "<space-id>::parser_test_typescript<8340152d673a>.Calculator",
+        "language": "typescript",
+        "line_number": 35,
+        "name": "<space-id>::parser_test_typescript<8340152d673a>.Calculator",
+        "parent_component": null,
+        "space_id": "<space-id>",
+        "type": "class"
+      },
+      {
+        "attributes": {
+          "complexity_score": 1,
+          "decorators": [],
+          "documentation": null,
+          "is_abstract": false,
+          "is_final": false,
+          "is_static": false,
+          "line_count": 15,
+          "parameters": [],
+          "return_type": null,
+          "signature": "class declaration DataProcessor",
+          "visibility": "public"
+        },
+        "business_behavior": {
+          "business_relevance_reasons": [],
+          "business_rules": [],
+          "confidence_score": 0.8,
+          "description": "A class that represents handles data_processing, retrieval",
+          "design_patterns": [
+            "model"
+          ],
+          "domain_concepts": [
+            "data_processing",
+            "retrieval"
+          ]
+        },
+        "content_hash": "38af6ec54fa6c69181675c2ee43f452aa2fb2fe8060b9dba513e7d54c3cc9a7f",
+        "end_line_number": 90,
+        "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+        "id": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor",
+        "language": "typescript",
+        "line_number": 76,
+        "name": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor",
+        "parent_component": null,
+        "space_id": "<space-id>",
+        "type": "class"
+      }
+    ],
+    "search_components_unknown_type": []
+  },
+  "s3_objects": {},
+  "schema_version": 1,
+  "status_transitions": []
+}
