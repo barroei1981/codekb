@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -10,7 +9,7 @@ import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
-import StatusIndicator, { StatusIndicatorProps } from "@cloudscape-design/components/status-indicator";
+import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Table from "@cloudscape-design/components/table";
 import BreadcrumbGroup from "@cloudscape-design/components/breadcrumb-group";
 import Flashbar, { FlashbarProps } from "@cloudscape-design/components/flashbar";
@@ -38,58 +37,13 @@ import {
 import MermaidBlock from "../components/MermaidBlock";
 import CopyButton from "../components/CopyButton";
 import "../styles/markdown.css";
-
-function stripLeadingTitleHeading(markdown: string): string {
-  if (!markdown) return markdown;
-  return markdown.replace(/^(?:[ \t]*\r?\n)*#[ \t]+[^\n]*\r?\n?/, "");
-}
+import { fmtWhenUtc, stripLeadingTitleHeading } from "./hyperspace-detail/format";
+import { staleReasonText, statusIndicator } from "./hyperspace-detail/status";
 
 const HS_DOC_ICONS: Record<string, string> = {
   system_overview: "file",
   space_interconnections: "share",
 };
-
-function staleReasonText(
-  r: {
-    reason: string;
-    from_commit?: string;
-    to_commit?: string;
-  },
-  t: TFunction,
-): string {
-  const short = (c?: string) => (c ? c.slice(0, 8) : t("hyperspaceDetail.staleUnknownCommit"));
-  switch (r.reason) {
-    case "code_changed":
-      return t("hyperspaceDetail.staleCodeChanged", { from: short(r.from_commit), to: short(r.to_commit) });
-    case "member_added":
-      return t("hyperspaceDetail.staleMemberAdded");
-    case "member_removed":
-      return t("hyperspaceDetail.staleMemberRemoved");
-    case "space_missing":
-      return t("hyperspaceDetail.staleSpaceMissing");
-    case "not_ready":
-      return t("hyperspaceDetail.staleNotReady");
-    default:
-      return r.reason;
-  }
-}
-
-function fmtWhenUtc(iso?: string): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return "—";
-  return (
-    d.toLocaleString([], {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      timeZone: "UTC",
-    }) + " UTC"
-  );
-}
 
 /** Token consumption for the hyperspace SYNTHESIS only.
  *
@@ -214,34 +168,6 @@ interface MemberRow {
 }
 
 const MIN_SPACES = 1;
-
-function statusIndicator(status: string, t: TFunction): JSX.Element {
-  const map: Record<string, StatusIndicatorProps.Type> = {
-    READY: "success",
-    FAILED: "error",
-    REFRESH_FAILED: "error",
-    MISSING: "error",
-    ANALYZING: "in-progress",
-    SUBMITTED: "in-progress",
-    SUMMARIZING: "in-progress",
-    REFRESHING: "in-progress",
-  };
-  const type = map[status] ?? "pending";
-  const labelKeys: Record<string, string> = {
-    MISSING: "common.statusDeleted",
-    READY: "common.statusReady",
-    FAILED: "common.statusFailed",
-    REFRESH_FAILED: "hyperspaceDetail.statusRefreshFailed",
-    ANALYZING: "common.statusAnalyzing",
-    SUBMITTED: "hyperspaceDetail.statusSubmitted",
-    SUMMARIZING: "common.statusSummarizing",
-    REFRESHING: "common.statusRefreshing",
-  };
-  const label = labelKeys[status]
-    ? t(labelKeys[status])
-    : status.charAt(0) + status.slice(1).toLowerCase();
-  return <StatusIndicator type={type}>{label}</StatusIndicator>;
-}
 
 export default function HyperspaceDetail() {
   const { t } = useTranslation();
