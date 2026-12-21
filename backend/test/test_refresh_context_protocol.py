@@ -10,7 +10,22 @@ from typing import Protocol
 from src.analysis.refresh.context import RefreshContext
 from src.analysis.refresh_orchestrator import RefreshOrchestrator
 
-PROTOCOL_METHODS = ("_ensure_prior_kb", "_space_scanner")
+PROTOCOL_METHODS = (
+    "_ensure_prior_kb",
+    "_space_scanner",
+    "_compute_current_language_set",
+    "_read_recorded_language_set",
+    "_prior_kb_languages",
+    "_select_language_upgrade_files",
+    "_partition_generated_files",
+    "_changed_dart_paths",
+    "_prepare_dart_library_qualification",
+    "_rebase_merged_paths",
+    "_reachable_within",
+    "_prompt_hops",
+    "_build_reverse_call_graph",
+)
+PROTOCOL_CLASS_CONSTANTS = ("LANGUAGE_SET_FIELD",)
 
 
 def _annotation_text(annotation: ast.expr | None) -> str | None:
@@ -55,7 +70,14 @@ def test_protocol_is_a_typing_protocol() -> None:
 
 
 def test_protocol_declares_exactly_the_attributes_assigned_in_init() -> None:
-    assert set(RefreshContext.__annotations__) == set(_init_assignments())
+    instance_attributes = set(RefreshContext.__annotations__) - set(PROTOCOL_CLASS_CONSTANTS)
+    assert instance_attributes == set(_init_assignments())
+
+
+def test_protocol_class_constants_exist_on_the_orchestrator() -> None:
+    assert set(PROTOCOL_CLASS_CONSTANTS) <= set(RefreshContext.__annotations__)
+    for name in PROTOCOL_CLASS_CONSTANTS:
+        assert isinstance(getattr(RefreshOrchestrator, name), str), name
 
 
 def test_protocol_attribute_types_match_the_orchestrator_annotations() -> None:
@@ -81,6 +103,7 @@ def test_protocol_has_no_methods_beyond_the_listed_ones() -> None:
     declared_methods = {
         name
         for name, value in vars(RefreshContext).items()
-        if inspect.isfunction(value) and name not in ("__init__", "__subclasshook__")
+        if (inspect.isfunction(value) or isinstance(value, staticmethod))
+        and name not in ("__init__", "__subclasshook__")
     }
     assert declared_methods == set(PROTOCOL_METHODS)
