@@ -23,139 +23,19 @@ import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import Link from "@cloudscape-design/components/link";
 import ProgressBar from "@cloudscape-design/components/progress-bar";
 import Icon from "@cloudscape-design/components/icon";
-import ExpandableSection from "@cloudscape-design/components/expandable-section";
 import Tabs from "@cloudscape-design/components/tabs";
-import { api, ApiError, isQueryable, SpaceSummary, RecurringTokenUsage } from "../api/client";
-import {
-  ModelCell,
-  OutputCell,
-  regionDisplay,
-  SettingCell,
-  totalsText,
-  usageParts,
-} from "../components/TokenUsageColumns";
+import { api, ApiError, isQueryable, SpaceSummary } from "../api/client";
 import MermaidBlock from "../components/MermaidBlock";
 import CopyButton from "../components/CopyButton";
 import "../styles/markdown.css";
-import { fmtWhenUtc, stripLeadingTitleHeading } from "./hyperspace-detail/format";
+import { stripLeadingTitleHeading } from "./hyperspace-detail/format";
+import HyperspaceTokenConsumption from "./hyperspace-detail/HyperspaceTokenConsumption";
 import { staleReasonText, statusIndicator } from "./hyperspace-detail/status";
 
 const HS_DOC_ICONS: Record<string, string> = {
   system_overview: "file",
   space_interconnections: "share",
 };
-
-/** Token consumption for the hyperspace SYNTHESIS only.
- *
- * Deliberately excludes member Space Overview (re)generation, which is billed
- * on each member space and shown there — summing it here would double-count.
- * The info banner makes that scope explicit so the (small) synthesis number
- * isn't mistaken for the full cost of the action.
- */
-function HyperspaceTokenConsumption({
-  usage,
-  pricingUrl,
-  model,
-  memberCount,
-}: {
-  usage?: RecurringTokenUsage;
-  pricingUrl?: string;
-  model?: { model_id?: string; region?: string };
-  memberCount: number;
-}) {
-  const { t } = useTranslation();
-  const rows = (usage?.recent ?? [])
-    .flatMap((entry, i) =>
-      usageParts(entry).map((part, j) => ({
-        ...part,
-        id: `hov-${entry.at ?? i}-${j}`,
-        when: entry.at,
-        detail: entry.trigger,
-      })),
-    )
-    .sort((a, b) => (b.when ?? "").localeCompare(a.when ?? ""));
-
-  if (rows.length === 0) return null;
-  const regions = regionDisplay(rows, model?.region);
-
-  return (
-    <ExpandableSection
-      variant="container"
-      headerText={t("hyperspaceDetail.tokenHeader")}
-      headerCounter={`(${rows.length})`}
-      headerDescription={t("hyperspaceDetail.tokenDescription")}
-    >
-      <SpaceBetween size="s">
-        <Alert type="info">
-          {t("hyperspaceDetail.tokenInfo", { count: memberCount })}
-        </Alert>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-end",
-            flexWrap: "wrap",
-            gap: 8,
-          }}
-        >
-          {/* The model is per row: the configured model can change between runs. */}
-          {regions.header ? (
-            <Box variant="small" color="text-body-secondary">
-              {t("hyperspaceDetail.region")}{" "}
-              <Box variant="code" display="inline">
-                {regions.header}
-              </Box>
-            </Box>
-          ) : (
-            <span />
-          )}
-          {pricingUrl && (
-            <Button href={pricingUrl} target="_blank" iconAlign="right" iconName="external">
-              {t("hyperspaceDetail.bedrockPricing")}
-            </Button>
-          )}
-        </div>
-        <Table
-          variant="embedded"
-          items={rows}
-          columnDefinitions={[
-            {
-              id: "operation",
-              header: t("hyperspaceDetail.colOperation"),
-              cell: (r) => (r.detail ? t("hyperspaceDetail.operationWithDetail", { detail: r.detail }) : t("hyperspaceDetail.operation")),
-            },
-            { id: "when", header: t("hyperspaceDetail.colWhen"), cell: (r) => fmtWhenUtc(r.when) },
-            {
-              id: "model",
-              header: t("hyperspaceDetail.colModel"),
-              cell: (r) => (
-                <ModelCell
-                  models={r.models}
-                  noCalls={r.noCalls}
-                  region={regions.perRow ? r.region : undefined}
-                />
-              ),
-            },
-            { id: "thinking", header: t("hyperspaceDetail.colThinking"), cell: (r) => <SettingCell value={r.thinking} noCalls={r.noCalls} /> },
-            { id: "effort", header: t("hyperspaceDetail.colEffort"), cell: (r) => <SettingCell value={r.effort} noCalls={r.noCalls} /> },
-            { id: "input", header: t("hyperspaceDetail.colInput"), cell: (r) => r.input.toLocaleString() },
-            {
-              id: "output",
-              header: t("hyperspaceDetail.colOutput"),
-              cell: (r) => <OutputCell output={r.output} thinkingTokens={r.thinkingTokens} />,
-            },
-            { id: "total", header: t("hyperspaceDetail.colTotal"), cell: (r) => r.total.toLocaleString() },
-          ]}
-          footer={
-            <Box textAlign="right" fontWeight="bold">
-              {totalsText(rows)}
-            </Box>
-          }
-        />
-      </SpaceBetween>
-    </ExpandableSection>
-  );
-}
 
 /** A member row shown in the tables — merges hyperspace membership with the
  *  richer per-space summary (languages, live status) from the spaces list. */
