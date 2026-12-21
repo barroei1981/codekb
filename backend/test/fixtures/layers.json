@@ -1,0 +1,46 @@
+{
+  "package_root": "backend/src",
+  "layers": [
+    [
+      "api"
+    ],
+    [
+      "mcp"
+    ],
+    [
+      "agent"
+    ],
+    [
+      "service"
+    ],
+    [
+      "analysis",
+      "vector"
+    ],
+    [
+      "flow",
+      "catalog",
+      "gitcreds",
+      "persistence",
+      "authz"
+    ],
+    [
+      "parsers"
+    ],
+    [
+      "core"
+    ]
+  ],
+  "baseline_upward_imports": [
+    "analysis/git_ops.py:service",
+    "analysis/refresh_orchestrator.py:service",
+    "authz/context.py:service",
+    "authz/startup.py:api",
+    "core/models.py:analysis",
+    "core/tree_sitter_wrapper.py:parsers",
+    "mcp/tools/common.py:api",
+    "vector/space_overview_generator.py:agent",
+    "vector/space_overview_generator.py:service",
+    "vector/topdown_summarizer.py:service"
+  ]
+}
