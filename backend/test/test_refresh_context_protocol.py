@@ -26,11 +26,18 @@ PROTOCOL_METHODS = (
     "_widen_stale_callers",
     "_score_business_relevance",
     "_analysis_work_dir",
+    "_is_git_dir_member",
+    "_whole_tree_totals",
+    "_vector_count",
+    "_demoted_vectors",
+    "_drop_read_caches",
+    "_space_statistics",
+    "_language_set_record_fields",
     "_inject_merged_context",
     "_add_undescribed_promoted",
     "_build_reverse_call_graph",
 )
-PROTOCOL_CLASS_CONSTANTS = ("LANGUAGE_SET_FIELD",)
+PROTOCOL_CLASS_CONSTANTS = ("LANGUAGE_SET_FIELD", "LANGUAGE_SET_RECORDED_AT_FIELD")
 
 
 def _annotation_text(annotation: ast.expr | None) -> str | None:
