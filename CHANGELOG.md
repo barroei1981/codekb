@@ -23,7 +23,8 @@ infrastructure together.
   "space_busy", "operation", "since"}`, and `GET /api/spaces/{id}/status` reports the
   holder in a new `lock` field (`null` when the space is free). If the lock cannot be
   read or written, the operation answers `503` and starts nothing. The space listing
-  skips a prefix that holds only a lock record.
+  skips a prefix that holds only a lock record. The Replicas section of the
+  deployment guide now describes the lock.
 
 ### Fixed
 - Upgraded `fastapi` to 0.168.3 to address
