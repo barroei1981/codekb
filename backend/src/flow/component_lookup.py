@@ -14,6 +14,7 @@ from .csharp_flow_support import (
     extract_csharp_extension_receiver_type,
 )
 from .dart_type_flow_support import extract_dart_field_assignments
+from .java_flow_support import extract_java_field_assignments
 from .python_flow_support import extract_instance_assignments
 from .typescript_flow_support import extract_typescript_field_assignments
 
@@ -412,8 +413,12 @@ def add_instance_attribute_mappings(
             java_files_seen.add(file_key)
             try:
                 syntax_tree = get_cached_syntax_tree(analyzer, comp)
-                analyzer._extract_java_field_assignments(
-                    syntax_tree, comp, component_lookup, methods_by_class_suffix
+                extract_java_field_assignments(
+                    syntax_tree,
+                    comp,
+                    component_lookup,
+                    methods_by_class_suffix,
+                    analyzer._get_node_text_simple,
                 )
             except Exception as e:
                 logger.debug(f"Failed to map Java field types in {comp.file_path}: {e}")

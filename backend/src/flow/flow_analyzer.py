@@ -69,7 +69,7 @@ from .dart_flow_support import (  # noqa: F401
     get_dart_parameter_names,
 )
 
-from .java_flow_support import extract_java_field_types
+from .java_flow_support import extract_java_field_types  # noqa: F401
 from .ruby_flow_support import extract_ruby_instance_attribute_types
 from .dart_flow_support import extract_dart_field_types  # noqa: F401
 from . import dart_type_flow_support
@@ -429,51 +429,6 @@ class FlowAnalyzer(IFlowAnalyzer):
         ):
             for target_comp in methods_by_class_suffix.get(class_name, ()):
                 component_lookup[f"{ivar}.{target_comp.get_simple_name()}"] = target_comp.id
-
-    def _extract_java_field_assignments(
-        self,
-        root_node: Any,
-        file_component: Component,
-        component_lookup: Dict[str, str],
-        methods_by_class_suffix: Dict[str, List[Component]],
-    ) -> None:
-        """Register scoped ``<caller>::<field>.<method>`` keys from Java fields.
-
-        Java calls a field receiver two ways: bare (``cartsService.getCart()``)
-        and through ``this`` (``this.cartsService.getCart()``).
-        JavaParser.extract_call_name yields ``cartsService.getCart`` and
-        ``this.cartsService.getCart`` respectively, so both key shapes are
-        registered. Scoped to the declaring class's own methods in this file —
-        never a bare key — so ``cartsService`` binds to the field's declared
-        type and not to a same-named method on another class, and so other
-        languages' resolution is unaffected (mirrors Dart/TypeScript).
-        """
-        for declaring_class, field, type_name in extract_java_field_types(
-            root_node, self._get_node_text_simple
-        ):
-            targets = [
-                comp
-                for comp in methods_by_class_suffix.get(type_name, ())
-                if comp.language == "java"
-            ]
-            local_targets = [
-                comp for comp in targets if comp.file_path == file_component.file_path
-            ]
-            if local_targets:
-                targets = local_targets
-            elif len({comp.file_path for comp in targets}) > 1:
-                # Ambiguous across files with no local declaration to prefer:
-                # register nothing rather than let build order pick a winner.
-                continue
-            if not targets:
-                continue
-            for caller in methods_by_class_suffix.get(declaring_class, ()):
-                if caller.language != "java" or caller.file_path != file_component.file_path:
-                    continue
-                for target_comp in targets:
-                    method = target_comp.get_simple_name()
-                    component_lookup[f"{caller.id}::{field}.{method}"] = target_comp.id
-                    component_lookup[f"{caller.id}::this.{field}.{method}"] = target_comp.id
 
     def _get_node_text_simple(self, node: Any) -> str:
         return get_node_text_simple(self, node)
