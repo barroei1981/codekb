@@ -10,7 +10,6 @@ One instance per refresh run. Not reused across runs. Not thread-safe.
 from __future__ import annotations
 
 import re
-import subprocess
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -25,8 +24,7 @@ from ..core.models import (
     RefreshPlan,
     RefreshResult,
 )
-from .errors import GitCommandError, RefreshFailed
-from .git_ops import redact_git_url
+from .errors import RefreshFailed
 from .refresh import call_graph as call_graph_phase
 from .refresh import clone_diff, finalize, language_set, merge, parse_changed, publish, summarize
 
@@ -361,110 +359,11 @@ class RefreshOrchestrator:
     # ── Step implementations ───────────────────────────────────────────
 
     def _step_clone(self) -> None:
-        """Clone the repository at HEAD and record the new commit hash.
-
-        Uses git_ops.clone_shallow to re-clone the Space's recorded git_url
-        at its recorded branch. Records the new HEAD SHA for later diff.
-
-        Raises:
-            RefreshFailed: If the clone fails (network error, bad URL, timeout).
-        """
-        git_url = self.prior_status.get("git_url", "")
-        branch = self.prior_status.get("branch") or None
-
-        # Re-validate the stored URL before re-cloning. It passed validation when
-        # the space was created, but DNS can change in between: an allowlisted
-        # host that resolved to a public address then could later rebind to an
-        # internal, loopback or cloud-metadata address. Re-running the full SSRF
-        # validation (scheme + host allowlist + post-resolution address guard)
-        # here resolves-and-rejects on every refresh clone, not just the first.
+        # Only the driver imports the service layer; the clone phase gets these names as arguments.
         from ..service.codekb_service import ServiceError, validate_git_url
-
-        try:
-            git_url = validate_git_url(git_url)
-        except ServiceError as exc:
-            logger.error(
-                "refresh.clone.url_rejected",
-                extra={
-                    "space_id": self.space_id,
-                    "git_url": redact_git_url(git_url),
-                    "error": str(exc),
-                },
-            )
-            raise RefreshFailed(
-                step="clone",
-                reason="url_rejected",
-                detail=f"stored git_url failed re-validation before refresh: {exc}",
-            )
-
-        self.codekb_service._update_pipeline_status(self.space_id, "REFRESHING", "clone", "in_progress")
-
-        # Prepare a clean clone directory. The "-refresh" suffix puts it outside the
-        # source cache's eviction namespace, so nothing reclaims it mid-run; run()'s
-        # finally returns it. Asking the provider for the path keeps that naming in
-        # one place rather than rebuilt from a literal here.
         from ..service.source_provider import WORK_DIR_REFRESH
 
-        clone_dir = self.codekb_service.source_provider.work_path(self.space_id, WORK_DIR_REFRESH)
-        discard_directory(clone_dir)
-        self._clone_dir = clone_dir
-
-        # One of the two points where the local cache grows. make_room only enforces
-        # the size ceiling against existing cache entries — the incoming clone's size
-        # isn't known yet — so peak disk can still exceed the ceiling by one repo.
-        # Free disk space is deliberately not consulted. Never raises.
-        self.codekb_service.source_provider.make_room(incoming_space_id=self.space_id)
-
-        try:
-            new_commit_hash = self.git_ops.clone_shallow(
-                git_url, branch, clone_dir, env=self.git_env
-            )
-        except GitCommandError as exc:
-            logger.error(
-                "refresh.clone.failed",
-                extra={
-                    "space_id": self.space_id,
-                    "git_url": redact_git_url(git_url),
-                    "branch": branch,
-                    "error": str(exc),
-                },
-            )
-            raise RefreshFailed(
-                step="clone",
-                reason="clone_failed",
-                detail=f"git clone failed: {exc.stderr or str(exc)}",
-            )
-        except subprocess.TimeoutExpired:
-            logger.error(
-                "refresh.clone.timeout",
-                extra={
-                    "space_id": self.space_id,
-                    "git_url": redact_git_url(git_url),
-                    "branch": branch,
-                },
-            )
-            raise RefreshFailed(
-                step="clone",
-                reason="clone_timeout",
-                detail="git clone timed out",
-            )
-
-        # Kept in memory only: status.json gets it once the refresh has fully applied.
-        self._new_commit_hash = new_commit_hash
-
-        self.codekb_service._update_pipeline_status(
-            self.space_id, "REFRESHING", "clone", "completed"
-        )
-
-        logger.info(
-            "refresh.clone.done",
-            extra={
-                "space_id": self.space_id,
-                "new_commit_hash": new_commit_hash,
-                "git_url": redact_git_url(git_url),
-                "branch": branch,
-            },
-        )
+        clone_diff.step_clone(self, validate_git_url, ServiceError, WORK_DIR_REFRESH)
 
     def _step_remediate_depth(self) -> None:
         clone_diff.step_remediate_depth(self)
