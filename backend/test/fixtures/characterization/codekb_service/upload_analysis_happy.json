@@ -1,0 +1,2152 @@
+{
+  "case": "upload_analysis_happy",
+  "entry_point": "CodeKBService.generate_upload_url+start_upload_analysis+get_analysis_status",
+  "return_value": {
+    "final_status": {
+      "bedrock_model": {
+        "model_id": "us.anthropic.claude-opus-4-6-v1",
+        "region": "us-east-1"
+      },
+      "component_count": 52,
+      "created_at": "<time>",
+      "exclude_patterns": [
+        ".git/",
+        ".svn/",
+        ".hg/",
+        "node_modules/",
+        "__pycache__/",
+        "__MACOSX/",
+        ".pytest_cache/",
+        ".mypy_cache/",
+        "build/",
+        "dist/",
+        ".venv/",
+        "venv/",
+        ".env",
+        "*.egg-info",
+        "._*",
+        "test/",
+        "tests/",
+        "__tests__/",
+        ".claude/",
+        ".kiro/",
+        ".codex/",
+        ".opencode/",
+        ".cursor/"
+      ],
+      "id_scheme": "v2",
+      "languages": [
+        "python",
+        "typescript"
+      ],
+      "omit_low_business_relevance": false,
+      "pipeline_steps": [
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "extract",
+          "updated_at": "<time>"
+        },
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "analyze",
+          "updated_at": "<time>"
+        },
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "summarize",
+          "updated_at": "<time>"
+        },
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "save",
+          "updated_at": "<time>"
+        }
+      ],
+      "pricing_url": "https://aws.amazon.com/bedrock/pricing/",
+      "source_directory": "<tmp>/<space-id>",
+      "source_type": "upload",
+      "space_id": "<space-id>",
+      "space_name": "char-upload",
+      "statistics": {
+        "business_relevance_function_method_count": 0,
+        "business_relevance_function_method_tiers": {},
+        "business_relevance_tiers": {},
+        "call_graph_entries": 16,
+        "components_by_language": {
+          "python": 24,
+          "typescript": 28
+        },
+        "components_by_type": {
+          "class": 4,
+          "constant": 10,
+          "function": 11,
+          "interface": 1,
+          "method": 20,
+          "variable": 6
+        },
+        "directory": "<tmp>/<space-id>-analysis",
+        "files_analyzed": 2,
+        "skipped_file_count": 0,
+        "skipped_files": {},
+        "total_components": 52,
+        "total_lines": 180
+      },
+      "status": "READY",
+      "token_usage": {
+        "space_creation": {
+          "by_model": {
+            "us.anthropic.claude-opus-4-6-v1": {
+              "input": 30,
+              "output": 15
+            }
+          },
+          "generated_at": "<time>",
+          "totals": {
+            "input": 30,
+            "output": 15,
+            "total": 45
+          },
+          "workloads": [
+            {
+              "effort": null,
+              "input": 30,
+              "model_id": "us.anthropic.claude-opus-4-6-v1",
+              "output": 15,
+              "region": "us-east-1",
+              "thinking": null,
+              "total": 45,
+              "workload": "summarization"
+            }
+          ]
+        }
+      },
+      "updated_at": "<time>",
+      "vector_count": 31,
+      "version": "1.0"
+    },
+    "generate_upload_url": {
+      "expires_in": 3600,
+      "s3_key": "uploads/<space-id>/source.zip",
+      "space_id": "<space-id>",
+      "upload_url": {
+        "host": "codekb-knowledgebase.s3.amazonaws.com",
+        "path": "/uploads/<space-id>/source.zip",
+        "query": [
+          "AWSAccessKeyId",
+          "Expires",
+          "Signature",
+          "content-type"
+        ]
+      }
+    },
+    "start_upload_analysis": {
+      "message": "Analysis started. Poll GET /api/spaces/{id}/status for progress.",
+      "source_type": "upload",
+      "space_id": "<space-id>",
+      "status": "SUBMITTED"
+    }
+  },
+  "s3_objects": {
+    "spaces/<space-id>/knowledge_base.json": {
+      "analysis_metadata": {
+        "analysis_errors": [],
+        "analysis_timestamp": "<time>",
+        "business_context": {
+          "business_modules": [],
+          "business_terms": [],
+          "confidence": 0.0,
+          "entrypoint_patterns": [],
+          "error": "disabled",
+          "source": "fallback",
+          "technical_terms": []
+        },
+        "files_analyzed": 2,
+        "languages_detected": [
+          "python",
+          "typescript"
+        ],
+        "parse_failure_reports": [],
+        "parse_failure_summary": {
+          "by_language": {
+            "python": {
+              "error_node_count": 0,
+              "files_reported": 1,
+              "files_with_defects": 0,
+              "missing_node_count": 0,
+              "parse_error_count": 0,
+              "structurally_clean_files": 1,
+              "untrusted_name_count": 0
+            },
+            "typescript": {
+              "error_node_count": 0,
+              "files_reported": 1,
+              "files_with_defects": 0,
+              "missing_node_count": 0,
+              "parse_error_count": 0,
+              "structurally_clean_files": 1,
+              "untrusted_name_count": 0
+            }
+          },
+          "error_node_count": 0,
+          "files_reported": 2,
+          "files_with_defects": 0,
+          "missing_node_count": 0,
+          "parse_error_count": 0,
+          "scope": "full-run",
+          "structurally_clean_files": 2,
+          "untrusted_name_count": 0
+        },
+        "skipped_file_count": 0,
+        "skipped_files": {},
+        "source_directory": "<tmp>/<space-id>",
+        "supported_languages": [
+          "c",
+          "cpp",
+          "csharp",
+          "dart",
+          "go",
+          "java",
+          "javascript",
+          "kotlin",
+          "php",
+          "python",
+          "ruby",
+          "rust",
+          "terraform",
+          "typescript"
+        ],
+        "total_components": 52,
+        "total_lines": 180,
+        "unparsed_files": []
+      },
+      "call_graph": {
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.__init__": [],
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator._validate": [],
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.add": [],
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.calculate": [
+          [
+            "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate",
+            60
+          ],
+          [
+            "<space-id>::parser_test_typescript<8340152d673a>.Calculator.add",
+            63
+          ],
+          [
+            "<space-id>::parser_test_typescript<8340152d673a>.Calculator.multiply",
+            64
+          ]
+        ],
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.multiply": [],
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested": [
+          [
+            "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid",
+            73
+          ]
+        ],
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid": [
+          [
+            "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate",
+            71
+          ]
+        ],
+        "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.__init__": [
+          [
+            "<space-id>::parser_test_python<266492eba1bf>.Calculator",
+            81
+          ]
+        ],
+        "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.process": [
+          [
+            "<space-id>::parser_test_python<266492eba1bf>._private_helper",
+            85
+          ],
+          [
+            "<space-id>::parser_test_python<266492eba1bf>.validate_input",
+            86
+          ],
+          [
+            "<space-id>::parser_test_typescript<8340152d673a>.Calculator.calculate",
+            87
+          ]
+        ],
+        "<space-id>::parser_test_python<266492eba1bf>._private_helper": [],
+        "<space-id>::parser_test_python<266492eba1bf>.another_helper": [],
+        "<space-id>::parser_test_python<266492eba1bf>.helper_function": [],
+        "<space-id>::parser_test_python<266492eba1bf>.main_function": [
+          [
+            "<space-id>::parser_test_python<266492eba1bf>.helper_function",
+            29
+          ],
+          [
+            "<space-id>::parser_test_python<266492eba1bf>.another_helper",
+            30
+          ]
+        ],
+        "<space-id>::parser_test_python<266492eba1bf>.validate_input": [],
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate": [],
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.add": [],
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.anonymous#54de": [],
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.anonymous#dc76": [],
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.calculate": [],
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.constructor": [],
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.filterValid": [],
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.multiply": [],
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.processWithNested": [],
+        "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.constructor": [],
+        "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.process": [
+          [
+            "<space-id>::parser_test_typescript<8340152d673a>._privateHelper",
+            84
+          ],
+          [
+            "<space-id>::parser_test_typescript<8340152d673a>.validateInput",
+            85
+          ],
+          [
+            "<space-id>::parser_test_typescript<8340152d673a>.Calculator.calculate",
+            86
+          ]
+        ],
+        "<space-id>::parser_test_typescript<8340152d673a>._privateHelper": [],
+        "<space-id>::parser_test_typescript<8340152d673a>.anonymous": [],
+        "<space-id>::parser_test_typescript<8340152d673a>.anotherHelper": [],
+        "<space-id>::parser_test_typescript<8340152d673a>.helperFunction": [],
+        "<space-id>::parser_test_typescript<8340152d673a>.mainFunction": [
+          [
+            "<space-id>::parser_test_typescript<8340152d673a>.helperFunction",
+            22
+          ],
+          [
+            "<space-id>::parser_test_typescript<8340152d673a>.anotherHelper",
+            23
+          ]
+        ],
+        "<space-id>::parser_test_typescript<8340152d673a>.validateInput": []
+      },
+      "components": [
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 36,
+            "parameters": [],
+            "return_type": null,
+            "signature": "class Calculator",
+            "visibility": "public"
+          },
+          "content_hash": "35039934c64f0f01b52e763ae8350749cbecde3838cf4fda39ffdbdf64761abd",
+          "end_line_number": 74,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator",
+          "language": "python",
+          "line_number": 39,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.Calculator",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "class"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 3,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "self",
+                "required": true,
+                "type_hint": null
+              },
+              {
+                "default_value": "2",
+                "name": "precision",
+                "required": false,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "def __init__(self, precision=2)",
+            "visibility": "private"
+          },
+          "content_hash": "e4639e81df9c7ab341ec8bd22b247c1f177f6562ebed65c4877c650fc82c2e29",
+          "end_line_number": 44,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.__init__",
+          "language": "python",
+          "line_number": 42,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.Calculator.__init__",
+          "parent_component": "<space-id>::parser_test_python<266492eba1bf>.Calculator",
+          "space_id": "<space-id>",
+          "type": "method"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 3,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "self",
+                "required": true,
+                "type_hint": null
+              },
+              {
+                "default_value": null,
+                "name": "value",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "def _validate(self, value)",
+            "visibility": "private"
+          },
+          "content_hash": "077d11c807a9ad6a792029f53404e9b43d08f14a961106303c7e7806d574b1eb",
+          "end_line_number": 56,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator._validate",
+          "language": "python",
+          "line_number": 54,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.Calculator._validate",
+          "parent_component": "<space-id>::parser_test_python<266492eba1bf>.Calculator",
+          "space_id": "<space-id>",
+          "type": "method"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 3,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "self",
+                "required": true,
+                "type_hint": null
+              },
+              {
+                "default_value": null,
+                "name": "a",
+                "required": true,
+                "type_hint": null
+              },
+              {
+                "default_value": null,
+                "name": "b",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "def add(self, a, b)",
+            "visibility": "public"
+          },
+          "content_hash": "f0ecb2b7c5885101a4dff5a06103e92f02f6fd9d74ddb86da7108df13c50c1a3",
+          "end_line_number": 48,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.add",
+          "language": "python",
+          "line_number": 46,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.Calculator.add",
+          "parent_component": "<space-id>::parser_test_python<266492eba1bf>.Calculator",
+          "space_id": "<space-id>",
+          "type": "method"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 8,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "self",
+                "required": true,
+                "type_hint": null
+              },
+              {
+                "default_value": null,
+                "name": "x",
+                "required": true,
+                "type_hint": null
+              },
+              {
+                "default_value": null,
+                "name": "y",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "def calculate(self, x, y)",
+            "visibility": "public"
+          },
+          "content_hash": "4f1524b70220de5a4cc1fb5bf1524da16af5f80f368375bf6dace1dcdc63845b",
+          "end_line_number": 65,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.calculate",
+          "language": "python",
+          "line_number": 58,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.Calculator.calculate",
+          "parent_component": "<space-id>::parser_test_python<266492eba1bf>.Calculator",
+          "space_id": "<space-id>",
+          "type": "method"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 1,
+            "parameters": [],
+            "return_type": null,
+            "signature": "product = self.multiply(x, y)",
+            "visibility": "public"
+          },
+          "content_hash": "0ac6c83e47ada296bf1d1ca811318185ce7652af1f832ad1f3e8f341bf7bb9c2",
+          "end_line_number": 64,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.calculate.product",
+          "language": "python",
+          "line_number": 64,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.Calculator.calculate.product",
+          "parent_component": "<space-id>::parser_test_python<266492eba1bf>.Calculator.calculate",
+          "space_id": "<space-id>",
+          "type": "variable"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 1,
+            "parameters": [],
+            "return_type": null,
+            "signature": "sum_result = self.add(x, y)",
+            "visibility": "public"
+          },
+          "content_hash": "abf16431d0e6639eb9d2d7c8fd6cf9479673aef91e9b7c35fc403661e0159f33",
+          "end_line_number": 63,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.calculate.sum_result",
+          "language": "python",
+          "line_number": 63,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.Calculator.calculate.sum_result",
+          "parent_component": "<space-id>::parser_test_python<266492eba1bf>.Calculator.calculate",
+          "space_id": "<space-id>",
+          "type": "variable"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 3,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "self",
+                "required": true,
+                "type_hint": null
+              },
+              {
+                "default_value": null,
+                "name": "a",
+                "required": true,
+                "type_hint": null
+              },
+              {
+                "default_value": null,
+                "name": "b",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "def multiply(self, a, b)",
+            "visibility": "public"
+          },
+          "content_hash": "b209fb38a194417b52b7471b7723c53fb47767199312306aef02595e612fef5e",
+          "end_line_number": 52,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.multiply",
+          "language": "python",
+          "line_number": 50,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.Calculator.multiply",
+          "parent_component": "<space-id>::parser_test_python<266492eba1bf>.Calculator",
+          "space_id": "<space-id>",
+          "type": "method"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 8,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "self",
+                "required": true,
+                "type_hint": null
+              },
+              {
+                "default_value": null,
+                "name": "items",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "def process_with_nested(self, items)",
+            "visibility": "public"
+          },
+          "content_hash": "69531e5cb8c964a00d61b8b35da64611504d0e8abc5ceae7397c173c87dbe017",
+          "end_line_number": 74,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+          "language": "python",
+          "line_number": 67,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+          "parent_component": "<space-id>::parser_test_python<266492eba1bf>.Calculator",
+          "space_id": "<space-id>",
+          "type": "method"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 2,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "item",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "def filter_valid(item)",
+            "visibility": "public"
+          },
+          "content_hash": "a3b992c2846f69c108a3af5818738761a60449f2149a90d2b559d38338a74620",
+          "end_line_number": 71,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid",
+          "language": "python",
+          "line_number": 70,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid",
+          "parent_component": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+          "space_id": "<space-id>",
+          "type": "method"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 1,
+            "parameters": [],
+            "return_type": null,
+            "signature": "valid_items = [i for i in items if filter_valid(i)]",
+            "visibility": "public"
+          },
+          "content_hash": "d1f632a4502c182b55ba7c3f852a35694a2df37ae43dbcfc9bb5e34fad88d6b3",
+          "end_line_number": 73,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.valid_items",
+          "language": "python",
+          "line_number": 73,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.valid_items",
+          "parent_component": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+          "space_id": "<space-id>",
+          "type": "variable"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 1,
+            "parameters": [],
+            "return_type": null,
+            "signature": "DEFAULT_TIMEOUT = 30",
+            "visibility": "public"
+          },
+          "content_hash": "82487d61cb4ceba0db81b69b24dbac14fc3350398a9b2cc12c67126ad13067ff",
+          "end_line_number": 6,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.DEFAULT_TIMEOUT",
+          "language": "python",
+          "line_number": 6,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.DEFAULT_TIMEOUT",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "constant"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 12,
+            "parameters": [],
+            "return_type": null,
+            "signature": "class DataProcessor",
+            "visibility": "public"
+          },
+          "content_hash": "6b44fe459d0cd40276dad44f68038d5f4cdbbb125d0e0dbdc38b8fc5cde4dfd9",
+          "end_line_number": 88,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor",
+          "language": "python",
+          "line_number": 77,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "class"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 2,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "self",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "def __init__(self)",
+            "visibility": "private"
+          },
+          "content_hash": "8ae8c6a47dca9a26a584f79fd15cc648b1884f649b9d91e1dd0791c78e2236cf",
+          "end_line_number": 81,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.__init__",
+          "language": "python",
+          "line_number": 80,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.__init__",
+          "parent_component": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor",
+          "space_id": "<space-id>",
+          "type": "method"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 6,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "self",
+                "required": true,
+                "type_hint": null
+              },
+              {
+                "default_value": null,
+                "name": "data",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "def process(self, data)",
+            "visibility": "public"
+          },
+          "content_hash": "92e99a3394c139cce4ebde0197c14bec9792455c02e6b26220beb9a3e60b8eab",
+          "end_line_number": 88,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.process",
+          "language": "python",
+          "line_number": 83,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.process",
+          "parent_component": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor",
+          "space_id": "<space-id>",
+          "type": "method"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 1,
+            "parameters": [],
+            "return_type": null,
+            "signature": "cleaned = _private_helper(str(data))",
+            "visibility": "public"
+          },
+          "content_hash": "9045b547cce0c50f88711cde2f10cac4daef763b06417553d84b5775d5c53386",
+          "end_line_number": 85,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.process.cleaned",
+          "language": "python",
+          "line_number": 85,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.process.cleaned",
+          "parent_component": "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.process",
+          "space_id": "<space-id>",
+          "type": "variable"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 1,
+            "parameters": [],
+            "return_type": null,
+            "signature": "MAX_RETRIES = 3",
+            "visibility": "public"
+          },
+          "content_hash": "841f5a26864ec8d520bfa3a377c81d5d7f3f7047f934eb6a8870f82cba893041",
+          "end_line_number": 5,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.MAX_RETRIES",
+          "language": "python",
+          "line_number": 5,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.MAX_RETRIES",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "constant"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 3,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "data",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "def _private_helper(data)",
+            "visibility": "private"
+          },
+          "content_hash": "74a48ec8540985a0cc2937d84f12a60e254b6f5c72ccb8c8bc3786a8f0be237c",
+          "end_line_number": 36,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>._private_helper",
+          "language": "python",
+          "line_number": 34,
+          "name": "<space-id>::parser_test_python<266492eba1bf>._private_helper",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "function"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 3,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "y",
+                "required": true,
+                "type_hint": null
+              },
+              {
+                "default_value": "10",
+                "name": "multiplier",
+                "required": false,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "def another_helper(y, multiplier=10)",
+            "visibility": "public"
+          },
+          "content_hash": "534044464379815941a512930005a29c1221484b13f0626740482562b7b64760",
+          "end_line_number": 19,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.another_helper",
+          "language": "python",
+          "line_number": 17,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.another_helper",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "function"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 3,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "x",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "def helper_function(x)",
+            "visibility": "public"
+          },
+          "content_hash": "de566cfdd47a747eb8bcd169ccc5a72f2eb5b639e75cd70d295480bcd0556e8f",
+          "end_line_number": 14,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.helper_function",
+          "language": "python",
+          "line_number": 12,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.helper_function",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "function"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 10,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "value",
+                "required": true,
+                "type_hint": null
+              },
+              {
+                "default_value": "None",
+                "name": "config",
+                "required": false,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "def main_function(value, config=None)",
+            "visibility": "public"
+          },
+          "content_hash": "8d065c3b68e8f376abd51e69590f6005d9b97873403d3a184c3ed05400346a56",
+          "end_line_number": 31,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.main_function",
+          "language": "python",
+          "line_number": 22,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.main_function",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "function"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 1,
+            "parameters": [],
+            "return_type": null,
+            "signature": "final = another_helper(result)",
+            "visibility": "public"
+          },
+          "content_hash": "438f04294f39468628e5375366b387f81d4957407d042f6e03e15c90f51bdd32",
+          "end_line_number": 30,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.main_function.final",
+          "language": "python",
+          "line_number": 30,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.main_function.final",
+          "parent_component": "<space-id>::parser_test_python<266492eba1bf>.main_function",
+          "space_id": "<space-id>",
+          "type": "variable"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 1,
+            "parameters": [],
+            "return_type": null,
+            "signature": "result = helper_function(value)",
+            "visibility": "public"
+          },
+          "content_hash": "9799e26dc6153a9e1411d7f00fd65026f348776c8f97d1821f89f08a44daca31",
+          "end_line_number": 29,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.main_function.result",
+          "language": "python",
+          "line_number": 29,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.main_function.result",
+          "parent_component": "<space-id>::parser_test_python<266492eba1bf>.main_function",
+          "space_id": "<space-id>",
+          "type": "variable"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 1,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "x",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "validate_input = lambda x: x is not None and len(x) > 0",
+            "visibility": "public"
+          },
+          "content_hash": "0019a578498511c31945432f2c40cdf3d030f3d0555f236ea9b8f6ee8d94f76e",
+          "end_line_number": 9,
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.validate_input",
+          "language": "python",
+          "line_number": 9,
+          "name": "<space-id>::parser_test_python<266492eba1bf>.validate_input",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "function"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 40,
+            "parameters": [],
+            "return_type": null,
+            "signature": "class declaration Calculator",
+            "visibility": "public"
+          },
+          "content_hash": "41bc5b2fff51933947ea7c4766e30ecef8293f9631901c3c3ad6b940239f5922",
+          "end_line_number": 74,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.Calculator",
+          "language": "typescript",
+          "line_number": 35,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.Calculator",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "class"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 3,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "value",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "private _validate(value: any): boolean {\n        return typeof value === 'number';\n    }",
+            "visibility": "private"
+          },
+          "content_hash": "d3400fd71c69b0cf870a9731eeec22bb7de2cf81c90ad5a7363d11dd62adead5",
+          "end_line_number": 54,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate",
+          "language": "typescript",
+          "line_number": 52,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate",
+          "parent_component": "<space-id>::parser_test_typescript<8340152d673a>.Calculator",
+          "space_id": "<space-id>",
+          "type": "method"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 3,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "a",
+                "required": true,
+                "type_hint": null
+              },
+              {
+                "default_value": null,
+                "name": "b",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "add(a: number, b: number): number {\n        return a + b;\n    }",
+            "visibility": "public"
+          },
+          "content_hash": "92daf52d5eeba6e47d339b7b1a628c5d044988d09b0f35df5da6f6c46f1e1383",
+          "end_line_number": 46,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.add",
+          "language": "typescript",
+          "line_number": 44,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.add",
+          "parent_component": "<space-id>::parser_test_typescript<8340152d673a>.Calculator",
+          "space_id": "<space-id>",
+          "type": "method"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 1,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "sum",
+                "required": true,
+                "type_hint": null
+              },
+              {
+                "default_value": null,
+                "name": "item",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "(sum, item) => sum + item",
+            "visibility": "public"
+          },
+          "content_hash": "30f494f1e6203e051a1fa3654f4a693dc6bb3b437b94f585c96a3243541f8b14",
+          "end_line_number": 72,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.anonymous#54de",
+          "language": "typescript",
+          "line_number": 72,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.anonymous#54de",
+          "parent_component": "<space-id>::parser_test_typescript<8340152d673a>.Calculator",
+          "space_id": "<space-id>",
+          "type": "method"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 3,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "item",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "(item: number): boolean => {\n            return this._validate(item);\n        }",
+            "visibility": "public"
+          },
+          "content_hash": "3253846d37e4e6983ffce24607a09cd03bbef4fd5e55e074621d2e0c729dbe48",
+          "end_line_number": 69,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.anonymous#dc76",
+          "language": "typescript",
+          "line_number": 67,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.anonymous#dc76",
+          "parent_component": "<space-id>::parser_test_typescript<8340152d673a>.Calculator",
+          "space_id": "<space-id>",
+          "type": "method"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 9,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "x",
+                "required": true,
+                "type_hint": null
+              },
+              {
+                "default_value": null,
+                "name": "y",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "calculate(x: number, y: number): number | null {\n        if (!this._validate(x) || !this._validate(y",
+            "visibility": "public"
+          },
+          "content_hash": "1781e882a51b2b1576df36ff119dc51ac67290ec860c89e8131ab79c3a39ea78",
+          "end_line_number": 64,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.calculate",
+          "language": "typescript",
+          "line_number": 56,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.calculate",
+          "parent_component": "<space-id>::parser_test_typescript<8340152d673a>.Calculator",
+          "space_id": "<space-id>",
+          "type": "method"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 4,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "precision",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "constructor(precision: number = 2) {\n        this.precision = precision;\n        this._cache = new M",
+            "visibility": "public"
+          },
+          "content_hash": "159f758addc612ee1e8b0b99833586eee88c045ba5334496125a9e130ccbb728",
+          "end_line_number": 42,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.constructor",
+          "language": "typescript",
+          "line_number": 39,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.constructor",
+          "parent_component": "<space-id>::parser_test_typescript<8340152d673a>.Calculator",
+          "space_id": "<space-id>",
+          "type": "method"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 3,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "item",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "const filterValid = (item: number): boolean => {\n            return this._validate(item);\n        };",
+            "visibility": "public"
+          },
+          "content_hash": "3253846d37e4e6983ffce24607a09cd03bbef4fd5e55e074621d2e0c729dbe48",
+          "end_line_number": 69,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.filterValid",
+          "language": "typescript",
+          "line_number": 67,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.filterValid",
+          "parent_component": "<space-id>::parser_test_typescript<8340152d673a>.Calculator",
+          "space_id": "<space-id>",
+          "type": "method"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 3,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "a",
+                "required": true,
+                "type_hint": null
+              },
+              {
+                "default_value": null,
+                "name": "b",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "multiply(a: number, b: number): number {\n        return a * b;\n    }",
+            "visibility": "public"
+          },
+          "content_hash": "4aed51fe5084a18368ee722a8b32f8e0fae481488ce9061e349dd79cf335c1f1",
+          "end_line_number": 50,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.multiply",
+          "language": "typescript",
+          "line_number": 48,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.multiply",
+          "parent_component": "<space-id>::parser_test_typescript<8340152d673a>.Calculator",
+          "space_id": "<space-id>",
+          "type": "method"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 8,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "items",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "processWithNested(items: number[]): number {\n        const filterValid = (item: number): boolean => ",
+            "visibility": "public"
+          },
+          "content_hash": "da3521f4d93565bcc00f644c3830dd08eeaade864ae7f49b406afbc11677f0bb",
+          "end_line_number": 73,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.processWithNested",
+          "language": "typescript",
+          "line_number": 66,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.processWithNested",
+          "parent_component": "<space-id>::parser_test_typescript<8340152d673a>.Calculator",
+          "space_id": "<space-id>",
+          "type": "method"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 1,
+            "parameters": [],
+            "return_type": null,
+            "signature": "const product = this.multiply(x, y);",
+            "visibility": "public"
+          },
+          "content_hash": "ba372650a6b14e925fc5512d50ab09ee8ffef5e05702eb295244603c1c865cd4",
+          "end_line_number": 62,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.product",
+          "language": "typescript",
+          "line_number": 62,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.product",
+          "parent_component": "<space-id>::parser_test_typescript<8340152d673a>.Calculator",
+          "space_id": "<space-id>",
+          "type": "constant"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 1,
+            "parameters": [],
+            "return_type": null,
+            "signature": "const sumResult = this.add(x, y);",
+            "visibility": "public"
+          },
+          "content_hash": "6b48feff599f068444b86f07e3f3d180d4e21b9cd82086aec6195049f1704fbe",
+          "end_line_number": 61,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.sumResult",
+          "language": "typescript",
+          "line_number": 61,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.sumResult",
+          "parent_component": "<space-id>::parser_test_typescript<8340152d673a>.Calculator",
+          "space_id": "<space-id>",
+          "type": "constant"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 1,
+            "parameters": [],
+            "return_type": null,
+            "signature": "const validItems = items.filter(filterValid);",
+            "visibility": "public"
+          },
+          "content_hash": "c61e563c53183a5df8697b2face62f31a37f8d27a1493e61bf121ef169988627",
+          "end_line_number": 71,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.validItems",
+          "language": "typescript",
+          "line_number": 71,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.Calculator.validItems",
+          "parent_component": "<space-id>::parser_test_typescript<8340152d673a>.Calculator",
+          "space_id": "<space-id>",
+          "type": "constant"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 3,
+            "parameters": [],
+            "return_type": null,
+            "signature": "interface declaration CalculatorConfig",
+            "visibility": "public"
+          },
+          "content_hash": "7927967a3d06bafb6419c7c765a9ce01e38062ee93ec04bc598e4cbdbe444392",
+          "end_line_number": 33,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.CalculatorConfig",
+          "language": "typescript",
+          "line_number": 31,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.CalculatorConfig",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "interface"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 1,
+            "parameters": [],
+            "return_type": null,
+            "signature": "const DEFAULT_TIMEOUT = 30;",
+            "visibility": "public"
+          },
+          "content_hash": "cdbccabc13d7f3741fbc6fa42f504481538d63ad06a0ab53a1ff339756bf34e9",
+          "end_line_number": 6,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.DEFAULT_TIMEOUT",
+          "language": "typescript",
+          "line_number": 6,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.DEFAULT_TIMEOUT",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "constant"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 15,
+            "parameters": [],
+            "return_type": null,
+            "signature": "class declaration DataProcessor",
+            "visibility": "public"
+          },
+          "content_hash": "38af6ec54fa6c69181675c2ee43f452aa2fb2fe8060b9dba513e7d54c3cc9a7f",
+          "end_line_number": 90,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor",
+          "language": "typescript",
+          "line_number": 76,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "class"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 1,
+            "parameters": [],
+            "return_type": null,
+            "signature": "const cleaned = _privateHelper(data);",
+            "visibility": "public"
+          },
+          "content_hash": "27b70545506575b5e9265996b3786cf44249dbf6ce6dd64782d7608068803c87",
+          "end_line_number": 84,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.cleaned",
+          "language": "typescript",
+          "line_number": 84,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.cleaned",
+          "parent_component": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor",
+          "space_id": "<space-id>",
+          "type": "constant"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 3,
+            "parameters": [],
+            "return_type": null,
+            "signature": "constructor() {\n        this.calculator = new Calculator();\n    }",
+            "visibility": "public"
+          },
+          "content_hash": "4b4890c59f7f65ede8ab521b1ef543068d2c8d36aa42887783951cb551ebe1f9",
+          "end_line_number": 81,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.constructor",
+          "language": "typescript",
+          "line_number": 79,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.constructor",
+          "parent_component": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor",
+          "space_id": "<space-id>",
+          "type": "method"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 7,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "data",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "process(data: string): number | null {\n        const cleaned = _privateHelper(data);\n        if (val",
+            "visibility": "public"
+          },
+          "content_hash": "325d6aee64ea0f1ab46a0f13769090bf45470c41dad4ddf61937e49ac8402615",
+          "end_line_number": 89,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.process",
+          "language": "typescript",
+          "line_number": 83,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.process",
+          "parent_component": "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor",
+          "space_id": "<space-id>",
+          "type": "method"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 1,
+            "parameters": [],
+            "return_type": null,
+            "signature": "const MAX_RETRIES = 3;",
+            "visibility": "public"
+          },
+          "content_hash": "e65599cc00a3d719e2ba7d3e3b31af566a733a467ef7c215f4b0113a50232a1b",
+          "end_line_number": 5,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.MAX_RETRIES",
+          "language": "typescript",
+          "line_number": 5,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.MAX_RETRIES",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "constant"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 3,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "data",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "function _privateHelper(data: string): string {\n    return data.trim();\n}",
+            "visibility": "private"
+          },
+          "content_hash": "c472f00e8085ca6a1ff8c54cda938c8aec895cbc22424ea9274c4935d2b9eb6b",
+          "end_line_number": 29,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>._privateHelper",
+          "language": "typescript",
+          "line_number": 27,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>._privateHelper",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "function"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 3,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "x",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "(x: string | null): boolean => {\n    return x !== null && x.length > 0;\n}",
+            "visibility": "public"
+          },
+          "content_hash": "09751c59059cc30b76ce21346033f26b5a2ef34043729e648dc63d3f7fd91456",
+          "end_line_number": 11,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.anonymous",
+          "language": "typescript",
+          "line_number": 9,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.anonymous",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "function"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 3,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "y",
+                "required": true,
+                "type_hint": null
+              },
+              {
+                "default_value": null,
+                "name": "multiplier",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "function anotherHelper(y: number, multiplier: number = 10): number {\n    return y + multiplier;\n}",
+            "visibility": "public"
+          },
+          "content_hash": "0545d77f985eb858abf86117bba5818c9058f499edc21393b308df09a6cb0758",
+          "end_line_number": 19,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.anotherHelper",
+          "language": "typescript",
+          "line_number": 17,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.anotherHelper",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "function"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 1,
+            "parameters": [],
+            "return_type": null,
+            "signature": "const final = anotherHelper(result);",
+            "visibility": "public"
+          },
+          "content_hash": "77dcf199274314ff222aa5a04e3b06c8b8151b69542cea686cee2e1d9b43815f",
+          "end_line_number": 23,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.final",
+          "language": "typescript",
+          "line_number": 23,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.final",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "constant"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 3,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "x",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "function helperFunction(x: number): number {\n    return x * 2;\n}",
+            "visibility": "public"
+          },
+          "content_hash": "814c7e25f1c92f6e51ce0f31d35e1e504503dd36910782350d5640305cfe8b44",
+          "end_line_number": 15,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.helperFunction",
+          "language": "typescript",
+          "line_number": 13,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.helperFunction",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "function"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 5,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "value",
+                "required": true,
+                "type_hint": null
+              },
+              {
+                "default_value": null,
+                "name": "config?",
+                "required": false,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "function mainFunction(value: number, config?: object): number {\n    const result = helperFunction(va",
+            "visibility": "public"
+          },
+          "content_hash": "27560a475bc755fa9db647e487bbf82c46e78b1e38395cf3b60543651b2201d1",
+          "end_line_number": 25,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.mainFunction",
+          "language": "typescript",
+          "line_number": 21,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.mainFunction",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "function"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 1,
+            "parameters": [],
+            "return_type": null,
+            "signature": "const result = helperFunction(value);",
+            "visibility": "public"
+          },
+          "content_hash": "158a748a6f2740a376b6c24fb98941dde354dce4a3ff3f279a9c921f2f634861",
+          "end_line_number": 22,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.result",
+          "language": "typescript",
+          "line_number": 22,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.result",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "constant"
+        },
+        {
+          "attributes": {
+            "complexity_score": 1,
+            "decorators": [],
+            "documentation": null,
+            "is_abstract": false,
+            "is_final": false,
+            "is_static": false,
+            "line_count": 3,
+            "parameters": [
+              {
+                "default_value": null,
+                "name": "x",
+                "required": true,
+                "type_hint": null
+              }
+            ],
+            "return_type": null,
+            "signature": "const validateInput = (x: string | null): boolean => {\n    return x !== null && x.length > 0;\n};",
+            "visibility": "public"
+          },
+          "content_hash": "09751c59059cc30b76ce21346033f26b5a2ef34043729e648dc63d3f7fd91456",
+          "end_line_number": 11,
+          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
+          "id": "<space-id>::parser_test_typescript<8340152d673a>.validateInput",
+          "language": "typescript",
+          "line_number": 9,
+          "name": "<space-id>::parser_test_typescript<8340152d673a>.validateInput",
+          "parent_component": null,
+          "space_id": "<space-id>",
+          "type": "function"
+        }
+      ],
+      "created_at": "<time>",
+      "export_metadata": {
+        "export_timestamp": "<time>",
+        "exporter_version": "1.0"
+      },
+      "id_scheme": "v2",
+      "source_directory": "<tmp>/<space-id>",
+      "space_id": "<space-id>",
+      "version": "1.0"
+    },
+    "spaces/<space-id>/source.tar.gz": {
+      "archive_members": {
+        ".": null,
+        "./parser_test_python.py": "df79b18fdefe4cb5f057bcbcc87f5fe98178eaf12fc9b060e627d3eedf6955e7",
+        "./parser_test_typescript.ts": "29cf27fb8ed8f1e9bf62fb1b655e1654f39b4d6b96a96d364dcb6f5940b3c246"
+      }
+    },
+    "spaces/<space-id>/status.json": {
+      "bedrock_model": {
+        "model_id": "us.anthropic.claude-opus-4-6-v1",
+        "region": "us-east-1"
+      },
+      "component_count": 52,
+      "created_at": "<time>",
+      "exclude_patterns": [
+        ".git/",
+        ".svn/",
+        ".hg/",
+        "node_modules/",
+        "__pycache__/",
+        "__MACOSX/",
+        ".pytest_cache/",
+        ".mypy_cache/",
+        "build/",
+        "dist/",
+        ".venv/",
+        "venv/",
+        ".env",
+        "*.egg-info",
+        "._*",
+        "test/",
+        "tests/",
+        "__tests__/",
+        ".claude/",
+        ".kiro/",
+        ".codex/",
+        ".opencode/",
+        ".cursor/"
+      ],
+      "id_scheme": "v2",
+      "languages": [
+        "python",
+        "typescript"
+      ],
+      "omit_low_business_relevance": false,
+      "pipeline_steps": [
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "extract",
+          "updated_at": "<time>"
+        },
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "analyze",
+          "updated_at": "<time>"
+        },
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "summarize",
+          "updated_at": "<time>"
+        },
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "save",
+          "updated_at": "<time>"
+        }
+      ],
+      "source_directory": "<tmp>/<space-id>",
+      "source_type": "upload",
+      "space_id": "<space-id>",
+      "space_name": "char-upload",
+      "statistics": {
+        "business_relevance_function_method_count": 0,
+        "business_relevance_function_method_tiers": {},
+        "business_relevance_tiers": {},
+        "call_graph_entries": 16,
+        "components_by_language": {
+          "python": 24,
+          "typescript": 28
+        },
+        "components_by_type": {
+          "class": 4,
+          "constant": 10,
+          "function": 11,
+          "interface": 1,
+          "method": 20,
+          "variable": 6
+        },
+        "directory": "<tmp>/<space-id>-analysis",
+        "files_analyzed": 2,
+        "skipped_file_count": 0,
+        "skipped_files": {},
+        "total_components": 52,
+        "total_lines": 180
+      },
+      "status": "READY",
+      "token_usage": {
+        "space_creation": {
+          "by_model": {
+            "us.anthropic.claude-opus-4-6-v1": {
+              "input": 30,
+              "output": 15
+            }
+          },
+          "generated_at": "<time>",
+          "totals": {
+            "input": 30,
+            "output": 15,
+            "total": 45
+          },
+          "workloads": [
+            {
+              "effort": null,
+              "input": 30,
+              "model_id": "us.anthropic.claude-opus-4-6-v1",
+              "output": 15,
+              "region": "us-east-1",
+              "thinking": null,
+              "total": 45,
+              "workload": "summarization"
+            }
+          ]
+        }
+      },
+      "updated_at": "<time>",
+      "vector_count": 31,
+      "version": "1.0"
+    }
+  },
+  "schema_version": 1,
+  "status_transitions": [
+    {
+      "status": "ANALYZING",
+      "step": "extract",
+      "step_status": "in_progress"
+    },
+    {
+      "status": "ANALYZING",
+      "step": "extract",
+      "step_status": "completed"
+    },
+    {
+      "status": "ANALYZING",
+      "step": "analyze",
+      "step_status": "in_progress"
+    },
+    {
+      "status": "ANALYZING",
+      "step": "analyze",
+      "step_status": "completed"
+    },
+    {
+      "status": "SUMMARIZING",
+      "step": "summarize",
+      "step_status": "in_progress"
+    },
+    {
+      "status": "SUMMARIZING",
+      "step": "summarize",
+      "step_status": "in_progress"
+    },
+    {
+      "status": "SUMMARIZING",
+      "step": "summarize",
+      "step_status": "in_progress"
+    },
+    {
+      "status": "SUMMARIZING",
+      "step": "summarize",
+      "step_status": "in_progress"
+    },
+    {
+      "status": "SUMMARIZING",
+      "step": "summarize",
+      "step_status": "completed"
+    },
+    {
+      "status": "SUMMARIZING",
+      "step": "save",
+      "step_status": "in_progress"
+    },
+    {
+      "status": "SUMMARIZING",
+      "step": "save",
+      "step_status": "completed"
+    }
+  ]
+}

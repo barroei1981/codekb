@@ -1,0 +1,167 @@
+{
+  "case": "delete",
+  "entry_point": "CodeKBService.mark_space_deleting+delete_space",
+  "return_value": {
+    "delete_space": {
+      "deleted": true,
+      "errors": [],
+      "hyperspaces_invalidated": [
+        "<hyperspace-id>"
+      ],
+      "space_id": "<space-id>"
+    },
+    "hyperspace_after_delete": {
+      "created_at": "<time>",
+      "hyperspace_id": "<hyperspace-id>",
+      "invalid": true,
+      "invalidated_at": "<time>",
+      "missing_space_ids": [
+        "<space-id>"
+      ],
+      "name": "char-doomed",
+      "overview_staleness": {
+        "reasons": [],
+        "stale": false
+      },
+      "space_ids": [
+        "<space-id>"
+      ]
+    },
+    "keys_after_delete": [],
+    "keys_before_delete": [
+      "spaces/<space-id>/knowledge_base.json",
+      "spaces/<space-id>/source.tar.gz",
+      "spaces/<space-id>/status.json"
+    ],
+    "status_after_mark": {
+      "bedrock_model": {
+        "model_id": "us.anthropic.claude-opus-4-6-v1",
+        "region": "us-east-1"
+      },
+      "component_count": 52,
+      "created_at": "<time>",
+      "exclude_patterns": [
+        ".git/",
+        ".svn/",
+        ".hg/",
+        "node_modules/",
+        "__pycache__/",
+        "__MACOSX/",
+        ".pytest_cache/",
+        ".mypy_cache/",
+        "build/",
+        "dist/",
+        ".venv/",
+        "venv/",
+        ".env",
+        "*.egg-info",
+        "._*",
+        "test/",
+        "tests/",
+        "__tests__/",
+        ".claude/",
+        ".kiro/",
+        ".codex/",
+        ".opencode/",
+        ".cursor/"
+      ],
+      "id_scheme": "v2",
+      "languages": [
+        "python",
+        "typescript"
+      ],
+      "omit_low_business_relevance": false,
+      "pipeline_steps": [
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "extract",
+          "updated_at": "<time>"
+        },
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "analyze",
+          "updated_at": "<time>"
+        },
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "summarize",
+          "updated_at": "<time>"
+        },
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "save",
+          "updated_at": "<time>"
+        }
+      ],
+      "source_directory": "<tmp>/<space-id>",
+      "source_type": "upload",
+      "space_id": "<space-id>",
+      "space_name": "char-upload",
+      "statistics": {
+        "business_relevance_function_method_count": 0,
+        "business_relevance_function_method_tiers": {},
+        "business_relevance_tiers": {},
+        "call_graph_entries": 16,
+        "components_by_language": {
+          "python": 24,
+          "typescript": 28
+        },
+        "components_by_type": {
+          "class": 4,
+          "constant": 10,
+          "function": 11,
+          "interface": 1,
+          "method": 20,
+          "variable": 6
+        },
+        "directory": "<tmp>/<space-id>-analysis",
+        "files_analyzed": 2,
+        "skipped_file_count": 0,
+        "skipped_files": {},
+        "total_components": 52,
+        "total_lines": 180
+      },
+      "status": "DELETING",
+      "token_usage": {
+        "space_creation": {
+          "by_model": {
+            "us.anthropic.claude-opus-4-6-v1": {
+              "input": 30,
+              "output": 15
+            }
+          },
+          "generated_at": "<time>",
+          "totals": {
+            "input": 30,
+            "output": 15,
+            "total": 45
+          },
+          "workloads": [
+            {
+              "effort": null,
+              "input": 30,
+              "model_id": "us.anthropic.claude-opus-4-6-v1",
+              "output": 15,
+              "region": "us-east-1",
+              "thinking": null,
+              "total": 45,
+              "workload": "summarization"
+            }
+          ]
+        }
+      },
+      "updated_at": "<time>",
+      "vector_count": 31,
+      "version": "1.0"
+    },
+    "vectors_after_delete": 0,
+    "vectors_before_delete": 31
+  },
+  "s3_objects": {},
+  "schema_version": 1,
+  "status_transitions": []
+}

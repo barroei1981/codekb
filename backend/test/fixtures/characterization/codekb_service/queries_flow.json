@@ -1,0 +1,143 @@
+{
+  "case": "queries_flow",
+  "entry_point": "CodeKBService.trace_flow+show_dependencies+get_call_graph_with_source+get_max_depth+get_call_depths+get_components_by_depth",
+  "return_value": {
+    "get_call_depths": {
+      "<space-id>::parser_test_python<266492eba1bf>.Calculator.__init__": 0,
+      "<space-id>::parser_test_python<266492eba1bf>.Calculator._validate": 0,
+      "<space-id>::parser_test_python<266492eba1bf>.Calculator.add": 0,
+      "<space-id>::parser_test_python<266492eba1bf>.Calculator.calculate": 1,
+      "<space-id>::parser_test_python<266492eba1bf>.Calculator.multiply": 0,
+      "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested": 2,
+      "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid": 1,
+      "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.__init__": 0,
+      "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.process": 1,
+      "<space-id>::parser_test_python<266492eba1bf>._private_helper": 0,
+      "<space-id>::parser_test_python<266492eba1bf>.another_helper": 0,
+      "<space-id>::parser_test_python<266492eba1bf>.helper_function": 0,
+      "<space-id>::parser_test_python<266492eba1bf>.main_function": 1,
+      "<space-id>::parser_test_python<266492eba1bf>.validate_input": 0,
+      "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate": 0,
+      "<space-id>::parser_test_typescript<8340152d673a>.Calculator.add": 0,
+      "<space-id>::parser_test_typescript<8340152d673a>.Calculator.anonymous#54de": 0,
+      "<space-id>::parser_test_typescript<8340152d673a>.Calculator.anonymous#dc76": 0,
+      "<space-id>::parser_test_typescript<8340152d673a>.Calculator.calculate": 0,
+      "<space-id>::parser_test_typescript<8340152d673a>.Calculator.constructor": 0,
+      "<space-id>::parser_test_typescript<8340152d673a>.Calculator.filterValid": 0,
+      "<space-id>::parser_test_typescript<8340152d673a>.Calculator.multiply": 0,
+      "<space-id>::parser_test_typescript<8340152d673a>.Calculator.processWithNested": 0,
+      "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.constructor": 0,
+      "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.process": 1,
+      "<space-id>::parser_test_typescript<8340152d673a>._privateHelper": 0,
+      "<space-id>::parser_test_typescript<8340152d673a>.anonymous": 0,
+      "<space-id>::parser_test_typescript<8340152d673a>.anotherHelper": 0,
+      "<space-id>::parser_test_typescript<8340152d673a>.helperFunction": 0,
+      "<space-id>::parser_test_typescript<8340152d673a>.mainFunction": 1,
+      "<space-id>::parser_test_typescript<8340152d673a>.validateInput": 0
+    },
+    "get_call_graph_with_source": {
+      "calls": [
+        {
+          "calls": [],
+          "file": "<tmp>/<space-id>/parser_test_python.py",
+          "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid",
+          "lines": "70-71",
+          "source": "        def filter_valid(item):\n            return self._validate(item)\n",
+          "type": "method"
+        }
+      ],
+      "file": "<tmp>/<space-id>/parser_test_python.py",
+      "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+      "lines": "67-74",
+      "source": "    def process_with_nested(self, items):\n        \"\"\"Method with nested function.\"\"\"\n\n        def filter_valid(item):\n            return self._validate(item)\n\n        valid_items = [i for i in items if filter_valid(i)]\n        return sum(valid_items)\n",
+      "type": "method"
+    },
+    "get_call_graph_with_source_diagnosed_for_constant": [
+      null,
+      "component type 'constant' is not a function or method"
+    ],
+    "get_components_by_depth": {
+      "0": [
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.__init__",
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator._validate",
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.add",
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.multiply",
+        "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.__init__",
+        "<space-id>::parser_test_python<266492eba1bf>._private_helper",
+        "<space-id>::parser_test_python<266492eba1bf>.another_helper",
+        "<space-id>::parser_test_python<266492eba1bf>.helper_function",
+        "<space-id>::parser_test_python<266492eba1bf>.validate_input",
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate",
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.add",
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.anonymous#54de",
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.anonymous#dc76",
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.calculate",
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.constructor",
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.filterValid",
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.multiply",
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.processWithNested",
+        "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.constructor",
+        "<space-id>::parser_test_typescript<8340152d673a>._privateHelper",
+        "<space-id>::parser_test_typescript<8340152d673a>.anonymous",
+        "<space-id>::parser_test_typescript<8340152d673a>.anotherHelper",
+        "<space-id>::parser_test_typescript<8340152d673a>.helperFunction",
+        "<space-id>::parser_test_typescript<8340152d673a>.validateInput"
+      ],
+      "1": [
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.calculate",
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid",
+        "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.process",
+        "<space-id>::parser_test_python<266492eba1bf>.main_function",
+        "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.process",
+        "<space-id>::parser_test_typescript<8340152d673a>.mainFunction"
+      ],
+      "2": [
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested"
+      ]
+    },
+    "get_max_depth": 2,
+    "show_dependencies": {
+      "circular_dependencies": [],
+      "component": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+      "coupling_strength": "low",
+      "dependency_depth": 2,
+      "dependents": [],
+      "direct_dependencies": [
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid"
+      ],
+      "transitive_dependencies": [
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate"
+      ]
+    },
+    "trace_flow": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+          "component": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid",
+          "conditional_info": null,
+          "file_location": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested:73",
+          "line_number": 73,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid",
+          "component": "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate",
+          "conditional_info": null,
+          "file_location": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid:71",
+          "line_number": 71,
+          "sequence_number": 2
+        }
+      ],
+      "incomplete": false,
+      "start_component": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+      "total_depth": 2
+    },
+    "trace_flow_unknown": null
+  },
+  "s3_objects": {},
+  "schema_version": 1,
+  "status_transitions": []
+}
