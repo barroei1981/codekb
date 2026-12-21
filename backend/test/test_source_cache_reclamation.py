@@ -184,9 +184,11 @@ class TestAnalysisPipelineReclaimsItsWorkingTree:
 
     @pytest.fixture
     def codekb_service(self, tmp_path, monkeypatch):
+        from src.service.analysis_pipeline import AnalysisPipeline
         from src.service.codekb_service import CodeKBService
 
         codekb_service = object.__new__(CodeKBService)  # skip __init__ and its S3 work
+        codekb_service.analysis_pipeline = AnalysisPipeline(codekb_service)
         kb_manager = MagicMock()
         kb_manager._get_s3_bucket.return_value = "codekb-knowledgebase"
         codekb_service.kb_manager = kb_manager

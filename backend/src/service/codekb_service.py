@@ -69,6 +69,7 @@ from .outbound_address_policy import (  # noqa: F401  re-exported
 from .hyperspace_overview import HyperspaceOverviews
 from .hyperspaces import QUERYABLE_STATUSES, Hyperspaces  # noqa: F401  re-exported
 from .pipeline_pool import pipeline_pool
+from .analysis_pipeline import AnalysisPipeline
 from .source_acquisition import SourceAcquisition
 from .space_overview import SpaceOverviews
 from .space_status_view import SpaceStatusView
@@ -196,6 +197,7 @@ class CodeKBService:
         self.upload_intake = UploadIntake(self, self.kb_manager)
         self.source_acquisition = SourceAcquisition(self, self.kb_manager)
         self.space_overviews = SpaceOverviews(self, self.kb_manager)
+        self.analysis_pipeline = AnalysisPipeline(self)
 
     # ── helpers ──────────────────────────────────────────────────────────
 
@@ -1037,149 +1039,9 @@ class CodeKBService:
         omit_low_business_relevance: bool,
         acquire_source: Callable[[], dict[str, Any] | None],
     ) -> None:
-        """Background worker: acquire source, analyze, summarize, finalize.
-
-        This is the single pipeline used by both git-clone and zip-upload flows.
-        The only variation is the source acquisition step, passed as a callable
-        that returns source-specific metadata (or None on failure).
-
-        ``source_dir`` is the ``-analysis`` working tree, not the space's cache
-        entry. Keeping the two apart is what makes eviction safe without a lease
-        table: this tree is scratch by name, so nothing will reclaim it while the
-        pipeline is running, and the ``finally`` below returns the disk when the
-        pipeline ends however it ends.
-        """
-        # The cached source tree, if any, is about to be superseded by whatever this
-        # run produces, so drop it now rather than let a reader serve the previous
-        # revision. The refresh pipeline does the same in _step_invalidate_caches.
-        # discard_directory does not raise, so a failed delete cannot escape ahead of
-        # the error handler below and strand the space in ANALYZING with no terminal
-        # status written.
-        self.source_provider.invalidate(space_id)
-
-        # A working tree left by an earlier attempt (killed container, retried
-        # submission) would otherwise be cloned into and confuse the analysis.
-        discard_directory(source_dir)
-        source_dir.mkdir(parents=True, exist_ok=True)
-
-        # Ask for room before the clone or unzip: one of the two places the local
-        # cache grows. make_room only enforces the size ceiling against existing cache
-        # entries — the incoming source's size isn't knowable here — so it bounds
-        # CodeKB's own cache, not total disk. Free space is not consulted. Never raises.
-        self.source_provider.make_room(incoming_space_id=space_id)
-
-        try:
-            # Step 1: Acquire source (git clone or zip extract)
-            source_metadata = acquire_source()
-            if source_metadata is None:
-                return  # acquisition failed and already wrote FAILED status
-
-            # Step 2: Parse & analyze
-            self._update_pipeline_status(space_id, "ANALYZING", "analyze", "in_progress")
-            self.invalidate_context(space_id)
-            logger.info(f"[worker] Analyzing {source_dir} as space '{space_id}'...")
-
-            def _on_business_context_status(
-                step_status: str, business_context: dict[str, Any] | None
-            ) -> None:
-                if step_status == "in_progress":
-                    self._update_pipeline_status(space_id, "ANALYZING", "analyze", "completed")
-                extra = {"business_context": business_context} if business_context else None
-                self._update_pipeline_status(
-                    space_id,
-                    "ANALYZING",
-                    "business_context",
-                    step_status,
-                    extra=extra,
-                )
-
-            ctx = self.orchestrator.analyze_space(
-                source_dir,
-                space_id,
-                business_behavior_enabled=omit_low_business_relevance,
-                on_business_context_status=_on_business_context_status,
-                persisted_source_root=self.source_provider.cache_path(space_id),
-            )
-            component_count = ctx.knowledge_base.get_component_count()
-            languages = sorted({c.language for c in ctx.knowledge_base.components})
-
-            # No components means none of the files matched a supported
-            # language parser (a repository written entirely in a language
-            # CodeKB has no parser for). Fail with a clear, actionable message
-            # rather than producing an empty space.
-            if component_count == 0:
-                supported = ", ".join(sorted(self.orchestrator.get_supported_languages()))
-                raise ServiceError(
-                    "No analyzable source code was found in this repository. "
-                    "CodeKB analyzed the cloned source but did not find any files "
-                    "written in a supported programming language, so there was "
-                    "nothing to index.\n\n"
-                    f"Supported languages: {supported}.\n\n"
-                    "If this repository is written in a language that isn't in "
-                    "that list, it can't be analyzed yet. Otherwise, double-check "
-                    "that you pointed CodeKB at the correct repository and branch, "
-                    "and check the exclusion patterns on the Settings page: files "
-                    "matching them are not analyzed."
-                )
-
-            self._update_pipeline_status(
-                space_id,
-                "ANALYZING",
-                "analyze",
-                "completed",
-                extra={
-                    "component_count": component_count,
-                    "languages": languages,
-                    "statistics": ctx.statistics,
-                    # Record the id scheme this space was indexed under so the
-                    # catalog can tell new (V2 path-hashed) spaces from legacy
-                    # (V1 stem) ones without importing the full KB.
-                    "id_scheme": getattr(ctx.knowledge_base, "id_scheme", ""),
-                },
-            )
-            logger.info(
-                f"[worker] Analysis complete: {component_count} components, languages={languages}"
-            )
-
-            # Step 3: Space Overview — skipped during pipeline; user triggers it
-            # on-demand via POST /spaces/{id}/generate-overview.
-
-            # Step 4: Summarize (optional)
-            summary_stats = None
-            if summarize:
-                summary_stats = self._run_summarization(
-                    space_id,
-                    source_dir,
-                    ctx,
-                    omit_low_business_relevance=omit_low_business_relevance,
-                )
-
-            # Step 5: Save & finalize
-            self._finalize_pipeline(space_id, ctx, summarize, summary_stats, source_metadata)
-
-        except Exception as e:
-            logger.error(f"[worker] Pipeline failed for {space_id}: {e}", exc_info=True)
-            existing = self._read_status(space_id) or {}
-            # Keep existing fields so git_url + authz survive; a fresh dict would
-            # drop git_url and make a failed private repo look like a public zip.
-            failed_status: dict[str, Any] = {
-                **existing,
-                "space_id": space_id,
-                "status": "FAILED",
-                "error": str(e),
-                "updated_at": datetime.now(timezone.utc).isoformat(),
-            }
-            self._write_status(space_id, failed_status)
-        finally:
-            # Return the working tree on every exit path — success, a step writing
-            # FAILED and returning early, or an exception. It has no readers outside
-            # this pipeline: source reads go through the provider, which hydrates the
-            # cache entry from S3 instead. Mirrors RefreshOrchestrator.run().
-            #
-            # Not conditional on success. A failed analysis leaves an unusable
-            # half-populated tree, and keeping it would hold disk that a working
-            # space could use.
-            discard_directory(source_dir)
+        self.analysis_pipeline._run_pipeline(
+            space_id, source_dir, summarize, omit_low_business_relevance, acquire_source
+        )
 
     def _run_summarization(
         self,
@@ -1188,103 +1050,9 @@ class CodeKBService:
         ctx: AnalysisContext,
         omit_low_business_relevance: bool = False,
     ) -> dict[str, Any] | None:
-        """Run the optional summarization step. Returns summary stats or None."""
-        self._update_pipeline_status(space_id, "SUMMARIZING", "summarize", "in_progress")
-        logger.info(f"[worker] Starting summarization for '{space_id}'...")
-        try:
-            import asyncio
-            import time as _time
-            from ..vector.topdown_summarizer import TopDownSummarizer
-
-            # Throttle S3 progress writes: at most once every 15 seconds
-            _last_progress_write = [0.0]
-
-            def _on_progress(done: int, total: int) -> None:
-                now = _time.monotonic()
-                # Always write the first (0/N) and last (N/N), throttle the rest
-                if done > 0 and done < total and (now - _last_progress_write[0]) < 15.0:
-                    return
-                _last_progress_write[0] = now
-                pct = round((done / total) * 100, 1) if total > 0 else 0.0
-                self._update_pipeline_status(
-                    space_id,
-                    "SUMMARIZING",
-                    "summarize",
-                    "in_progress",
-                    extra={
-                        "summarize_total": total,
-                        "summarize_done": done,
-                        "summarize_percent": pct,
-                    },
-                )
-
-            summarizer = TopDownSummarizer(
-                str(source_dir),
-                space_id,
-                codekb_service=self,
-                on_progress=_on_progress,
-                omit_low_business_relevance=omit_low_business_relevance,
-                language_directive=self._resolve_analysis_language(space_id),
-            )
-            summary_stats = asyncio.run(summarizer.summarize_all())
-            stopped_early = summary_stats.get("stopped_early")
-            if stopped_early:
-                # Stopped early: fail the step with a curated remedy under
-                # summarize_remedy (kept separate from raw-str(e) summarize_error).
-                if stopped_early == "invalid_llm_settings":
-                    remedy = (
-                        "AI summarization stopped because Bedrock rejected the "
-                        "configured model settings. An administrator must correct "
-                        "the CodeKB LLM settings named in the service logs, then "
-                        "create a new space for this repository."
-                    )
-                else:
-                    remedy = (
-                        "AI summarization stopped early and did not cover "
-                        "every component. To fix, create a new space for "
-                        "this repository to re-run full summarization."
-                    )
-                self._update_pipeline_status(
-                    space_id,
-                    "SUMMARIZING",
-                    "summarize",
-                    "failed",
-                    extra={
-                        "summarize_remedy": remedy,
-                        "summarize_coverage": summary_stats.get("coverage"),
-                    },
-                )
-                logger.warning(
-                    f"[worker] Summarization stopped early for {space_id}: "
-                    f"{stopped_early} ({summary_stats['total_analyzed']} analyzed)"
-                )
-            else:
-                self._update_pipeline_status(
-                    space_id,
-                    "SUMMARIZING",
-                    "summarize",
-                    "completed",
-                    extra={
-                        "vector_count": summary_stats["total_analyzed"],
-                        "summarize_coverage": summary_stats.get("coverage"),
-                    },
-                )
-                logger.info(
-                    f"[worker] Summarization complete: "
-                    f"{summary_stats['total_analyzed']} analyzed, "
-                    f"{summary_stats['total_cached']} cached"
-                )
-            return summary_stats
-        except Exception as e:
-            self._update_pipeline_status(
-                space_id,
-                "SUMMARIZING",
-                "summarize",
-                "failed",
-                extra={"summarize_error": str(e)},
-            )
-            logger.error(f"[worker] Summarization failed for {space_id}: {e}", exc_info=True)
-            return None
+        return self.analysis_pipeline._run_summarization(
+            space_id, source_dir, ctx, omit_low_business_relevance
+        )
 
     def _run_space_overview(
         self,
@@ -1315,100 +1083,9 @@ class CodeKBService:
         summary_stats: dict[str, Any] | None,
         source_metadata: dict[str, Any],
     ) -> None:
-        """Write the final status after all pipeline steps complete."""
-        saving_status = "SUMMARIZING" if summarize else "ANALYZING"
-        self._update_pipeline_status(space_id, saving_status, "save", "in_progress")
-        kb = ctx.knowledge_base
-        stats = ctx.statistics
-        self._update_pipeline_status(space_id, saving_status, "save", "completed")
-
-        pipeline_steps = (self._read_status(space_id) or {}).get("pipeline_steps", [])
-        any_failed = any(s.get("status") == "failed" for s in pipeline_steps)
-        final_status = "FAILED" if any_failed else "READY"
-        failed_steps = [s.get("step") for s in pipeline_steps if s.get("status") == "failed"]
-
-        component_count = ctx.knowledge_base.get_component_count()
-        languages = sorted({c.language for c in ctx.knowledge_base.components})
-
-        final_data: dict[str, Any] = {
-            "space_id": space_id,
-            "status": final_status,
-            "component_count": component_count,
-            "languages": languages,
-            "source_directory": str(kb.source_directory),
-            "version": kb.version,
-            # Id scheme this space was indexed under (V2 for new spaces, empty
-            # for legacy). Lets the catalog distinguish them without a full KB
-            # import; refresh still reads the authoritative value off the KB.
-            "id_scheme": getattr(kb, "id_scheme", ""),
-            "created_at": kb.created_at,
-            "statistics": stats,
-            # The exclusion patterns this space was created with; refresh applies
-            # them for the life of the space.
-            "exclude_patterns": list(require_config("analysis.exclude_patterns")),
-            "vector_count": summary_stats["total_analyzed"] if summary_stats else 0,
-            "pipeline_steps": pipeline_steps,
-            "updated_at": datetime.now(timezone.utc).isoformat(),
-            **source_metadata,
-        }
-        # Preserve fields from intermediate status that aren't rebuilt here
-        existing_status = self._read_status(space_id) or {}
-        if "space_name" not in final_data and existing_status.get("space_name"):
-            final_data["space_name"] = existing_status["space_name"]
-        if existing_status.get("created_by"):
-            final_data["created_by"] = existing_status["created_by"]
-        if existing_status.get("visibility"):
-            final_data["visibility"] = existing_status["visibility"]
-        # Preserve the authz fields written at create (the rebuild would drop them).
-        for _authz_field in ("provider", "repo_key", "created_by_sub", "admitted_by"):
-            if existing_status.get(_authz_field) is not None:
-                final_data[_authz_field] = existing_status[_authz_field]
-        if "omit_low_business_relevance" in existing_status:
-            final_data["omit_low_business_relevance"] = existing_status[
-                "omit_low_business_relevance"
-            ]
-        # Set at creation (overview_language can be changed by an Overview
-        # regeneration); the rebuild above would otherwise drop them.
-        for _lang_field in ("overview_language", "analysis_language"):
-            if _lang_field in existing_status:
-                final_data[_lang_field] = existing_status[_lang_field]
-        if existing_status.get("space_overview_docs"):
-            final_data["space_overview_docs"] = existing_status["space_overview_docs"]
-        business_context = existing_status.get("business_context") or (
-            kb.analysis_metadata.get("business_context")
-            if isinstance(kb.analysis_metadata, dict)
-            else None
+        self.analysis_pipeline._finalize_pipeline(
+            space_id, ctx, summarize, summary_stats, source_metadata
         )
-        if business_context and business_context.get("error") != "disabled":
-            final_data["business_context"] = business_context
-
-        # Bedrock token consumption for this analysis run. Stored under a
-        # per-operation token_usage map so later operations (overview, refresh)
-        # add their own keys without clobbering this one.
-        token_usage = existing_status.get("token_usage") or {}
-        creation_usage = self._creation_usage(summary_stats, kb)
-        if creation_usage:
-            creation_usage["generated_at"] = datetime.now(timezone.utc).isoformat()
-            token_usage["space_creation"] = creation_usage
-        if token_usage:
-            final_data["token_usage"] = token_usage
-
-        # Space-level model identity (captured once; uniform across operations).
-        final_data["bedrock_model"] = self._model_metadata(
-            summary_stats.get("region") if summary_stats else None
-        )
-
-        if any_failed:
-            final_data["error"] = f"Pipeline step(s) failed: {', '.join(failed_steps)}"
-            # Append only the curated remedy (never raw-str(e) summarize_error).
-            if existing_status.get("summarize_remedy"):
-                final_data["error"] += f" — {existing_status['summarize_remedy']}"
-
-        self._write_status(space_id, final_data)
-
-        # Drop any context cached *during* this run: the KB in S3 has just been
-        # replaced, so a cached AnalysisContext built from the previous one is stale.
-        self.invalidate_context(space_id)
 
     def start_analysis(
         self,
