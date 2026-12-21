@@ -2445,9 +2445,9 @@ class CodeKBService:
             "id_scheme": getattr(kb, "id_scheme", ""),
             "created_at": kb.created_at,
             "statistics": stats,
-            # The exclusion patterns this space was created with; refresh applies
-            # them for the life of the space.
+            # The patterns this space was created with; refresh applies them for its life.
             "exclude_patterns": list(require_config("analysis.exclude_patterns")),
+            **ctx.ignore_status,
             "vector_count": summary_stats["total_analyzed"] if summary_stats else 0,
             "pipeline_steps": pipeline_steps,
             "updated_at": datetime.now(timezone.utc).isoformat(),

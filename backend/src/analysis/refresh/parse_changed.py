@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from ...core.file_utils import LEGACY_DEFAULT_EXCLUDE_PATTERNS
+from ...core.codekb_ignore import ignore_set_for_refresh
 from ...core.logging_utils import get_logger
 from ...core.models import ChangeType, Component, FileChange, IdScheme, resolve_id_scheme
 from ..errors import RefreshFailed
@@ -203,10 +203,7 @@ def step_parse_changed(ctx: RefreshContext) -> None:
     )
     # The space's own exclusion patterns, as refresh_diff uses; they also scope the Ruby app scan.
     analyzer = CodeAnalyzer(
-        catalog,
-        exclude_patterns=ctx.prior_status.get(
-            "exclude_patterns", LEGACY_DEFAULT_EXCLUDE_PATTERNS
-        ),
+        catalog, exclude_patterns=ignore_set_for_refresh(ctx.prior_status, clone_dir)
     )
     # Regenerate ids under the scheme this space was originally indexed with
     # (resolved from the persisted KB) so freshly parsed ids match the prior
