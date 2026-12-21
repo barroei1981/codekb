@@ -14,10 +14,7 @@ from ..core.models import (
     Component,
     ComponentType,
     ExecutionFlow,
-    FlowStep,
     DependencyAnalysis,
-    CallType,
-    CouplingStrength,
 )
 from ..core.logging_utils import get_logger, ErrorContext
 from ..core.tree_sitter_wrapper import TreeSitterWrapper
@@ -82,6 +79,13 @@ from .call_depth import (
     get_max_depth,
 )
 from .call_extraction import get_node_text_simple
+from .dependency_walk import (
+    assess_coupling_strength,
+    calculate_dependency_depth,
+    find_circular_dependencies_for_component,
+    get_transitive_dependencies,
+    trace_recursive,
+)
 from .component_lookup import (
     build_component_lookup,
     process_file_components,
@@ -297,7 +301,7 @@ class FlowAnalyzer(IFlowAnalyzer):
             dep_depth = self._calculate_dependency_depth(component)
 
             # Assess coupling strength
-            coupling = self._assess_coupling_strength(component, direct_deps, dependents)
+            coupling = assess_coupling_strength(direct_deps, dependents)
 
             analysis = DependencyAnalysis(
                 component=component,
@@ -425,105 +429,16 @@ class FlowAnalyzer(IFlowAnalyzer):
         max_depth: int,
         current_depth: int,
     ) -> None:
-        """Recursively trace execution flow."""
-        if current_depth >= max_depth:
-            flow.incomplete = True
-            return
-
-        if component in call_stack:
-            # Circular call detected
-            if component not in flow.circular_calls:
-                flow.circular_calls.append(component)
-            return
-
-        call_stack.append(component)
-
-        # Get calls sorted by line number
-        calls_with_lines = self._call_graph.get(component, [])
-
-        for called_component, line_number in calls_with_lines:
-            step = FlowStep(
-                sequence_number=len(flow.flow_steps) + 1,
-                component=called_component,
-                caller=component,
-                call_type=CallType.DIRECT,
-                file_location=f"{component}:{line_number}",
-                line_number=line_number,
-            )
-
-            flow.add_step(step)
-
-            if called_component not in visited:
-                visited.add(called_component)
-                self._trace_recursive(
-                    called_component, flow, visited, call_stack.copy(), max_depth, current_depth + 1
-                )
-
-        call_stack.pop()
+        trace_recursive(self, component, flow, visited, call_stack, max_depth, current_depth)
 
     def _get_transitive_dependencies(self, component: str) -> List[str]:
-        """Get all transitive dependencies for a component."""
-        transitive = set()
-        visited = set()
-
-        def dfs(node: str) -> None:
-            if node in visited:
-                return
-            visited.add(node)
-
-            for dep, _ in self._call_graph.get(node, []):
-                if dep != component:  # Avoid self-reference
-                    transitive.add(dep)
-                    dfs(dep)
-
-        for direct_dep, _ in self._call_graph.get(component, []):
-            dfs(direct_dep)
-
-        # Remove direct dependencies from transitive list
-        direct_deps = set(call[0] for call in self._call_graph.get(component, []))
-        return list(transitive - direct_deps)
+        return get_transitive_dependencies(self, component)
 
     def _find_circular_dependencies_for_component(self, component: str) -> List[str]:
-        """Find circular dependencies involving a specific component."""
-        all_cycles = self.detect_circular_dependencies()
-        component_cycles = []
-
-        for cycle in all_cycles:
-            if component in cycle:
-                component_cycles.extend(cycle)
-
-        return list(set(component_cycles))
+        return find_circular_dependencies_for_component(self, component)
 
     def _calculate_dependency_depth(self, component: str) -> int:
-        """Calculate maximum dependency depth for a component."""
-        visited = set()
-
-        def dfs(node: str, depth: int) -> int:
-            if node in visited:
-                return depth
-            visited.add(node)
-
-            node_max_depth = depth
-            for dep, _ in self._call_graph.get(node, []):
-                dep_depth = dfs(dep, depth + 1)
-                node_max_depth = max(node_max_depth, dep_depth)
-
-            return node_max_depth
-
-        return dfs(component, 0)
-
-    def _assess_coupling_strength(
-        self, component: str, dependencies: List[str], dependents: List[str]
-    ) -> CouplingStrength:
-        """Assess coupling strength based on dependency counts."""
-        total_connections = len(dependencies) + len(dependents)
-
-        if total_connections <= 2:
-            return CouplingStrength.LOW
-        elif total_connections <= 5:
-            return CouplingStrength.MEDIUM
-        else:
-            return CouplingStrength.HIGH
+        return calculate_dependency_depth(self, component)
 
     def _resolve_call_with_types(
         self, call_name: str, local_var_types: Dict[str, str], component_lookup: Dict[str, str]
