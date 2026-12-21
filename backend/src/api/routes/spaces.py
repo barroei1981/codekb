@@ -245,8 +245,10 @@ async def generate_upload_url(body: UploadUrlRequest, request: Request) -> dict:
         raise HTTPException(status_code=400, detail=str(e))
 
 
-@router.post("/upload", response_model=dict, status_code=201)
-async def start_upload_analysis(body: StartUploadAnalysisRequest, request: Request) -> dict:
+@router.post("/upload", response_model=None, status_code=201)
+async def start_upload_analysis(
+    body: StartUploadAnalysisRequest, request: Request
+) -> dict | JSONResponse:
     """Start analysis of an uploaded zip file."""
     user = require_current_user(request)
     if not zip_upload_enabled():
@@ -265,6 +267,8 @@ async def start_upload_analysis(body: StartUploadAnalysisRequest, request: Reque
             analysis_language=body.analysis_language,
         )
         return result
+    except SpaceBusyError as e:
+        return space_busy_response(e)
     except ServiceError as e:
         raise HTTPException(status_code=e.status_code, detail=str(e))
 

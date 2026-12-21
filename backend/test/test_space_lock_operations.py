@@ -19,6 +19,7 @@ from src.core.models import Component, ComponentType, KnowledgeBase
 from src.persistence.conditional_store import ConditionalStoreError
 from src.persistence.knowledge_base_manager import KnowledgeBaseManager
 from src.service.codekb_service import CodeKBService, SpaceBusyError
+from src.service.errors import SpaceLockUnavailableError
 from src.service.space_lock import SpaceLock
 
 GIT_URL = "https://example.com/r.git"
@@ -344,3 +345,152 @@ def test_list_spaces_legacy_kb_without_status_still_listed(svc):
 
     assert entry["status"] == "READY"
     assert entry["authz_unresolved"] is True
+
+
+@pytest.fixture
+def git_analysis_inputs(monkeypatch):
+    monkeypatch.setattr("src.service.space_runs.validate_git_url", lambda url: url)
+    monkeypatch.setattr("src.service.space_runs.lookup_repo_visibility", lambda url, sub: "public")
+
+
+def test_analysis_holds_the_lock_for_the_whole_pipeline(svc, git_analysis_inputs, monkeypatch):
+    release = threading.Event()
+    started = threading.Event()
+
+    def blocking_pipeline(space_id, *args, **kwargs):
+        started.set()
+        release.wait(10)
+
+    monkeypatch.setattr(svc, "_run_pipeline", blocking_pipeline)
+
+    space_id = svc.start_analysis("https://example.com/lock-analysis.git")["space_id"]
+    assert started.wait(5)
+
+    held = svc.space_lock.peek(space_id)
+    assert held is not None and held.operation == "analysis"
+    assert svc._read_status(space_id)["status"] == "ANALYZING"
+    release.set()
+    assert _wait_until(lambda: svc.space_lock.peek(space_id) is None)
+
+
+def test_analysis_store_error_starts_nothing_and_leaves_no_lock(
+    svc, git_analysis_inputs, monkeypatch
+):
+    def unreachable(*args, **kwargs):
+        raise ConditionalStoreError("bucket unreachable")
+
+    started = []
+    monkeypatch.setattr(svc.space_lock._store, "create_json", unreachable)
+    monkeypatch.setattr(svc, "_run_pipeline", lambda *args, **kwargs: started.append(args))
+
+    with pytest.raises(SpaceLockUnavailableError):
+        svc.start_analysis("https://example.com/lock-analysis-down.git")
+
+    assert started == []
+
+
+def test_upload_analysis_holds_the_lock_for_the_whole_pipeline(svc, monkeypatch):
+    space_id = svc.generate_upload_url("Lock Upload", actor_sub="sub-1")["space_id"]
+    svc.kb_manager.s3_client.put_object(
+        Bucket=svc.kb_manager._get_s3_bucket(), Key=svc._upload_s3_key(space_id), Body=b"zip"
+    )
+    release = threading.Event()
+    started = threading.Event()
+
+    def blocking_pipeline(*args, **kwargs):
+        started.set()
+        release.wait(10)
+
+    monkeypatch.setattr(svc, "_run_pipeline", blocking_pipeline)
+
+    svc.start_upload_analysis(space_id, "Lock Upload", actor_sub="sub-1")
+    assert started.wait(5)
+
+    assert svc.space_lock.peek(space_id).operation == "upload_analysis"
+    release.set()
+    assert _wait_until(lambda: svc.space_lock.peek(space_id) is None)
+
+
+def test_upload_analysis_refused_by_the_lock_keeps_the_pending_upload(svc, monkeypatch):
+    space_id = svc.generate_upload_url("Lock Upload Busy", actor_sub="sub-1")["space_id"]
+    svc.kb_manager.s3_client.put_object(
+        Bucket=svc.kb_manager._get_s3_bucket(), Key=svc._upload_s3_key(space_id), Body=b"zip"
+    )
+    svc.space_lock.acquire(space_id, "settings")
+    started = []
+    monkeypatch.setattr(svc, "_run_pipeline", lambda *args, **kwargs: started.append(args))
+
+    with pytest.raises(SpaceBusyError) as refused:
+        svc.start_upload_analysis(space_id, "Lock Upload Busy", actor_sub="sub-1")
+
+    assert refused.value.operation == "settings"
+    assert svc._read_status(space_id)["status"] == "PENDING_UPLOAD"
+    assert started == []
+
+
+def test_overview_while_refreshing_returns_409_space_busy(
+    svc, client, running_refresh, monkeypatch
+):
+    monkeypatch.setattr("src.api.routes.analysis.overview_generation_enabled", lambda: True)
+    _seed_ready_space(svc, "lock-overview-during-refresh")
+    assert client.post("/api/spaces/lock-overview-during-refresh/refresh").status_code == 202
+
+    response = client.post("/api/spaces/lock-overview-during-refresh/generate-overview")
+
+    assert response.status_code == 409, response.text
+    assert response.json()["reason"] == "space_busy"
+    assert response.json()["operation"] == "refresh"
+
+
+def test_overview_holds_the_lock_until_the_run_ends(svc, client, monkeypatch):
+    monkeypatch.setattr("src.api.routes.analysis.overview_generation_enabled", lambda: True)
+    _seed_ready_space(svc, "lock-overview-holds")
+    release = threading.Event()
+    started = threading.Event()
+
+    def blocking_overview(space_id):
+        started.set()
+        release.wait(10)
+
+    monkeypatch.setattr(svc, "_run_space_overview", blocking_overview)
+
+    assert client.post("/api/spaces/lock-overview-holds/generate-overview").status_code == 202
+    assert started.wait(5)
+    assert svc.space_lock.peek("lock-overview-holds").operation == "overview"
+    assert client.post("/api/spaces/lock-overview-holds/refresh").json()["operation"] == "overview"
+
+    release.set()
+    assert _wait_until(lambda: svc.space_lock.peek("lock-overview-holds") is None)
+
+
+def test_overview_lock_refusal_precedes_the_ready_check(svc, client, monkeypatch):
+    monkeypatch.setattr("src.api.routes.analysis.overview_generation_enabled", lambda: True)
+    svc.kb_manager.s3_client.put_object(
+        Bucket=svc.kb_manager._get_s3_bucket(),
+        Key="spaces/lock-overview-before-ready/status.json",
+        Body=json.dumps(
+            {"space_id": "lock-overview-before-ready", "status": "REFRESHING"}
+        ).encode(),
+        ContentType="application/json",
+    )
+    svc.space_lock.acquire("lock-overview-before-ready", "refresh")
+
+    response = client.post("/api/spaces/lock-overview-before-ready/generate-overview")
+
+    assert response.status_code == 409
+    assert response.json()["reason"] == "space_busy"
+
+
+def test_overview_store_error_answers_503(svc, client, monkeypatch):
+    monkeypatch.setattr("src.api.routes.analysis.overview_generation_enabled", lambda: True)
+    _seed_ready_space(svc, "lock-overview-store-down")
+
+    def unreachable(*args, **kwargs):
+        raise ConditionalStoreError("bucket unreachable")
+
+    monkeypatch.setattr(svc.space_lock._store, "create_json", unreachable)
+
+    response = client.post("/api/spaces/lock-overview-store-down/generate-overview")
+
+    assert response.status_code == 503
+    assert "overview_status" not in svc._read_status("lock-overview-store-down")

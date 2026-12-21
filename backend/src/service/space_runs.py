@@ -89,8 +89,10 @@ class SpaceRuns:
             initial_status["analysis_language"] = analysis_language
 
         source_dir = self._facade._analysis_work_path(space_id)
+        lock = self._facade.space_lock
         # Reserve before the first status write: a 429 must not leave an
-        # ANALYZING space behind.
+        # ANALYZING space behind. The lock follows the write, so no lock.json ever
+        # exists under a prefix without a status.json.
         with pipeline_pool().reserve("analysis", space_id) as slot:
             self._facade._write_status(space_id, initial_status)
             undo = lambda: self._facade._write_status(  # noqa: E731
@@ -102,8 +104,14 @@ class SpaceRuns:
                     "updated_at": datetime.now(timezone.utc).isoformat(),
                 },
             )
-            with self._facade._undo_unless_submitted(slot, undo):
-                slot.submit(
+            with (
+                self._facade._undo_unless_submitted(slot, undo),
+                lock_held_until_submitted(lock, space_id, "analysis") as lease,
+            ):
+                run_locked(
+                    lock,
+                    lease,
+                    slot,
                     self._facade._run_pipeline,
                     space_id,
                     source_dir,
@@ -246,9 +254,10 @@ class SpaceRuns:
                     self._facade.space_lock,
                     lease,
                     slot,
-                    lambda: self._facade._run_refresh_pipeline(
-                        space_id, prior_status, git_env=git_env
-                    ),
+                    self._facade._run_refresh_pipeline,
+                    space_id,
+                    prior_status,
+                    git_env=git_env,
                 )
 
         return {

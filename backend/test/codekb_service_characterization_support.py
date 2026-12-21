@@ -56,7 +56,9 @@ def wait_for(service: CodeKBService, space_id: str, is_done, *, what: str) -> di
         time.sleep(POLL_INTERVAL_SECONDS)
     else:
         pytest.fail(f"{what} for {space_id} did not finish in time; last status: {status}")
-    while pipeline_pool().in_use and time.monotonic() < deadline:
+    while (pipeline_pool().in_use or service.space_lock.peek(space_id)) and (
+        time.monotonic() < deadline
+    ):
         time.sleep(POLL_INTERVAL_SECONDS)
     return service.get_analysis_status(space_id)
 
