@@ -34,7 +34,7 @@ from ..core.models import (
 )
 from .errors import GitCommandError, RefreshFailed
 from .git_ops import redact_git_url
-from .refresh import clone_diff
+from .refresh import clone_diff, language_set
 
 if TYPE_CHECKING:
     from ..persistence.knowledge_base_manager import KnowledgeBaseManager
@@ -493,273 +493,36 @@ class RefreshOrchestrator:
         return clone_diff.whole_tree_totals(self, clone_dir, components)
 
     def _step_language_set(self) -> None:
-        """Compare the recorded analysable language set with the current one.
-
-        Unchanged or smaller: proceed and record nothing. Larger or absent: inject the
-        newly readable languages' files as ADDED, disjoint from the diff's own sets.
-        """
-        self.codekb_service._update_pipeline_status(
-            self.space_id, "REFRESHING", "language_set", "in_progress"
-        )
-
-        clone_dir = self._clone_dir
-        assert clone_dir is not None, "clone step must run before language_set"
-
-        current = self._compute_current_language_set()
-        self._current_language_set = current
-        recorded = self._read_recorded_language_set()
-        self._recorded_language_set = recorded
-
-        current_set = set(current)
-        if recorded is None:
-            # The space predates this record. The absent-language set needs the
-            # prior KB, which merge loads much later; load it here and hand the object
-            # to merge, so merge still sees exactly the KB it would have imported.
-            self._language_set_case = "no_record"
-            prior_languages = self._prior_kb_languages()
-            if prior_languages is None:
-                # The prior KB could not be read, so which languages are absent is
-                # unknown — and unknown is not 'all of them'. Reconcile nothing; merge
-                # raises the canonical failure and the next refresh retries.
-                languages = []
-            else:
-                languages = sorted(current_set - prior_languages)
-        else:
-            recorded_set = set(recorded)
-            if current_set == recorded_set:
-                self._language_set_case = "unchanged"
-                languages = []
-            elif current_set > recorded_set:
-                self._language_set_case = "larger"
-                languages = sorted(current_set - recorded_set)
-            elif current_set < recorded_set:
-                self._language_set_case = "smaller"
-                languages = []
-            else:
-                # Neither a superset nor a subset: something was gained and
-                # something lost. The gain is an upgrade obligation; the loss
-                # is not recorded, exactly as the shrunken case.
-                self._language_set_case = "mixed"
-                languages = sorted(current_set - recorded_set)
-
-        injected: list[str] = []
-        per_language_counts: dict[str, int] = {}
-        if languages:
-            injected, per_language_counts = self._select_language_upgrade_files(
-                clone_dir, languages
-            )
-
-        self._language_upgrade_languages = languages
-        self._injected_added_paths = frozenset(injected)
-        self._file_changes = list(self._file_changes) + [
-            FileChange(path, ChangeType.ADDED) for path in injected
-        ]
-
-        report = {
-            "case": self._language_set_case,
-            "recorded_languages": recorded,
-            "current_languages": current,
-            "reprocessed_languages": languages,
-            "files_by_language": per_language_counts,
-            "files_injected": len(injected),
-        }
-
-        self.codekb_service._update_pipeline_status(
-            self.space_id,
-            "REFRESHING",
-            "language_set",
-            "completed",
-            extra={"language_set": report},
-        )
-
-        # A refresh that grew explains itself, so a run that takes much longer
-        # than a normal delta is explained rather than surprising.
-        if injected:
-            logger.info(
-                "refresh.language_set.upgrade",
-                extra={"space_id": self.space_id, **report},
-            )
-        else:
-            logger.info(
-                "refresh.language_set.done",
-                extra={"space_id": self.space_id, **report},
-            )
+        language_set.step_language_set(self)
 
     def _compute_current_language_set(self) -> list[str]:
-        """The sorted language keys both configured and backed by a grammar.
-
-        ``TreeSitterWrapper`` only creates a parser for a configured language
-        whose grammar loaded, so its parser keys are exactly that set. Sorted
-        on the way out so two records compare by value.
-        """
-        from ..core.tree_sitter_wrapper import TreeSitterWrapper
-
-        try:
-            return sorted(TreeSitterWrapper().get_supported_languages())
-        except Exception as exc:
-            # A wrapper that cannot initialise at all leaves the set empty,
-            # which reads as "smaller" and therefore changes nothing — never
-            # as an upgrade obligation, and never a failed refresh.
-            logger.warning(
-                "refresh.language_set.wrapper_unavailable",
-                extra={"space_id": self.space_id, "error": str(exc)},
-            )
-            return []
+        return language_set.compute_current_language_set(self)
 
     def _read_recorded_language_set(self) -> list[str] | None:
-        """Read the recorded set from the space's status, or None if absent.
-
-        A malformed value is treated as absent, which routes to the reconciling
-        path — bounded, and it rewrites the record at the next commit.
-        """
-        raw = self.prior_status.get(self.LANGUAGE_SET_FIELD)
-        if raw is None:
-            return None
-        if not isinstance(raw, (list, tuple, set, frozenset)):
-            logger.warning(
-                "refresh.language_set.malformed_record",
-                extra={"space_id": self.space_id, "recorded": str(raw)[:200]},
-            )
-            return None
-        languages = [str(item) for item in raw if isinstance(item, str) and item.strip()]
-        if len(languages) != len(list(raw)):
-            logger.warning(
-                "refresh.language_set.malformed_record",
-                extra={"space_id": self.space_id, "recorded": str(raw)[:200]},
-            )
-            return None
-        return sorted(languages)
+        return language_set.read_recorded_language_set(self)
 
     def _prior_kb_languages(self) -> set[str] | None:
-        """Languages that have components in the prior knowledge base.
-
-        Loaded early and kept for merge to reuse. A load failure returns None, meaning
-        unknown rather than "all absent"; an empty set is the different, real answer.
-        """
-        try:
-            prior_kb = self.kb_manager.import_knowledge_base(self.space_id)
-        except Exception as exc:
-            logger.warning(
-                "refresh.language_set.prior_kb_unavailable",
-                extra={"space_id": self.space_id, "error": str(exc)},
-            )
-            return None
-
-        if prior_kb is None:
-            logger.warning(
-                "refresh.language_set.prior_kb_missing",
-                extra={"space_id": self.space_id},
-            )
-            return None
-
-        self._preloaded_prior_kb = prior_kb
-        return {c.language for c in prior_kb.components if getattr(c, "language", None)}
+        return language_set.prior_kb_languages(self)
 
     def _ensure_prior_kb(self) -> KnowledgeBase | None:
-        """Return the space's prior KB, importing and caching it once.
-
-        Shared by parse_changed (which needs the recorded id scheme before
-        regenerating ids) and merge (which needs the full prior KB), so the KB
-        is imported from S3 at most once per refresh. Returns None if it cannot
-        be loaded — merge raises on that, while parse_changed falls back to the
-        legacy scheme.
-        """
-        if self._preloaded_prior_kb is None:
-            try:
-                self._preloaded_prior_kb = self.kb_manager.import_knowledge_base(self.space_id)
-            except Exception as exc:
-                logger.warning(
-                    "refresh.prior_kb_unavailable",
-                    extra={"space_id": self.space_id, "error": str(exc)},
-                )
-                return None
-        return self._preloaded_prior_kb
+        return language_set.ensure_prior_kb(self)
 
     def _select_language_upgrade_files(
         self, clone_dir: Path, languages: list[str]
     ) -> tuple[list[str], dict[str, int]]:
-        """List the clone's files of each named language, through the scanner.
-
-        Through the space's own scanner so its recorded exclusions and limits apply.
-        Files the diff already selected are subtracted, keeping the merge's sets
-        disjoint.
-        """
-        already_selected = {fc.path for fc in self._file_changes}
-
-        scanner = self._space_scanner(set(self._current_language_set))
-        try:
-            scanned = scanner.scan_directory(clone_dir)
-        except Exception as exc:
-            # Nothing of the normal delta depends on this listing, so a scan
-            # that cannot run leaves the refresh to proceed as an ordinary
-            # delta; the record stays as it was and the next refresh retries.
-            logger.warning(
-                "refresh.language_set.scan_failed",
-                extra={"space_id": self.space_id, "error": str(exc)},
-            )
-            return [], {}
-
-        wanted = set(languages)
-        selected: list[str] = []
-        counts: dict[str, int] = {language: 0 for language in languages}
-        for file_path in scanned:
-            language = scanner.detect_language(file_path)
-            if language not in wanted:
-                continue
-            try:
-                rel_path = str(file_path.relative_to(clone_dir))
-            except ValueError:
-                continue
-            if rel_path in already_selected:
-                continue
-            selected.append(rel_path)
-            counts[language] += 1
-
-        return selected, counts
+        return language_set.select_language_upgrade_files(self, clone_dir, languages)
 
     # ── Generated-file exclusion on the delta path ─────────────────────
 
     def _partition_generated_files(
         self, clone_dir: Path, candidates: list[str]
     ) -> tuple[list[str], dict[str, int], set[str]]:
-        """Split the changed set into analysable files and generated ones.
-
-        A full index never analyses a generated file; the delta path used to, so the
-        two disagreed on what is analysable. Not identity-neutral: an excluded file is
-        never prefixed, so two `state.g.dart` under different libraries both became
-        `state.g.Store` and one description stood for two files.
-        """
-        if not candidates:
-            return [], {}, set()
-
-        languages = self._current_language_set or self._compute_current_language_set()
-        scanner = self._space_scanner(set(languages))
-
-        kept: list[str] = []
-        excluded: dict[str, int] = {}
-        excluded_paths: set[str] = set()
-        for rel_path in candidates:
-            language = scanner.generated_language_for(clone_dir / rel_path)
-            if language:
-                excluded[language] = excluded.get(language, 0) + 1
-                excluded_paths.add(rel_path)
-                continue
-            kept.append(rel_path)
-
-        return kept, excluded, excluded_paths
+        return language_set.partition_generated_files(self, clone_dir, candidates)
 
     # ── Dart split-library qualification on the delta path ─────────────
 
     def _changed_dart_paths(self) -> list[str]:
-        """Repo-relative paths of the Dart files this refresh touched.
-
-        Every change type counts, removals included: a removed parent file
-        orphans the part files it used to claim, which re-keys them just as
-        surely as adding a directive does.
-        """
-        return [
-            fc.path for fc in self._file_changes if Path(fc.path).suffix.lower() == _DART_SUFFIX
-        ]
+        return language_set.changed_dart_paths(self)
 
     def _prepare_dart_library_qualification(self, clone_dir: Path) -> dict[str, Any] | None:
         """Build the Dart library qualifier and widen the changed set for it.
