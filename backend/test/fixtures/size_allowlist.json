@@ -11,7 +11,7 @@
   ],
   "files": {
     "backend/src/service/codekb_service.py": 4348,
-    "backend/src/analysis/refresh_orchestrator.py": 1755,
+    "backend/src/analysis/refresh_orchestrator.py": 1573,
     "backend/src/flow/flow_analyzer.py": 2194,
     "frontend/src/pages/SpaceDetail.tsx": 2176,
     "backend/src/parsers/dart_parser.py": 1417,
