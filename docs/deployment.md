@@ -258,8 +258,13 @@ the CDK sizes tasks at 4 vCPU, 16 GB and 50 GiB.
 - `CODEKB_PIPELINE_POOL_SIZE` limits background jobs per replica, not in total.
 - After one replica refreshes a space, another can serve its cached version for up
   to `CODEKB_SOURCE_CACHE_REFRESH_CHECK_TTL_HOURS` (4 hours by default).
-- Operations on the same space aren't fully serialized across requests. Don't
-  refresh, regenerate overviews and delete a space concurrently.
+- Analysis, refresh, overview generation and delete take a lock on the space, kept
+  in the knowledge-base bucket, so they are serialized across replicas. A second
+  operation on a busy space is refused with `409` (`space_busy`, naming the running
+  operation) and `GET /api/spaces/{id}/status` shows the holder. A replica that stops
+  mid-operation frees the space once its lock expires; see
+  [Coordination](configuration.md#coordination). If the bucket cannot be reached the
+  operation is refused with `503` and does not start.
 - A replica that stops mid-analysis leaves that space in progress. On the first
   detailed status check after 12 hours without progress, CodeKB marks it failed.
   Drain replicas before upgrades where you can.
