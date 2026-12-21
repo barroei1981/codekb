@@ -17,16 +17,6 @@ if TYPE_CHECKING:
 logger = get_logger(__name__)
 
 
-def get_node_text(analyzer: "FlowAnalyzer", node: Any) -> str:
-    """Extract text content from AST node."""
-    try:
-        if hasattr(node, "text"):
-            return node.text.decode("utf-8")
-        return "unknown"
-    except Exception:
-        return "unknown"
-
-
 def extract_calls_from_ast(
     analyzer: "FlowAnalyzer",
     root_node: Any,

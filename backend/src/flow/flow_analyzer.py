@@ -80,7 +80,7 @@ from .call_depth import (
     get_components_by_depth,
     get_max_depth,
 )
-from .call_extraction import get_node_text, get_node_text_simple
+from .call_extraction import get_node_text_simple
 from .component_lookup import (
     build_component_lookup,
     process_file_components,
@@ -560,47 +560,6 @@ class FlowAnalyzer(IFlowAnalyzer):
                     component_lookup[f"{caller.id}::{field}.{method}"] = target_comp.id
                     component_lookup[f"{caller.id}::this.{field}.{method}"] = target_comp.id
 
-    def _extract_instance_assignments(
-        self,
-        root_node: Any,
-        init_component: Component,
-        component_lookup: Dict[str, str],
-        methods_by_class_suffix: Dict[str, List[Component]],
-    ) -> None:
-        """Extract self._attr = ClassName() assignments from __init__ method."""
-
-        def visit_node(node: Any) -> None:
-            # Look for assignment statements: self._attr = ClassName()
-            if node.type == "assignment":
-                if len(node.children) >= 3:
-                    left_node = node.children[0]  # self._attr
-                    right_node = node.children[2]  # ClassName()
-
-                    # Check if left side is self._attribute
-                    if (
-                        left_node.type == "attribute"
-                        and len(left_node.children) >= 3
-                        and get_node_text(self, left_node.children[0]) == "self"
-                    ):
-                        attr_name = get_node_text(self, left_node.children[2])
-
-                        # Check if right side is a constructor call
-                        if right_node.type == "call" and right_node.children:
-                            class_name = get_node_text(self, right_node.children[0])
-
-                            # Resolve methods through the precomputed class-suffix
-                            # index instead of scanning every component per assignment.
-                            for target_comp in methods_by_class_suffix.get(class_name, ()):
-                                method_name = target_comp.get_simple_name()
-                                attr_call = f"self.{attr_name}.{method_name}"
-                                component_lookup[attr_call] = target_comp.id
-
-            # Recursively visit children
-            for child in node.children:
-                visit_node(child)
-
-        visit_node(root_node)
-
     def _get_node_text_simple(self, node: Any) -> str:
         return get_node_text_simple(self, node)
 
@@ -713,43 +672,6 @@ class FlowAnalyzer(IFlowAnalyzer):
         else:
             return CouplingStrength.HIGH
 
-    def _extract_python_assignment_type(self, node: Any) -> Tuple[Optional[str], Optional[str]]:
-        """Extract (var_name, type_name) from Python assignment."""
-        if len(node.children) < 3:
-            return None, None
-
-        left_node = node.children[0]
-        right_node = node.children[2]
-
-        # Get variable name
-        var_name = self._get_node_text_simple(left_node)
-
-        # Pattern 1: api = EcommerceAPI()
-        if right_node.type == "call" and right_node.children:
-            constructor_node = right_node.children[0]
-            # Handle simple identifier or attribute (e.g., module.Class)
-            if constructor_node.type == "identifier":
-                type_name = self._get_node_text_simple(constructor_node)
-                return var_name, type_name
-            elif constructor_node.type == "attribute":
-                # For module.Class(), extract just the Class name
-                if len(constructor_node.children) >= 3:
-                    type_name = self._get_node_text_simple(constructor_node.children[2])
-                    return var_name, type_name
-
-        # Pattern 2: api: EcommerceAPI = ...
-        if left_node.type == "typed_parameter":
-            for child in left_node.children:
-                if child.type == "type":
-                    type_name = self._get_node_text_simple(child)
-                    # Extract just variable name from typed_parameter
-                    for subchild in left_node.children:
-                        if subchild.type == "identifier":
-                            var_name = self._get_node_text_simple(subchild)
-                            return var_name, type_name
-
-        return var_name, None
-
     def _extract_typescript_assignment_type(self, node: Any) -> Tuple[Optional[str], Optional[str]]:
         """Extract (var_name, type_name) from TypeScript variable declaration."""
         var_name = None
@@ -773,40 +695,6 @@ class FlowAnalyzer(IFlowAnalyzer):
                         type_name = self._get_node_text_simple(subchild)
 
         return var_name, type_name
-
-    def _extract_python_parameter_types(
-        self, node: Any, function_start_line: int
-    ) -> Dict[str, str]:
-        """Extract parameter type annotations from Python function definition."""
-        param_types = {}
-
-        # Only process if this is the function definition at the start line
-        if node.type == "function_definition" and node.start_point[0] == function_start_line:
-            # Found the function, extract parameters
-            for child in node.children:
-                if child.type == "parameters":
-                    for param_child in child.children:
-                        if param_child.type == "typed_parameter":
-                            # Extract param_name: Type
-                            param_name = None
-                            type_name = None
-                            for subchild in param_child.children:
-                                if subchild.type == "identifier":
-                                    param_name = self._get_node_text_simple(subchild)
-                                elif subchild.type == "type":
-                                    type_name = self._get_node_text_simple(subchild)
-                            if param_name and type_name:
-                                param_types[param_name] = type_name
-                                logger.debug(
-                                    f"Extracted parameter type: {param_name} -> {type_name}"
-                                )
-            return param_types
-
-        # Search children recursively
-        for child in node.children:
-            param_types.update(self._extract_python_parameter_types(child, function_start_line))
-
-        return param_types
 
     def _extract_typescript_parameter_types(
         self, node: Any, function_start_line: int
@@ -896,36 +784,6 @@ class FlowAnalyzer(IFlowAnalyzer):
         self, root_node: Any, function_start_line: int, language: str
     ) -> List[str]:
         return get_parameter_names(self, root_node, function_start_line, language)
-
-    def _get_python_parameter_names(self, node: Any, function_start_line: int) -> List[str]:
-        """Extract Python parameter names in order."""
-        param_names = []
-
-        if node.type == "function_definition" and node.start_point[0] == function_start_line:
-            for child in node.children:
-                if child.type == "parameters":
-                    for param_child in child.children:
-                        if param_child.type == "identifier":
-                            param_names.append(self._get_node_text_simple(param_child))
-                        elif param_child.type == "typed_parameter":
-                            for subchild in param_child.children:
-                                if subchild.type == "identifier":
-                                    param_names.append(self._get_node_text_simple(subchild))
-                                    break
-                        elif param_child.type == "default_parameter":
-                            if param_child.children:
-                                param_names.append(
-                                    self._get_node_text_simple(param_child.children[0])
-                                )
-            return param_names
-
-        # Search children
-        for child in node.children:
-            result = self._get_python_parameter_names(child, function_start_line)
-            if result:
-                return result
-
-        return param_names
 
     def _get_typescript_parameter_names(self, node: Any, function_start_line: int) -> List[str]:
         """Extract TypeScript parameter names in order."""
