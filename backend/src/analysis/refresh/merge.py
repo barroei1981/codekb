@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 from ...core.logging_utils import get_logger
 from ...core.models import ChangeType, RefreshPlan
 from ..errors import RefreshFailed
+from .call_graph import build_reverse_call_graph
 from .paths import repo_relative_path
 
 if TYPE_CHECKING:
@@ -149,7 +150,7 @@ def step_merge(ctx: RefreshContext) -> None:
     changed_component_ids: frozenset[str] = frozenset(truly_changed)
 
     # ── Build reverse call graph from prior KB ─────────────────────────
-    prior_reverse_call_graph = ctx._build_reverse_call_graph(prior_kb.call_graph)
+    prior_reverse_call_graph = build_reverse_call_graph(prior_kb.call_graph)
 
     # ── Compute stale callers via BFS ──────────────────────────────────
     # Seed the closure ONLY from components that are actually summarized —
@@ -270,8 +271,8 @@ def widen_stale_callers(
     """Re-plan stale callers over the prior and rebuilt call graphs together."""
     plan = ctx._refresh_plan
     assert plan is not None, "merge step must produce a RefreshPlan"
-    reverse = ctx._build_reverse_call_graph(prior_call_graph)
-    for callee, callers in ctx._build_reverse_call_graph(new_call_graph).items():
+    reverse = build_reverse_call_graph(prior_call_graph)
+    for callee, callers in build_reverse_call_graph(new_call_graph).items():
         reverse.setdefault(callee, []).extend(callers)
     seed = plan.changed_component_ids | ctx._removed_callables
     stale = frozenset(
@@ -329,7 +330,7 @@ def inject_merged_context(ctx: RefreshContext) -> None:
     """
     prior_kb = ctx._prior_kb
     assert prior_kb is not None, "merge step must load prior KB"
-    ctx._rebase_merged_paths(to_absolute=True)
+    rebase_merged_paths(ctx, to_absolute=True)
     # The heuristic analyzer fills descriptions in place, and stage_kb persists them.
     merged_context = ctx.codekb_service.orchestrator._initialize_context(
         prior_kb, business_behavior_enabled=ctx._business_behavior_enabled

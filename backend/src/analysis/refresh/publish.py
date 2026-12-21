@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 from ...core.logging_utils import get_logger
 from ...core.models import ChangeType
 from ..errors import RefreshFailed
+from .finalize import drop_read_caches
 
 if TYPE_CHECKING:
     from ...core.models import KnowledgeBase
@@ -177,7 +178,7 @@ def step_vector_deletes(ctx: RefreshContext) -> None:
     plan = ctx._refresh_plan
     assert plan is not None
 
-    ctx._demoted_with_vectors = ctx._demoted_vectors()
+    ctx._demoted_with_vectors = demoted_vectors(ctx)
     to_delete = plan.vectors_to_delete | ctx._demoted_with_vectors
     if not to_delete:
         ctx.codekb_service._update_pipeline_status(
@@ -293,7 +294,7 @@ def step_commit_kb(ctx: RefreshContext) -> None:
         )
     ctx._kb_committed = True
     # Right after the swap, so the code list and source switch together.
-    ctx._caches_dropped = ctx._drop_read_caches() is None
+    ctx._caches_dropped = drop_read_caches(ctx) is None
 
     # Compute final status counters
     prior_kb = ctx._prior_kb
@@ -313,7 +314,7 @@ def step_commit_kb(ctx: RefreshContext) -> None:
         "vector_count": vector_count,
         "languages": languages,
     }
-    statistics = ctx._space_statistics(prior_kb)
+    statistics = space_statistics(ctx, prior_kb)
     if statistics is not None:
         extra["statistics"] = statistics
     extra.update(ctx._language_set_record_fields(swap_succeeded=result.success))

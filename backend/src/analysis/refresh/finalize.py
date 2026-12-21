@@ -52,7 +52,7 @@ def step_invalidate_caches(ctx: RefreshContext) -> None:
     )
 
     # Clearing again would discard a source a reader already re-downloaded.
-    error = None if ctx._caches_dropped else ctx._drop_read_caches()
+    error = None if ctx._caches_dropped else drop_read_caches(ctx)
     if error:
         ctx.codekb_service._update_pipeline_status(
             ctx.space_id,

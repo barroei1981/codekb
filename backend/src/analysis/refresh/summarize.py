@@ -10,6 +10,7 @@ from ...core.logging_utils import get_logger
 from ...core.models import KnowledgeBase, RefreshPlan
 from ...core.token_usage import operation_usage, workload_record
 from ..errors import RefreshFailed
+from .merge import rebase_merged_paths
 
 if TYPE_CHECKING:
     from .context import RefreshContext
@@ -179,7 +180,7 @@ def step_summarize_changed(ctx: RefreshContext) -> None:
     finally:
         # Restore repo-relative file paths and drop the merged
         # context so readers see the still-canonical prior KB until commit_kb.
-        ctx._rebase_merged_paths(to_absolute=False)
+        rebase_merged_paths(ctx, to_absolute=False)
         ctx.codekb_service.invalidate_context(ctx.space_id)
         # Recorded on every exit, so a failed run's tokens are still counted.
         ctx._refresh_token_usage = operation_usage(

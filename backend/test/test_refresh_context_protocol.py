@@ -14,13 +14,8 @@ PROTOCOL_METHODS = (
     "_ensure_prior_kb",
     "_space_scanner",
     "_compute_current_language_set",
-    "_read_recorded_language_set",
-    "_prior_kb_languages",
     "_select_language_upgrade_files",
-    "_partition_generated_files",
-    "_changed_dart_paths",
     "_prepare_dart_library_qualification",
-    "_rebase_merged_paths",
     "_reachable_within",
     "_prompt_hops",
     "_widen_stale_callers",
@@ -30,14 +25,10 @@ PROTOCOL_METHODS = (
     "_is_git_dir_member",
     "_whole_tree_totals",
     "_vector_count",
-    "_demoted_vectors",
-    "_drop_read_caches",
     "_result",
-    "_space_statistics",
     "_language_set_record_fields",
     "_inject_merged_context",
     "_add_undescribed_promoted",
-    "_build_reverse_call_graph",
 )
 PROTOCOL_CLASS_CONSTANTS = ("LANGUAGE_SET_FIELD", "LANGUAGE_SET_RECORDED_AT_FIELD")
 
@@ -117,7 +108,6 @@ def test_protocol_has_no_methods_beyond_the_listed_ones() -> None:
     declared_methods = {
         name
         for name, value in vars(RefreshContext).items()
-        if (inspect.isfunction(value) or isinstance(value, staticmethod))
-        and name not in ("__init__", "__subclasshook__")
+        if inspect.isfunction(value) and name not in ("__init__", "__subclasshook__")
     }
     assert declared_methods == set(PROTOCOL_METHODS)

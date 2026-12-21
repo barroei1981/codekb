@@ -9,6 +9,7 @@ from ...core.file_utils import LEGACY_DEFAULT_EXCLUDE_PATTERNS
 from ...core.logging_utils import get_logger
 from ...core.models import ChangeType, Component, FileChange, IdScheme, resolve_id_scheme
 from ..errors import RefreshFailed
+from .language_set import changed_dart_paths, partition_generated_files
 from .paths import DART_SUFFIX, legacy_prefix_id
 
 if TYPE_CHECKING:
@@ -27,7 +28,7 @@ def prepare_dart_library_qualification(
     whole Dart set, so the clone is re-listed through FileScanner with a full
     index's exclusions; a changed parent's part files join as MODIFIED.
     """
-    if not ctx._changed_dart_paths():
+    if not changed_dart_paths(ctx):
         return None
 
     languages = ctx._current_language_set or ctx._compute_current_language_set()
@@ -78,7 +79,7 @@ def prepare_dart_library_qualification(
     report = {
         "scanned": True,
         "dart_files": len(dart_files),
-        "changed_dart_files": len(ctx._changed_dart_paths()) - len(injected),
+        "changed_dart_files": len(changed_dart_paths(ctx)) - len(injected),
         "active": qualifier.active,
         "qualified_part_files": len(qualifier.qualified_part_paths),
         "unresolved_parts": len(qualifier.unresolved_records),
@@ -139,8 +140,8 @@ def step_parse_changed(ctx: RefreshContext) -> None:
     # components are still evicted by _step_merge — the diff named them — which
     # is the convergence we want: a touched generated file loses what a
     # pre-exclusion index left behind, landing where a full index would.
-    files_to_parse, generated_excluded, generated_paths = ctx._partition_generated_files(
-        clone_dir, files_to_parse
+    files_to_parse, generated_excluded, generated_paths = partition_generated_files(
+        ctx, clone_dir, files_to_parse
     )
     ctx._generated_files_excluded = generated_excluded
     ctx._generated_file_paths_excluded = generated_paths
