@@ -612,6 +612,7 @@ class TestQualifiedIdentityIsAddressable:
         from src.api.routes import query as query_routes
         from src.flow.flow_analyzer import FlowAnalyzer
         from src.service.codekb_service import CodeKBService
+        from src.service.component_queries import ComponentQueries
 
         kb = _analyze(
             tmp_path,
@@ -631,6 +632,7 @@ class TestQualifiedIdentityIsAddressable:
         # below. object.__new__ steps past the singleton guard, which exists to
         # stop a second service being built for real, not to block a double.
         service = object.__new__(CodeKBService)
+        service.component_queries = ComponentQueries(service, None, None)
         monkeypatch.setattr(
             CodeKBService,
             "_load_context",
