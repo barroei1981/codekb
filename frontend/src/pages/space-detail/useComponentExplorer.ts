@@ -11,6 +11,8 @@ export const TYPE_OPTIONS = [
   { labelKey: "spaceDetail.typeVariables", value: "variable" },
 ];
 
+export type ComponentExplorerState = ReturnType<typeof useComponentExplorer>;
+
 export function useComponentExplorer(spaceId: string | undefined, showError: (message: string) => void) {
   const { t } = useTranslation();
   // Explorer: component search

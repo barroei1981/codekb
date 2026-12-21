@@ -7,19 +7,14 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import ColumnLayout from "@cloudscape-design/components/column-layout";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
-import Input from "@cloudscape-design/components/input";
-import Select from "@cloudscape-design/components/select";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Tabs from "@cloudscape-design/components/tabs";
-import Table from "@cloudscape-design/components/table";
 import Flashbar, { FlashbarProps } from "@cloudscape-design/components/flashbar";
 import Modal from "@cloudscape-design/components/modal";
 import Spinner from "@cloudscape-design/components/spinner";
 import Badge from "@cloudscape-design/components/badge";
 import { api, ApiError } from "../api/client";
-import { BusinessRelevanceSummary } from "./space-detail/BusinessRelevance";
-import { ComponentDetail } from "./space-detail/ComponentDetail";
-import { TYPE_OPTIONS, useComponentExplorer } from "./space-detail/useComponentExplorer";
+import { useComponentExplorer } from "./space-detail/useComponentExplorer";
 import { useOverviewDocs } from "./space-detail/useOverviewDocs";
 import { useSpaceStatus } from "./space-detail/useSpaceStatus";
 import { Breadcrumbs } from "./space-detail/Breadcrumbs";
@@ -34,11 +29,12 @@ import {
 } from "./space-detail/StatusViews";
 import { buildBannerItems, RefreshBanner, RefreshFailedBanner } from "./space-detail/ReadyBanners";
 import OverviewDocsTab from "./space-detail/OverviewDocsTab";
+import ComponentsTab from "./space-detail/ComponentsTab";
+import SemanticSearchTab from "./space-detail/SemanticSearchTab";
 import CodebaseTab from "./space-detail/CodebaseTab";
 
 export default function SpaceDetail() {
   const { t } = useTranslation();
-  const typeOptions = TYPE_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value }));
   const { spaceId } = useParams<{ spaceId: string }>();
   const navigate = useNavigate();
   const [flash, setFlash] = useState<FlashbarProps.MessageDefinition[]>([]);
@@ -57,45 +53,7 @@ export default function SpaceDetail() {
   const [systemPatterns, setSystemPatterns] = useState<string[] | null>(null);
   const [refreshConfirmVisible, setRefreshConfirmVisible] = useState(false);
 
-  const {
-    searchPattern,
-    setSearchPattern,
-    typeFilter,
-    setTypeFilter,
-    components,
-    searchedPattern,
-    compLoading,
-    semanticQuery,
-    setSemanticQuery,
-    semanticTopK,
-    setSemanticTopK,
-    semanticTopKTouched,
-    semanticResults,
-    searchedSemanticQuery,
-    semanticLoading,
-    syntacticDetail,
-    syntacticFlow,
-    syntacticDeps,
-    syntacticDetailLoading,
-    syntacticFlowLoading,
-    syntacticDepsLoading,
-    semanticDetail,
-    semanticFlow,
-    semanticDeps,
-    semanticDetailLoading,
-    semanticFlowLoading,
-    semanticDepsLoading,
-    syntacticDetailRef,
-    semanticDetailRef,
-    handleComponentSearch,
-    handleSemanticSearch,
-    handleSelectSyntactic,
-    handleSelectSemantic,
-    handleTraceSyntacticFlow,
-    handleTraceSemanticFlow,
-    handleShowSyntacticDeps,
-    handleShowSemanticDeps,
-  } = useComponentExplorer(spaceId, showError);
+  const explorer = useComponentExplorer(spaceId, showError);
 
   useEffect(() => {
     api
@@ -414,92 +372,12 @@ export default function SpaceDetail() {
         {
           label: t("spaceDetail.tabSyntactic"),
           id: "components",
-          content: (
-            <SpaceBetween size="l">
-              <Table loading={compLoading} loadingText={t("spaceDetail.searching")} items={components} trackBy="id"
-                empty={<Box textAlign="center" padding="l" color="inherit">
-                  {searchedPattern === null ? t("spaceDetail.emptyComponents")
-                    : searchedPattern ? t("spaceDetail.emptyComponentsNoMatch", { pattern: searchedPattern }) : t("spaceDetail.emptyComponentsNone")}
-                </Box>}
-                header={<Header counter={`(${components.length})`}>{t("spaceDetail.syntacticResults")}</Header>}
-                filter={
-                  <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                    <div style={{ flex: 1 }}>
-                      <Input value={searchPattern} onChange={({ detail }) => setSearchPattern(detail.value)}
-                        placeholder={t("spaceDetail.patternPlaceholder")} type="search"
-                        onKeyDown={({ detail }) => { if (detail.key === "Enter") handleComponentSearch(); }} />
-                    </div>
-                    <div style={{ minWidth: "160px" }}>
-                      <Select selectedOption={typeOptions.find((o) => o.value === typeFilter.value) ?? typeOptions[0]} onChange={({ detail }) => setTypeFilter(detail.selectedOption as any)} options={typeOptions} />
-                    </div>
-                    <Button loading={compLoading} onClick={handleComponentSearch}>{t("spaceDetail.search")}</Button>
-                  </div>
-                }
-                columnDefinitions={[
-                  { id: "name", header: t("spaceDetail.colName"), cell: (item) => <Button variant="inline-link" onClick={() => handleSelectSyntactic(item.name)}>{item.display_name ?? item.name}</Button>, sortingField: "name" },
-                  { id: "type", header: t("spaceDetail.colType"), cell: (item) => item.type },
-                  { id: "language", header: t("spaceDetail.colLanguage"), cell: (item) => item.language },
-                  ...(showBusinessRelevance ? [{ id: "relevance", header: t("spaceDetail.businessRelevance"), cell: (item: Record<string, any>) => <BusinessRelevanceSummary behavior={item.business_behavior} /> }] : []),
-                  { id: "file", header: t("spaceDetail.colFile"), cell: (item) => <Box variant="code" fontSize="body-s">{item.file_path}</Box> },
-                  { id: "lines", header: t("spaceDetail.colLines"), cell: (item) => `${item.line_number}–${item.end_line_number}` },
-                ]} />
-              {syntacticDetail && (
-                <div ref={syntacticDetailRef}>
-                <ComponentDetail component={syntacticDetail} flowData={syntacticFlow} depsData={syntacticDeps}
-                  loading={syntacticDetailLoading} flowLoading={syntacticFlowLoading} depsLoading={syntacticDepsLoading}
-                  onTraceFlow={handleTraceSyntacticFlow} onShowDeps={handleShowSyntacticDeps}
-                  showBusinessRelevance={showBusinessRelevance} />
-                </div>
-              )}
-            </SpaceBetween>
-          ),
+          content: <ComponentsTab explorer={explorer} showBusinessRelevance={showBusinessRelevance} />,
         },
         {
           label: t("spaceDetail.tabSemantic"),
           id: "semantic",
-          content: (
-            <SpaceBetween size="l">
-            <Table loading={semanticLoading} loadingText={t("spaceDetail.searchingVectors")} items={semanticResults} trackBy="key" wrapLines
-              empty={<Box textAlign="center" padding="l" color="inherit">
-                {searchedSemanticQuery === null ? t("spaceDetail.emptyVectors")
-                  : t("spaceDetail.emptyVectorsNoResults", { query: searchedSemanticQuery })}
-              </Box>}
-              header={<Header counter={`(${semanticResults.length})`}>{t("spaceDetail.semanticResults")}</Header>}
-              filter={
-                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                  <div style={{ flex: 1 }}>
-                    <Input value={semanticQuery} onChange={({ detail }) => setSemanticQuery(detail.value)}
-                      placeholder={t("spaceDetail.queryPlaceholder")} type="search"
-                      onKeyDown={({ detail }) => { if (detail.key === "Enter") handleSemanticSearch(); }} />
-                  </div>
-                  <div style={{ minWidth: "80px", display: "flex", alignItems: "center", gap: "4px" }}>
-                    <Box variant="awsui-key-label" fontSize="body-s">{t("spaceDetail.topK")}</Box>
-                    <Input value={semanticTopK} onChange={({ detail }) => { semanticTopKTouched.current = true; setSemanticTopK(detail.value); }}
-                      type="number" inputMode="numeric" ariaLabel={t("spaceDetail.topK")} />
-                  </div>
-                  <Button loading={semanticLoading} onClick={handleSemanticSearch}>{t("spaceDetail.searchVectors")}</Button>
-                </div>
-              }
-              columnDefinitions={[
-                { id: "key", header: t("spaceDetail.colComponent"), cell: (item) => {
-                  const name = item.key ?? "";
-                  return <Button variant="inline-link" onClick={() => handleSelectSemantic(name)}>{item.display_name ?? name}</Button>;
-                }},
-                { id: "type", header: t("spaceDetail.colType"), cell: (item) => item.metadata?.type ?? "—" },
-                { id: "space", header: t("spaceDetail.colSpace"), cell: (item) => item.metadata?.space_id ?? "—" },
-                ...(showBusinessRelevance ? [{ id: "relevance", header: t("spaceDetail.businessRelevance"), cell: (item: Record<string, any>) => <BusinessRelevanceSummary behavior={item.metadata} /> }] : []),
-                { id: "description", header: t("spaceDetail.colDescription"), cell: (item) => { const d = item.metadata?.description ?? ""; return <Box variant="p" fontSize="body-s">{d}</Box>; } },
-              ]} />
-              {semanticDetail && (
-                <div ref={semanticDetailRef}>
-                <ComponentDetail component={semanticDetail} flowData={semanticFlow} depsData={semanticDeps}
-                  loading={semanticDetailLoading} flowLoading={semanticFlowLoading} depsLoading={semanticDepsLoading}
-                  onTraceFlow={handleTraceSemanticFlow} onShowDeps={handleShowSemanticDeps}
-                  showBusinessRelevance={showBusinessRelevance} />
-                </div>
-              )}
-            </SpaceBetween>
-          ),
+          content: <SemanticSearchTab explorer={explorer} showBusinessRelevance={showBusinessRelevance} />,
         },
       ]} />
       {deleteModal}
