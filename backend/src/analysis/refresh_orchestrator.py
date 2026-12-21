@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import re
 import subprocess
-import tarfile
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -19,7 +18,6 @@ from typing import TYPE_CHECKING, Any
 from ..core.file_utils import FileScanner, discard_directory
 from ..core.logging_utils import get_logger
 from ..core.models import (
-    ChangeType,
     Component,
     FileChange,
     KnowledgeBase,
@@ -30,7 +28,7 @@ from ..core.models import (
 from .errors import GitCommandError, RefreshFailed
 from .git_ops import redact_git_url
 from .refresh import call_graph as call_graph_phase
-from .refresh import clone_diff, language_set, merge, parse_changed, summarize
+from .refresh import clone_diff, language_set, merge, parse_changed, publish, summarize
 
 if TYPE_CHECKING:
     from ..persistence.knowledge_base_manager import KnowledgeBaseManager
@@ -536,371 +534,22 @@ class RefreshOrchestrator:
         summarize.step_summarize_changed(self)
 
     def _step_stage_kb(self) -> None:
-        """Write knowledge_base.json.staging and source.tar.gz.staging to S3.
-
-        Creates a tarball of the freshly cloned source tree and serializes
-        the merged knowledge base, then writes both to staging keys via
-        KnowledgeBaseManager._write_staging_kb.
-
-        Raises:
-            RefreshFailed: If staging writes fail.
-        """
-        self.codekb_service._update_pipeline_status(self.space_id, "REFRESHING", "stage_kb", "in_progress")
-
-        prior_kb = self._prior_kb
-        clone_dir = self._clone_dir
-        assert prior_kb is not None, "merge step must load prior KB"
-        assert clone_dir is not None, "clone step must set _clone_dir"
-
-        # The staged KB is built from the prior one, so without this its analysis
-        # metadata would describe the previous run. Rows for files this run
-        # reparsed or removed are superseded; every other prior row still holds.
-        from .code_analyzer import merge_parse_failure_metadata
-
-        superseded = {
-            fc.path
-            for fc in self._file_changes
-            if fc.change_type in (ChangeType.ADDED, ChangeType.MODIFIED, ChangeType.REMOVED)
-        }
-        if not isinstance(prior_kb.analysis_metadata, dict):
-            prior_kb.analysis_metadata = {}
-        prior_kb.analysis_metadata.update(
-            merge_parse_failure_metadata(
-                prior_kb.analysis_metadata,
-                self._parse_failure_reports,
-                superseded,
-            )
-        )
-
-        # Ungrouped Dart part relationships travel the same way, as plain data.
-        # Replaced outright rather than merged: the qualifier was built over the
-        # whole clone, so its records describe the committed tree completely.
-        if self._dart_qualifier is not None:
-            from .code_analyzer import DART_UNRESOLVED_PARTS_KEY
-
-            prior_kb.analysis_metadata[DART_UNRESOLVED_PARTS_KEY] = [
-                record.to_dict() for record in self._dart_qualifier.unresolved_records
-            ]
-
-        # The prior totals describe the previous commit.
-        try:
-            prior_kb.analysis_metadata.update(
-                self._whole_tree_totals(clone_dir, prior_kb.components)
-            )
-        except Exception as exc:
-            logger.warning(
-                "refresh.stage_kb.totals_failed",
-                extra={"space_id": self.space_id, "error": str(exc)},
-            )
-
-        # Serialize the merged KB to dict
-        kb_data = prior_kb.to_dict()
-
-        # Store paths under the durable source root, as creation does; some readers open them as-is.
-        source_root = self.codekb_service.source_provider.cache_path(self.space_id)
-        for comp_data in kb_data["components"]:
-            fp = Path(comp_data["file_path"])
-            if fp.is_absolute():
-                try:
-                    fp = fp.relative_to(clone_dir)
-                except ValueError:
-                    continue
-            comp_data["file_path"] = str(source_root / fp)
-
-        # Add export metadata
-        from datetime import datetime, timezone
-
-        kb_data["export_metadata"] = {
-            "export_timestamp": datetime.now(timezone.utc).isoformat(),
-            "exporter_version": "1.0",
-            "refresh": True,
-        }
-
-        from ..service.codekb_service import _is_git_dir_member
-
-        # Create source tarball from the clone directory
-        archive_path = clone_dir.parent / f"{self.space_id}-refresh-source.tar.gz"
-        try:
-            with tarfile.open(archive_path, "w:gz") as tar:
-                # Exclude .git as creation does: its config can hold the clone token.
-                tar.add(
-                    clone_dir,
-                    arcname=".",
-                    filter=lambda ti: None if _is_git_dir_member(ti.name) else ti,
-                )
-            source_archive_bytes = archive_path.read_bytes()
-        except Exception as exc:
-            logger.error(
-                "refresh.stage_kb.tarball_failed",
-                extra={"space_id": self.space_id, "error": str(exc)},
-            )
-            raise RefreshFailed(
-                step="stage_kb",
-                reason="tarball_creation_failed",
-                detail=f"Failed to create source tarball: {exc}",
-            )
-        finally:
-            archive_path.unlink(missing_ok=True)
-
-        # Write both staging artifacts to S3
-        try:
-            self.kb_manager._write_staging_kb(self.space_id, kb_data, source_archive_bytes)
-        except Exception as exc:
-            logger.error(
-                "refresh.stage_kb.write_failed",
-                extra={"space_id": self.space_id, "error": str(exc)},
-            )
-            raise RefreshFailed(
-                step="stage_kb",
-                reason="staging_write_failed",
-                detail=f"Failed to write staging artifacts to S3: {exc}",
-            )
-
-        self.codekb_service._update_pipeline_status(self.space_id, "REFRESHING", "stage_kb", "completed")
-
-        logger.info(
-            "refresh.stage_kb.done",
-            extra={
-                "space_id": self.space_id,
-                "kb_components": len(prior_kb.components),
-                "source_bytes": len(source_archive_bytes),
-            },
-        )
+        publish.step_stage_kb(self)
 
     def _demoted_vectors(self) -> frozenset[str]:
-        """The demoted components that have a vector to delete."""
-        if not self._demoted_ids:
-            return frozenset()
-        try:
-            return frozenset(self.vectors_client.get_descriptions(sorted(self._demoted_ids)))
-        except Exception as exc:
-            # Non-fatal like a failed delete: a leftover is an extra search hit, not a gap.
-            logger.warning(
-                "refresh.vector_deletes.demoted_lookup_failed",
-                extra={"space_id": self.space_id, "error": str(exc)},
-            )
-            self._refresh_errors["demoted_vectors"] = (
-                f"Could not check {len(self._demoted_ids)} low relevance function(s) "
-                f"for descriptions to remove: {exc}"
-            )
-            return frozenset()
+        return publish.demoted_vectors(self)
 
     def _step_vector_deletes(self) -> None:
-        """Delete vectors for removed and demoted components. Partial failures are non-fatal.
-
-        Per Req 7 AC 4, delete failures do not fail the refresh. Failed
-        component IDs are recorded in refresh_errors and the step is marked
-        completed_with_errors.
-        """
-        plan = self._refresh_plan
-        assert plan is not None
-
-        self._demoted_with_vectors = self._demoted_vectors()
-        to_delete = plan.vectors_to_delete | self._demoted_with_vectors
-        if not to_delete:
-            self.codekb_service._update_pipeline_status(
-                self.space_id,
-                "REFRESHING",
-                "vector_deletes",
-                "completed",
-                extra={"deletes": 0, "errors": 0},
-            )
-            return
-
-        self.codekb_service._update_pipeline_status(
-            self.space_id, "REFRESHING", "vector_deletes", "in_progress"
-        )
-
-        delete_errors: list[str] = []
-        delete_count = 0
-
-        for component_id in to_delete:
-            try:
-                self.vectors_client.delete_vector(component_id)
-                delete_count += 1
-            except Exception as exc:
-                delete_errors.append(component_id)
-                logger.warning(
-                    "refresh.vector_deletes.partial_failure",
-                    extra={
-                        "space_id": self.space_id,
-                        "component_id": component_id,
-                        "error": str(exc),
-                    },
-                )
-
-        self._vectors_deleted = delete_count
-        self._vector_errors = delete_errors
-
-        step_status = "completed_with_errors" if delete_errors else "completed"
-        self.codekb_service._update_pipeline_status(
-            self.space_id,
-            "REFRESHING",
-            "vector_deletes",
-            step_status,
-            extra={
-                "deletes": delete_count,
-                "errors": len(delete_errors),
-                "failed_component_ids": delete_errors,
-            },
-        )
-
-        if delete_errors:
-            self._refresh_errors["vector_deletes"] = (
-                f"{len(delete_errors)} vector deletes failed: {delete_errors[:10]}"
-            )
-
-        logger.info(
-            "refresh.vectors.done",
-            extra={
-                "space_id": self.space_id,
-                "upserts": self._vectors_upserted,
-                "deletes": delete_count,
-                "errors": len(delete_errors),
-            },
-        )
+        publish.step_vector_deletes(self)
 
     def _step_commit_kb(self) -> None:
-        """Swap staging artifacts into canonical locations.
-
-        Calls _commit_staging_kb which performs:
-          1. CopyObject source.tar.gz.staging -> source.tar.gz
-          2. CopyObject knowledge_base.json.staging -> knowledge_base.json
-          3. Delete staging keys (best-effort)
-
-        Either swap failing raises; git_commit_hash is still the prior commit, so
-        the next refresh repeats the same diff and swaps again.
-
-        Clears the cached code list and local source right after the swap. Also
-        computes and stores component_count, vector_count, languages and statistics
-        in status.json before writing the terminal status.
-
-        Raises:
-            RefreshFailed: If either CopyObject fails.
-        """
-        self.codekb_service._update_pipeline_status(
-            self.space_id, "REFRESHING", "commit_kb", "in_progress"
-        )
-
-        try:
-            result = self.kb_manager._commit_staging_kb(self.space_id)
-        except Exception as exc:
-            logger.error(
-                "refresh.commit_kb.source_swap_failed",
-                extra={"space_id": self.space_id, "error": str(exc)},
-            )
-            raise RefreshFailed(
-                step="commit_kb",
-                reason="source_swap_failed",
-                detail=f"CopyObject for source.tar.gz failed: {exc}",
-            )
-
-        if not result.success:
-            logger.error(
-                "refresh.commit_kb.kb_swap_failed",
-                extra={
-                    "space_id": self.space_id,
-                    "refresh_errors": result.refresh_errors,
-                },
-            )
-            raise RefreshFailed(
-                step="commit_kb",
-                reason="kb_swap_failed",
-                detail="; ".join(result.refresh_errors.values()),
-            )
-        self._kb_committed = True
-        # Right after the swap, so the code list and source switch together.
-        self._caches_dropped = self._drop_read_caches() is None
-
-        # Compute final status counters
-        prior_kb = self._prior_kb
-        plan = self._refresh_plan
-        assert prior_kb is not None
-        assert plan is not None
-
-        component_count = len(prior_kb.components)
-        languages = sorted(
-            {c.language for c in prior_kb.components if hasattr(c, "language") and c.language}
-        )
-
-        vector_count = self._vector_count()
-
-        extra: dict[str, Any] = {
-            "component_count": component_count,
-            "vector_count": vector_count,
-            "languages": languages,
-        }
-        statistics = self._space_statistics(prior_kb)
-        if statistics is not None:
-            extra["statistics"] = statistics
-        extra.update(self._language_set_record_fields(swap_succeeded=result.success))
-
-        self.codekb_service._update_pipeline_status(
-            self.space_id,
-            "REFRESHING",
-            "commit_kb",
-            "completed",
-            extra=extra,
-        )
-
-        logger.info(
-            "refresh.commit_kb.done",
-            extra={
-                "space_id": self.space_id,
-                "component_count": component_count,
-                "vector_count": vector_count,
-                "language_set_recorded": self.LANGUAGE_SET_FIELD in extra,
-            },
-        )
+        publish.step_commit_kb(self)
 
     def _space_statistics(self, kb: KnowledgeBase) -> dict[str, Any] | None:
-        """The status statistics creation records, from the committed KB; None if unavailable."""
-        try:
-            # Without the heuristic analyzer, so the committed components aren't touched.
-            ctx = self.codekb_service.orchestrator._initialize_context(
-                kb, business_behavior_enabled=False
-            )
-            statistics = dict(ctx.statistics)
-        except Exception as exc:
-            # The KB is already committed; stale statistics must not fail the run.
-            logger.warning(
-                "refresh.commit_kb.statistics_failed",
-                extra={"space_id": self.space_id, "error": str(exc)},
-            )
-            return None
-        return {**(self.prior_status.get("statistics") or {}), **statistics}
+        return publish.space_statistics(self, kb)
 
     def _language_set_record_fields(self, *, swap_succeeded: bool) -> dict[str, Any]:
-        """The record fields to write at this commit, which may be none.
-
-        Written only where the KB swap itself succeeded, so a failed swap leaves the
-        upgrade outstanding. A smaller set is never written.
-        """
-        if not swap_succeeded:
-            logger.warning(
-                "refresh.language_set.not_recorded",
-                extra={"space_id": self.space_id, "reason": "kb_swap_failed"},
-            )
-            return {}
-
-        if self._language_set_case in ("smaller", "mixed"):
-            logger.info(
-                "refresh.language_set.not_recorded",
-                extra={
-                    "space_id": self.space_id,
-                    "reason": f"current_set_{self._language_set_case}",
-                    "recorded_languages": self._recorded_language_set,
-                    "current_languages": self._current_language_set,
-                },
-            )
-            return {}
-
-        from datetime import datetime, timezone
-
-        return {
-            self.LANGUAGE_SET_FIELD: self._current_language_set,
-            self.LANGUAGE_SET_RECORDED_AT_FIELD: datetime.now(timezone.utc).isoformat(),
-        }
+        return publish.language_set_record_fields(self, swap_succeeded=swap_succeeded)
 
     def _drop_read_caches(self) -> Exception | None:
         """Clear the cached code list and local source; the error, or None on success."""
@@ -1084,7 +733,6 @@ class RefreshOrchestrator:
 
     # ── Helpers ────────────────────────────────────────────────────────
 
-
     def _vector_count(self) -> int:
         return summarize.vector_count(self)
 
@@ -1093,6 +741,11 @@ class RefreshOrchestrator:
 
     def _score_business_relevance(self) -> None:
         summarize.score_business_relevance(self)
+
+    def _is_git_dir_member(self, name: str) -> bool:
+        from ..service.codekb_service import _is_git_dir_member
+
+        return _is_git_dir_member(name)
 
     def _analysis_work_dir(self) -> Path:
         from ..service.source_provider import WORK_DIR_ANALYSIS
