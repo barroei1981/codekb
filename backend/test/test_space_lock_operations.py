@@ -183,7 +183,7 @@ def test_expired_lock_allows_next_refresh(svc, client, running_refresh, monkeypa
     clock.advance(121)
 
     assert client.post("/api/spaces/lock-expired/refresh").status_code == 202
-    assert running_refresh == ["lock-expired"]
+    assert _wait_until(lambda: running_refresh == ["lock-expired"])
 
 
 def test_two_spaces_refresh_together(svc, client, running_refresh):
