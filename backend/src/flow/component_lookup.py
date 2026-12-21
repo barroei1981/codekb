@@ -16,6 +16,7 @@ from .csharp_flow_support import (
 from .dart_type_flow_support import extract_dart_field_assignments
 from .java_flow_support import extract_java_field_assignments
 from .python_flow_support import extract_instance_assignments
+from .ruby_flow_support import extract_ruby_instance_assignments
 from .typescript_flow_support import extract_typescript_field_assignments
 
 if TYPE_CHECKING:
@@ -357,8 +358,11 @@ def add_instance_attribute_mappings(
             ruby_files_seen.add(file_key)
             try:
                 syntax_tree = get_cached_syntax_tree(analyzer, comp)
-                analyzer._extract_ruby_instance_assignments(
-                    syntax_tree, component_lookup, methods_by_class_suffix
+                extract_ruby_instance_assignments(
+                    syntax_tree,
+                    component_lookup,
+                    methods_by_class_suffix,
+                    analyzer._get_node_text_simple,
                 )
             except Exception as e:
                 logger.debug(f"Failed to map Ruby instance attributes in {comp.file_path}: {e}")
