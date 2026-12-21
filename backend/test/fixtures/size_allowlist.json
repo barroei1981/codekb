@@ -10,7 +10,7 @@
     ".tsx"
   ],
   "files": {
-    "backend/src/service/codekb_service.py": 2742,
+    "backend/src/service/codekb_service.py": 2469,
     "backend/src/analysis/refresh_orchestrator.py": 2826,
     "backend/src/flow/flow_analyzer.py": 2194,
     "frontend/src/pages/SpaceDetail.tsx": 2176,
