@@ -17,7 +17,6 @@ import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import ExpandableSection from "@cloudscape-design/components/expandable-section";
 import Tabs from "@cloudscape-design/components/tabs";
 import Table from "@cloudscape-design/components/table";
-import BreadcrumbGroup from "@cloudscape-design/components/breadcrumb-group";
 import Flashbar, { FlashbarProps } from "@cloudscape-design/components/flashbar";
 import Modal from "@cloudscape-design/components/modal";
 import Spinner from "@cloudscape-design/components/spinner";
@@ -25,7 +24,7 @@ import Badge from "@cloudscape-design/components/badge";
 import Alert from "@cloudscape-design/components/alert";
 import ProgressBar from "@cloudscape-design/components/progress-bar";
 import Icon from "@cloudscape-design/components/icon";
-import { api, ApiError, GIT_CREDS_PATH } from "../api/client";
+import { api, ApiError } from "../api/client";
 import MermaidBlock from "../components/MermaidBlock";
 import CopyButton from "../components/CopyButton";
 import "../styles/markdown.css";
@@ -41,6 +40,16 @@ import { ComponentDetail } from "./space-detail/ComponentDetail";
 import { TYPE_OPTIONS, useComponentExplorer } from "./space-detail/useComponentExplorer";
 import { useOverviewDocs } from "./space-detail/useOverviewDocs";
 import { useSpaceStatus } from "./space-detail/useSpaceStatus";
+import { Breadcrumbs } from "./space-detail/Breadcrumbs";
+import {
+  AccessDeniedView,
+  AnalyzingView,
+  DeletingView,
+  FailedView,
+  NotFoundView,
+  StatusUnavailableView,
+  WaitingView,
+} from "./space-detail/StatusViews";
 import { StatBox } from "./space-detail/StatBox";
 import { TokenConsumptionTable } from "./space-detail/TokenConsumptionTable";
 
@@ -208,40 +217,13 @@ export default function SpaceDetail() {
   // A sticky read denial: show the reason (plus a reconnect link if the token
   // expired) instead of the space. Polling has stopped; transient 503s don't reach here.
   if (accessError) {
-    const expired = accessError.isExpiredCredentials;
-    return (
-      <SpaceBetween size="l">
-        <Breadcrumbs spaceId={spaceId!} navigate={navigate} />
-        <Alert
-          type="error"
-          header={expired ? t("spaceDetail.accessExpiredHeader") : t("spaceDetail.accessDeniedHeader")}
-          action={
-            expired ? (
-              <Button onClick={() => navigate(GIT_CREDS_PATH)}>{t("spaceDetail.gitCredentials")}</Button>
-            ) : undefined
-          }
-        >
-          {accessError.message}
-        </Alert>
-      </SpaceBetween>
-    );
+    return <AccessDeniedView spaceId={spaceId} accessError={accessError} navigate={navigate} />;
   }
 
   // Transient 503 on the status endpoint: show a retryable banner (the effect
   // above auto-retries) instead of falling through to the "not found" view.
   if (statusUnavailable && !status) {
-    return (
-      <SpaceBetween size="l">
-        <Breadcrumbs spaceId={spaceId!} navigate={navigate} />
-        <Alert
-          type="warning"
-          header={t("spaceDetail.gitPermHeader")}
-          action={<Button onClick={() => loadStatus()}>{t("spaceDetail.retry")}</Button>}
-        >
-          {t("spaceDetail.gitProviderUnreachable")}
-        </Alert>
-      </SpaceBetween>
-    );
+    return <StatusUnavailableView spaceId={spaceId} navigate={navigate} loadStatus={loadStatus} />;
   }
 
   const currentStatus = status?.status ?? "NOT_FOUND";
@@ -294,25 +276,7 @@ export default function SpaceDetail() {
 
   // ── Deleting ─────────────────────────────────────────────────────────
   if (currentStatus === "DELETING") {
-    return (
-      <SpaceBetween size="l">
-        <Breadcrumbs spaceId={spaceId!} navigate={navigate} />
-        <Flashbar items={flash} />
-        <Header variant="h1" description={status?.space_name ? spaceId : undefined}>
-          {status?.space_name || spaceId}
-        </Header>
-        <Container header={<Header variant="h2">{t("spaceDetail.deletingHeader")}</Header>}>
-          <SpaceBetween size="xs">
-            <StatusIndicator type="in-progress">
-              {t("spaceDetail.deletingStatus")}
-            </StatusIndicator>
-            <Box color="text-body-secondary" fontSize="body-s">
-              {t("spaceDetail.deletingNote")}
-            </Box>
-          </SpaceBetween>
-        </Container>
-      </SpaceBetween>
-    );
+    return <DeletingView spaceId={spaceId} status={status} flash={flash} navigate={navigate} />;
   }
 
   // ── Analyzing ────────────────────────────────────────────────────────
@@ -324,172 +288,39 @@ export default function SpaceDetail() {
     currentStatus === "SUMMARIZING" ||
     refreshWithoutSnapshot
   ) {
-    // Refresh steps live in the latest refresh run, analysis in pipeline_steps.
-    const stepOrder = refreshWithoutSnapshot ? REFRESH_STEP_ORDER : PIPELINE_STEP_ORDER;
-    const steps = refreshWithoutSnapshot
-      ? (status?.refresh_pipeline_runs ?? []).slice(-1)[0]?.steps ?? []
-      : status?.pipeline_steps ?? [];
     return (
-      <SpaceBetween size="l">
-        <Breadcrumbs spaceId={spaceId!} navigate={navigate} />
-        <Flashbar items={flash} />
-        <Header variant="h1" description={status?.space_name ? spaceId : undefined}>
-          {status?.space_name || spaceId}
-        </Header>
-        <Container header={<Header variant="h2">{refreshWithoutSnapshot ? t("spaceDetail.refreshInProgress") : t("spaceDetail.analysisInProgress")}</Header>}>
-          <SpaceBetween size="l">
-            <SpaceBetween size="xs">
-              <StatusIndicator type="in-progress">
-                {status?.current_step
-                  ? t(`spaceDetail.step.${status.current_step}`, { defaultValue: status.current_step })
-                  : refreshWithoutSnapshot
-                  ? t("spaceDetail.startingRefresh")
-                  : t("spaceDetail.startingAnalysis")}
-              </StatusIndicator>
-              {(status?.current_step === "summarize" || status?.current_step === "summarize_changed") && status.summarize_total != null && status.summarize_total > 0 && (
-                <ProgressBar
-                  value={status.summarize_percent ?? 0}
-                  description={t("spaceDetail.summarizedProgress", { done: status.summarize_done ?? 0, total: status.summarize_total })}
-                  additionalInfo={t("spaceDetail.summarizeInfo")}
-                  label={t("spaceDetail.aiSummarization")}
-                  resultText={t("spaceDetail.summarizedResult", { total: status.summarize_total })}
-                />
-              )}
-              {status?.business_context && (
-                <BusinessContextPanel
-                  context={status.business_context}
-                  statistics={status.statistics}
-                  omitLowBusinessRelevance={status.omit_low_business_relevance}
-                />
-              )}
-              <Box color="text-body-secondary" fontSize="body-s">
-                {t("spaceDetail.autoRefresh5")}
-              </Box>
-            </SpaceBetween>
-            {status?.git_url && (
-              <KeyValuePairs columns={2} items={[
-                { label: t("spaceDetail.repository"), value: <Box variant="code">{status.git_url}</Box> },
-                { label: t("spaceDetail.branch"), value: <Box variant="code">{status.branch ?? "main"}</Box> },
-                ...(status.git_commit_hash
-                  ? [{ label: t("spaceDetail.commit"), value: <Box variant="code">{status.git_commit_hash.slice(0, 12)}</Box> }]
-                  : []),
-                ...(status.created_by ? [{ label: t("spaceDetail.createdBy"), value: status.created_by }] : []),
-                // started_at is set at creation; created_at only lands at READY, so fall back.
-                // Rendered in UTC to match the Pipeline steps table below.
-                ...(status.started_at || status.created_at
-                  ? [{
-                      label: t("spaceDetail.created"),
-                      value: new Date((status.started_at ?? status.created_at)!).toLocaleString([], {
-                        year: "numeric",
-                        month: "short",
-                        day: "2-digit",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        timeZone: "UTC",
-                      }) + " UTC",
-                    }]
-                  : []),
-              ]} />
-            )}
-            {status?.statistics &&
-              (status.statistics.total_lines != null || status.statistics.files_analyzed != null) && (
-                <SpaceBetween size="xs">
-                  <Box color="text-body-secondary" fontSize="body-s">
-                    {t("spaceDetail.repoScale")}
-                  </Box>
-                  <KeyValuePairs columns={3} items={[
-                    {
-                      label: t("spaceDetail.linesOfCode"),
-                      value: status.statistics.total_lines != null
-                        ? Number(status.statistics.total_lines).toLocaleString()
-                        : "—",
-                    },
-                    { label: t("spaceDetail.filesAnalyzed"), value: status.statistics.files_analyzed ?? "—" },
-                    {
-                      label: t("spaceDetail.languages"),
-                      value: Object.keys(status.statistics.components_by_language ?? {}).join(", ") || "—",
-                    },
-                  ]} />
-                </SpaceBetween>
-              )}
-            {steps.length > 0 && (
-              <Table
-                items={buildPipelineItems(steps, stepOrder, status?.current_step)}
-                trackBy="step"
-                header={<Header variant="h3">{t("spaceDetail.pipelineSteps")}</Header>}
-                columnDefinitions={getPipelineColumnDefs(t)}
-              />
-            )}
-          </SpaceBetween>
-        </Container>
-      </SpaceBetween>
+      <AnalyzingView
+        spaceId={spaceId}
+        status={status}
+        flash={flash}
+        navigate={navigate}
+        refreshWithoutSnapshot={refreshWithoutSnapshot}
+      />
     );
   }
 
   // ── Failed ───────────────────────────────────────────────────────────
   if (currentStatus === "FAILED") {
     return (
-      <SpaceBetween size="l">
-        <Breadcrumbs spaceId={spaceId!} navigate={navigate} />
-        <Flashbar items={flash} />
-        <Header variant="h1" info={<StatusIndicator type="error">{t("common.statusFailed")}</StatusIndicator>}
-          description={status?.space_name ? spaceId : undefined}
-          actions={<SpaceBetween direction="horizontal" size="xs">
-            <Button onClick={() => navigate("/")}>{t("spaceDetail.backToSpaces")}</Button>
-            <Button onClick={() => setDeleteVisible(true)}>{t("spaceDetail.delete")}</Button>
-          </SpaceBetween>}>
-          {status?.space_name || spaceId}
-        </Header>
-        <Container header={<Header variant="h2">{t("spaceDetail.analysisFailed")}</Header>}>
-          <SpaceBetween size="m">
-            {status?.error ? (
-              <Box variant="p">
-                <span style={{ whiteSpace: "pre-wrap" }}>{status.error}</span>
-              </Box>
-            ) : (
-              <Box variant="p">
-                {t("spaceDetail.analysisFailedBody")}
-              </Box>
-            )}
-          </SpaceBetween>
-        </Container>
-        {deleteModal}
-      </SpaceBetween>
+      <FailedView
+        spaceId={spaceId}
+        status={status}
+        flash={flash}
+        navigate={navigate}
+        setDeleteVisible={setDeleteVisible}
+        deleteModal={deleteModal}
+      />
     );
   }
 
   // ── Not found ────────────────────────────────────────────────────────
   if (currentStatus === "NOT_FOUND" && !space) {
-    return (
-      <SpaceBetween size="l">
-        <Breadcrumbs spaceId={spaceId!} navigate={navigate} />
-        <Box textAlign="center" padding="xxl">
-          <b>{t("spaceDetail.spaceNotFound")}</b>
-          <Box padding={{ top: "s" }}><Button onClick={() => navigate("/")}>{t("spaceDetail.backToSpaces")}</Button></Box>
-        </Box>
-      </SpaceBetween>
-    );
+    return <NotFoundView spaceId={spaceId} navigate={navigate} />;
   }
 
   // ── Waiting for space data to load ───────────────────────────────
   if (!space) {
-    // Transient 503 loading the detail: show a retryable banner (the effect above
-    // also auto-retries) rather than a spinner that never resolves.
-    if (spaceUnavailable) {
-      return (
-        <SpaceBetween size="l">
-          <Breadcrumbs spaceId={spaceId!} navigate={navigate} />
-          <Alert
-            type="warning"
-            header={t("spaceDetail.gitPermHeader")}
-            action={<Button onClick={() => loadSpace()}>{t("spaceDetail.retry")}</Button>}
-          >
-            {t("spaceDetail.gitProviderUnreachable")}
-          </Alert>
-        </SpaceBetween>
-      );
-    }
-    return <Box textAlign="center" padding="xxl"><Spinner size="large" /></Box>;
+    return <WaitingView spaceId={spaceId} navigate={navigate} spaceUnavailable={spaceUnavailable} loadSpace={loadSpace} />;
   }
 
   // ── Ready ────────────────────────────────────────────────────────────
@@ -1182,19 +1013,6 @@ export default function SpaceDetail() {
       {deleteModal}
       {refreshConfirmModal}
     </SpaceBetween>
-  );
-}
-
-// ── Sub-components ─────────────────────────────────────────────────────
-
-function Breadcrumbs({ spaceId, navigate }: { spaceId: string; navigate: ReturnType<typeof useNavigate> }) {
-  const { t } = useTranslation();
-  return (
-    <BreadcrumbGroup items={[
-      { text: t("common.breadcrumbRoot"), href: "/" },
-      { text: t("nav.spaces"), href: "/" },
-      { text: spaceId, href: `/spaces/${spaceId}` },
-    ]} onFollow={(e) => { e.preventDefault(); navigate(e.detail.href); }} />
   );
 }
 
