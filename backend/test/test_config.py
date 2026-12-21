@@ -326,3 +326,44 @@ class TestAPathShapedGeneratedPatternIsRefused:
         assert mgr.get_config_value(
             "analysis.supported_languages.dart.generated_file_patterns"
         ) == ["*.g.dart", "*.freezed.dart"]
+
+
+class TestCoordinationLockSettings:
+    def test_defaults_satisfy_the_lease_rule(self, monkeypatch):
+        for name in (
+            "CODEKB_LOCK_LEASE_SECONDS",
+            "CODEKB_LOCK_RENEW_SECONDS",
+            "CODEKB_LOCK_STOP_POLL_SECONDS",
+        ):
+            monkeypatch.delenv(name, raising=False)
+        mgr = ConfigurationManager()
+        mgr.load_configuration()
+
+        lease = mgr.get_config_value("coordination.lock.lease_seconds")
+        renew = mgr.get_config_value("coordination.lock.renew_seconds")
+        assert (lease, renew) == (120, 30)
+        assert lease > 2 * renew
+        assert mgr.get_config_value("coordination.lock.stop_poll_seconds") == 5
+
+    def test_env_vars_override_the_lock_settings(self, monkeypatch):
+        monkeypatch.setenv("CODEKB_LOCK_LEASE_SECONDS", "300")
+        monkeypatch.setenv("CODEKB_LOCK_RENEW_SECONDS", "60")
+        monkeypatch.setenv("CODEKB_LOCK_STOP_POLL_SECONDS", "2")
+        mgr = ConfigurationManager()
+        mgr.load_configuration()
+
+        assert int(mgr.get_config_value("coordination.lock.lease_seconds")) == 300
+        assert int(mgr.get_config_value("coordination.lock.renew_seconds")) == 60
+        assert int(mgr.get_config_value("coordination.lock.stop_poll_seconds")) == 2
+
+
+def test_facade_builds_space_lock_from_config(mock_s3):
+    from src.service.codekb_service import CodeKBService
+    from src.service.space_lock import SpaceLock
+
+    service = CodeKBService.instance()
+    lock = service.space_lock
+
+    assert isinstance(lock, SpaceLock)
+    assert (lock.lease_seconds, lock.renew_seconds, lock.stop_poll_seconds) == (120, 30, 5)
+    assert service.space_lock is lock

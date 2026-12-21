@@ -12,6 +12,7 @@ your shell instead.
 - [Settings to decide on](#settings-to-decide-on)
 - [Models](#models)
 - [Thinking, effort and per-workload models](#thinking-effort-and-per-workload-models)
+- [Coordination](#coordination)
 - [Logs](#logs)
 
 ## Required settings
@@ -117,6 +118,18 @@ combination, and refuses to start if Bedrock rejects one. Missing credentials,
 throttling or an outage only log a warning. Set `CODEKB_LLM_STARTUP_CHECK=false`
 to skip the requests. The **Settings** page shows each workload's effective
 settings.
+
+## Coordination
+
+Replicas coordinate only through the knowledge-base bucket. Each space has a lock
+object (`spaces/<space_id>/lock.json`) that a running operation holds and renews. If
+its replica dies, the space is free again once the lock expires.
+
+| Variable | Default | Change it when |
+| --- | --- | --- |
+| `CODEKB_LOCK_LEASE_SECONDS` | `120` | Seconds a lock stays valid without renewal, so the longest a crashed replica keeps a space busy. Must be more than twice `CODEKB_LOCK_RENEW_SECONDS`, or startup fails. Raise it if replica clocks differ by more than a few seconds |
+| `CODEKB_LOCK_RENEW_SECONDS` | `30` | Seconds between lock renewals by a running operation |
+| `CODEKB_LOCK_STOP_POLL_SECONDS` | `5` | Seconds between a running operation's checks for a stop request |
 
 ## Logs
 

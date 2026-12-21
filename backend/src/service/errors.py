@@ -36,13 +36,36 @@ class SpaceNotFoundError(ServiceError):
 
 
 class SpaceBusyError(ServiceError):
-    """Raised when a space cannot be deleted because it is being indexed."""
+    """Raised when an operation cannot start because another one holds the space.
 
-    def __init__(self, space_id: str) -> None:
+    ``operation`` and ``since`` name the holder when the space lock knows it. Without
+    them the space is only known to be indexing (the delete guard).
+    """
+
+    def __init__(
+        self, space_id: str, *, operation: str | None = None, since: str | None = None
+    ) -> None:
         self.space_id = space_id
+        self.operation = operation
+        self.since = since
+        if operation is None:
+            message = f"Space '{space_id}' is being indexed; retry once indexing finishes."
+        else:
+            running_since = f" since {since}" if since else ""
+            message = (
+                f"Space '{space_id}' is busy: a '{operation}' operation has been "
+                f"running{running_since}; retry once it finishes."
+            )
+        super().__init__(message, status_code=409)
+
+
+class SpaceLockUnavailableError(ServiceError):
+    """Raised when the space lock cannot be read or written, so nothing runs unlocked."""
+
+    def __init__(self) -> None:
         super().__init__(
-            f"Space '{space_id}' is being indexed; retry once indexing finishes.",
-            status_code=409,
+            "The space lock could not be read or written; the operation was not started.",
+            status_code=503,
         )
 
 
