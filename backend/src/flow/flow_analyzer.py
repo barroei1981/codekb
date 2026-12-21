@@ -79,6 +79,7 @@ from .call_depth import (
     get_components_by_depth,
     get_max_depth,
 )
+from .call_extraction import extract_calls_from_ast, get_node_text, get_node_text_simple
 
 
 logger = get_logger(__name__)
@@ -533,7 +534,8 @@ class FlowAnalyzer(IFlowAnalyzer):
 
         # Process each component in this file
         for component in file_components:
-            calls_with_lines = self._extract_calls_from_ast(
+            calls_with_lines = extract_calls_from_ast(
+                self,
                 syntax_tree,
                 component.line_number - 1,  # Convert to 0-based
                 component.end_line_number - 1,
@@ -580,7 +582,8 @@ class FlowAnalyzer(IFlowAnalyzer):
                 or component.id in self._dart_inferred_named_param_types
             ):
                 logger.debug(f"Re-processing {component.id} with inferred types")
-                calls_with_lines = self._extract_calls_from_ast(
+                calls_with_lines = extract_calls_from_ast(
+                    self,
                     syntax_tree,
                     component.line_number - 1,
                     component.end_line_number - 1,
@@ -964,13 +967,13 @@ class FlowAnalyzer(IFlowAnalyzer):
                     if (
                         left_node.type == "attribute"
                         and len(left_node.children) >= 3
-                        and self._get_node_text(left_node.children[0]) == "self"
+                        and get_node_text(self, left_node.children[0]) == "self"
                     ):
-                        attr_name = self._get_node_text(left_node.children[2])
+                        attr_name = get_node_text(self, left_node.children[2])
 
                         # Check if right side is a constructor call
                         if right_node.type == "call" and right_node.children:
-                            class_name = self._get_node_text(right_node.children[0])
+                            class_name = get_node_text(self, right_node.children[0])
 
                             # Resolve methods through the precomputed class-suffix
                             # index instead of scanning every component per assignment.
@@ -985,252 +988,8 @@ class FlowAnalyzer(IFlowAnalyzer):
 
         visit_node(root_node)
 
-    def _get_node_text(self, node: Any) -> str:
-        """Extract text content from AST node."""
-        try:
-            if hasattr(node, "text"):
-                return node.text.decode("utf-8")
-            return "unknown"
-        except Exception:
-            return "unknown"
-
-    def _extract_calls_from_ast(
-        self,
-        root_node: Any,
-        start_line: int,
-        end_line: int,
-        component_lookup: Dict[str, str],
-        component_id: str,
-        language: str,
-        all_components: List[Component],
-    ) -> List[Tuple[str, int]]:
-        """Extract function calls with line numbers from AST nodes within line range."""
-        calls_with_lines = []
-
-        # Get language-specific parser
-        language_parser = self._tree_sitter_wrapper.language_parsers.get(language)
-        if not language_parser:
-            logger.warning(f"No language parser available for {language}")
-            return calls_with_lines
-
-        # Extract local variable types for type-based resolution
-        local_var_types = self._extract_local_variable_types(
-            root_node, start_line, end_line, language, component_id
-        )
-
-        call_node_types = language_parser.get_call_node_types()
-        function_node_types = language_parser.get_function_node_types()
-
-        def visit_node(node: Any, inside_nested_function: bool = False) -> None:
-            node_start_line = node.start_point[0]
-            node_end_line = node.end_point[0]
-
-            # Skip nodes completely outside our range
-            if node_end_line < start_line or node_start_line > end_line:
-                return
-
-            in_range = start_line <= node_start_line <= end_line
-            is_nested_function = (
-                in_range and node.type in function_node_types and node_start_line > start_line
-            )
-
-            # Process call nodes
-            if in_range and node.type in call_node_types and not inside_nested_function:
-                self._process_call_node(
-                    node,
-                    calls_with_lines,
-                    local_var_types,
-                    component_lookup,
-                    component_id,
-                    language,
-                    language_parser,
-                    all_components,
-                )
-
-            # Process lambda expressions (Python)
-            if (
-                language == "python"
-                and node.type == "lambda"
-                and in_range
-                and not inside_nested_function
-            ):
-                self._extract_calls_from_lambda(
-                    node, calls_with_lines, component_lookup, component_id, language_parser
-                )
-
-            # Visit children
-            if node_start_line <= end_line:
-                for child in node.children:
-                    visit_node(child, inside_nested_function or is_nested_function)
-
-        visit_node(root_node)
-        calls_with_lines.sort(key=lambda x: x[1])
-        return calls_with_lines
-
-    def _process_call_node(
-        self,
-        node: Any,
-        calls_with_lines: List[Tuple[str, int]],
-        local_var_types: Dict[str, str],
-        component_lookup: Dict[str, str],
-        component_id: str,
-        language: str,
-        language_parser: Any,
-        all_components: List[Component],
-    ) -> None:
-        """Process a single call node and extract call information."""
-        call_line = node.start_point[0] + 1
-        # For new_expression, children[0] is "new" keyword, children[1] is the class name
-        if node.type == "new_expression" and len(node.children) >= 2:
-            function_node = node.children[1]
-        else:
-            # A leaf call node is the call name itself. Ruby needs this: a
-            # paren-less zero-argument call (`notify`) is a bare `identifier`,
-            # lexically identical to a local variable read, so the grammar emits
-            # no call node to descend into. Every other language's call node
-            # types are composite, so this falls through to children[0] as before.
-            function_node = node.children[0] if node.children else node
-        if not function_node:
-            return
-
-        call_name = language_parser.extract_call_name(function_node)
-        if not call_name:
-            return
-
-        # Resolve call target
-        target_id = self._resolve_call_with_types(call_name, local_var_types, component_lookup)
-        if not target_id:
-            target_id = self._resolve_call_with_scope(call_name, component_id, component_lookup)
-        # Last resort for C#: an extension method called in instance form resolves
-        # neither by receiver type nor by its dotted name. Match it by name and
-        # receiver type against verified extension methods only.
-        if not target_id and language == "csharp":
-            target_id = self._resolve_extension_call(call_name, local_var_types)
-
-        if target_id and target_id != component_id:
-            calls_with_lines.append((target_id, call_line))
-
-            # Store inferred types
-            arg_types = self._extract_argument_types_at_call(node, local_var_types, language)
-            if arg_types:
-                self._store_inferred_param_types(target_id, arg_types, all_components)
-
-            # Dart only: a named argument carries the parameter's own name, so
-            # it is recorded by name instead of by position. A positional map
-            # cannot express it — see _extract_dart_argument_types.
-            if language == "dart":
-                self._store_dart_named_param_types(node, target_id, local_var_types)
-
-        # Handle React hooks
-        if language in ("typescript", "javascript") and call_name in [
-            "useCallback",
-            "useMemo",
-            "useEffect",
-            "useLayoutEffect",
-        ]:
-            self._extract_calls_from_hook(
-                node, calls_with_lines, component_lookup, component_id, language_parser
-            )
-
-    def _extract_calls_from_hook(
-        self,
-        hook_call_node: Any,
-        calls_with_lines: List[Tuple[str, int]],
-        component_lookup: Dict[str, str],
-        component_id: str,
-        language_parser: Any,
-    ) -> None:
-        """Extract calls from React hook functions like useCallback, useMemo, etc."""
-        try:
-            # Find the arguments node
-            for child in hook_call_node.children:
-                if child.type == "arguments":
-                    # Look for arrow_function or function_expression in arguments
-                    for arg in child.children:
-                        if arg.type in ["arrow_function", "function_expression"]:
-                            # Extract calls from the function body
-                            self._extract_calls_from_function_body(
-                                arg,
-                                calls_with_lines,
-                                component_lookup,
-                                component_id,
-                                language_parser,
-                            )
-                            break
-                    break
-        except Exception as e:
-            logger.debug(f"Error extracting calls from hook: {e}")
-
-    def _extract_calls_from_function_body(
-        self,
-        function_node: Any,
-        calls_with_lines: List[Tuple[str, int]],
-        component_lookup: Dict[str, str],
-        component_id: str,
-        language_parser: Any,
-    ) -> None:
-        """Extract calls from a function body (arrow function or function expression)."""
-        call_node_types = language_parser.get_call_node_types()
-
-        def visit_function_node(node: Any) -> None:
-            # Look for call expressions in the function body
-            if node.type in call_node_types:
-                call_line = node.start_point[0] + 1  # Convert to 1-based line number
-                # For new_expression, children[0] is "new", children[1] is the class
-                if node.type == "new_expression" and len(node.children) >= 2:
-                    function_node = node.children[1]
-                else:
-                    function_node = node.children[0] if node.children else None
-                if function_node:
-                    call_name = language_parser.extract_call_name(function_node)
-                    logger.debug(f"Found call in hook function: {call_name} at line {call_line}")
-                    if call_name:
-                        target_id = self._resolve_call_with_scope(
-                            call_name, component_id, component_lookup
-                        )
-                        if target_id and target_id != component_id:  # Don't include self-calls
-                            calls_with_lines.append((target_id, call_line))
-                            logger.debug(
-                                f"Added hook call: {call_name} -> {target_id} at line {call_line}"
-                            )
-
-            # Recursively visit child nodes
-            for child in node.children:
-                visit_function_node(child)
-
-        visit_function_node(function_node)
-
-    def _extract_calls_from_lambda(
-        self,
-        lambda_node: Any,
-        calls_with_lines: List[Tuple[str, int]],
-        component_lookup: Dict[str, str],
-        component_id: str,
-        language_parser: Any,
-    ) -> None:
-        """Extract calls from Python lambda expressions."""
-        try:
-            # Find the lambda body (expression after ':')
-            for child in lambda_node.children:
-                if child.type not in ["lambda", "lambda_parameters", ":"]:
-                    # This is the lambda body expression
-                    self._extract_calls_from_function_body(
-                        child, calls_with_lines, component_lookup, component_id, language_parser
-                    )
-                    break
-        except Exception as e:
-            logger.debug(f"Error extracting calls from lambda: {e}")
-
     def _get_node_text_simple(self, node: Any) -> str:
-        """Get text content of a node."""
-        try:
-            # Use tree-sitter's built-in text extraction if available
-            if hasattr(node, "text"):
-                return node.text.decode("utf-8")
-            # Fallback to basic approach
-            return "unknown"
-        except Exception:
-            return "unknown"
+        return get_node_text_simple(self, node)
 
     def _trace_recursive(
         self,
