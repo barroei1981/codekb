@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 from ...core.logging_utils import get_logger
 from ...core.models import ChangeType, RefreshPlan
 from ..errors import RefreshFailed
+from .paths import repo_relative_path
 
 if TYPE_CHECKING:
     from .context import RefreshContext
@@ -73,12 +74,14 @@ def step_merge(ctx: RefreshContext) -> None:
         fc.path for fc in ctx._file_changes if fc.change_type == ChangeType.REMOVED
     )
 
-    from ..refresh_orchestrator import _repo_relative_path
+    source_cache_root = ctx._source_cache_root()
 
     # All files that were in the prior KB (derive from component file_paths).
     # Prior components carry absolute paths under the source cache root, so
     # normalize to repo-relative to compare against the git-diff paths below.
-    prior_files: set[str] = {str(_repo_relative_path(c.file_path)) for c in prior_kb.components}
+    prior_files: set[str] = {
+        str(repo_relative_path(c.file_path, source_cache_root)) for c in prior_kb.components
+    }
 
     # Changed files (union of all diff-reported files)
     changed_files = added_files | modified_files | removed_files
@@ -94,7 +97,7 @@ def step_merge(ctx: RefreshContext) -> None:
     # Build a mapping from file_path -> list of component IDs in the prior KB
     prior_components_by_file: dict[str, list[str]] = {}
     for comp in prior_kb.components:
-        file_key = str(_repo_relative_path(comp.file_path))
+        file_key = str(repo_relative_path(comp.file_path, source_cache_root))
         prior_components_by_file.setdefault(file_key, []).append(comp.id)
 
     # Preserved: components from unchanged files

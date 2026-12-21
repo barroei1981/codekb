@@ -9,6 +9,7 @@ from ...core.file_utils import LEGACY_DEFAULT_EXCLUDE_PATTERNS
 from ...core.logging_utils import get_logger
 from ...core.models import ChangeType, Component, FileChange, IdScheme, resolve_id_scheme
 from ..errors import RefreshFailed
+from .paths import DART_SUFFIX, legacy_prefix_id
 
 if TYPE_CHECKING:
     from .context import RefreshContext
@@ -45,9 +46,7 @@ def prepare_dart_library_qualification(
         )
         return {"scanned": False, "reason": "scan_failed"}
 
-    from ..refresh_orchestrator import _DART_SUFFIX
-
-    dart_files = [f for f in scanned if f.suffix.lower() == _DART_SUFFIX]
+    dart_files = [f for f in scanned if f.suffix.lower() == DART_SUFFIX]
     if not dart_files:
         # A Dart file changed but the scan selects none of them — every one
         # was excluded, generated or oversized. Nothing to qualify, and the
@@ -276,8 +275,6 @@ def step_parse_changed(ctx: RefreshContext) -> None:
 
     backfill_component_hashes(clone_dir, parsed_components)
 
-    from ..refresh_orchestrator import _legacy_prefix_id
-
     # Id continuity for V2 spaces: path_prefix() now mints the `stem<digest>`
     # form, but a space indexed before this change holds `stem_digest` ids.
     # For each freshly-parsed component whose legacy `_`-form id already
@@ -297,13 +294,13 @@ def step_parse_changed(ctx: RefreshContext) -> None:
         prior_ids = {comp.id for comp in prior_kb.components}
         reconciled = 0
         for component in parsed_components:
-            legacy_id = _legacy_prefix_id(component.id)
+            legacy_id = legacy_prefix_id(component.id)
             if legacy_id != component.id and legacy_id in prior_ids:
                 component.id = legacy_id
                 reconciled += 1
             parent = component.parent_component
             if parent:
-                legacy_parent = _legacy_prefix_id(parent)
+                legacy_parent = legacy_prefix_id(parent)
                 if legacy_parent != parent and legacy_parent in prior_ids:
                     component.parent_component = legacy_parent
         logger.info(
