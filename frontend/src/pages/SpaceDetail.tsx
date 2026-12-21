@@ -1,15 +1,12 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import ColumnLayout from "@cloudscape-design/components/column-layout";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
-import ButtonDropdown from "@cloudscape-design/components/button-dropdown";
 import Input from "@cloudscape-design/components/input";
 import Select from "@cloudscape-design/components/select";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
@@ -19,13 +16,7 @@ import Flashbar, { FlashbarProps } from "@cloudscape-design/components/flashbar"
 import Modal from "@cloudscape-design/components/modal";
 import Spinner from "@cloudscape-design/components/spinner";
 import Badge from "@cloudscape-design/components/badge";
-import ProgressBar from "@cloudscape-design/components/progress-bar";
-import Icon from "@cloudscape-design/components/icon";
 import { api, ApiError } from "../api/client";
-import MermaidBlock from "../components/MermaidBlock";
-import CopyButton from "../components/CopyButton";
-import "../styles/markdown.css";
-import { stripLeadingTitleHeading } from "./space-detail/format";
 import { BusinessRelevanceSummary } from "./space-detail/BusinessRelevance";
 import { ComponentDetail } from "./space-detail/ComponentDetail";
 import { TYPE_OPTIONS, useComponentExplorer } from "./space-detail/useComponentExplorer";
@@ -42,6 +33,7 @@ import {
   WaitingView,
 } from "./space-detail/StatusViews";
 import { buildBannerItems, RefreshBanner, RefreshFailedBanner } from "./space-detail/ReadyBanners";
+import OverviewDocsTab from "./space-detail/OverviewDocsTab";
 import CodebaseTab from "./space-detail/CodebaseTab";
 
 export default function SpaceDetail() {
@@ -132,21 +124,7 @@ export default function SpaceDetail() {
   // Writes 409 server-side during refresh; disable rather than surface errors.
   const isRefreshing = status?.status === "REFRESHING";
 
-  const {
-    overviewDocs,
-    overviewLoading,
-    activeOverviewDoc,
-    setActiveOverviewDoc,
-    overviewSubmitting,
-    overviewDocDefs,
-    overviewGenerating,
-    allOverviewDocsLoaded,
-    combinedOverviewMd,
-    generateLanguageItems,
-    overviewLanguageItems,
-    loadOverviewDoc,
-    generateOverview,
-  } = useOverviewDocs(spaceId, status, space, { setSpace, loadStatus, accessError, isRefreshing, showError });
+  const overview = useOverviewDocs(spaceId, status, space, { setSpace, loadStatus, accessError, isRefreshing, showError });
   const [overviewEnabled, setOverviewEnabled] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTabId, setActiveTabId] = useState(() => searchParams.get("tab") || "codebase");
@@ -327,7 +305,7 @@ export default function SpaceDetail() {
   const bannerItems = buildBannerItems(t, {
     status,
     spaceId,
-    overviewLanguageItems,
+    overviewLanguageItems: overview.overviewLanguageItems,
     overviewEnabled,
     isRefreshing,
     setSpace,
@@ -431,199 +409,7 @@ export default function SpaceDetail() {
         {
           label: t("spaceDetail.tabOverview"),
           id: "overview-docs",
-          content: overviewDocDefs.length > 0 ? (
-            <SpaceBetween size="l">
-              <Header
-                variant="h2"
-                description={t("spaceDetail.overviewDesc")}
-                actions={
-                  <SpaceBetween direction="horizontal" size="xs">
-                    <CopyButton
-                      variant="normal"
-                      label={t("spaceDetail.copyAsMarkdown")}
-                      text={combinedOverviewMd}
-                      disabled={!allOverviewDocsLoaded || overviewGenerating}
-                    />
-                    <ButtonDropdown
-                      items={overviewLanguageItems}
-                      loading={overviewGenerating}
-                      disabled={!overviewEnabled || overviewGenerating || isRefreshing}
-                      disabledReason={
-                        !overviewEnabled
-                          ? t("spaceDetail.overviewDisabled")
-                          : undefined
-                      }
-                      ariaLabel={t("spaceDetail.overviewLanguageLabel")}
-                      expandToViewport
-                      onItemClick={({ detail }) => void generateOverview(detail.id)}
-                    >
-                      {t("spaceDetail.regenerate")}
-                    </ButtonDropdown>
-                  </SpaceBetween>
-                }
-              >
-                {t("spaceDetail.spaceOverview")}
-              </Header>
-              {overviewGenerating && (
-                <StatusIndicator type="in-progress">
-                  {t("spaceDetail.regeneratingStatus")}
-                </StatusIndicator>
-              )}
-              {/* Nav card row */}
-              <div style={{ display: "flex", gap: "8px" }}>
-                {overviewDocDefs.map((doc) => {
-                  const isActive = activeOverviewDoc === doc.key;
-                  const isLoading = overviewLoading[doc.key] ?? false;
-                  return (
-                    <div
-                      key={doc.key}
-                      className="overview-card-clickable"
-                      role="button"
-                      aria-label={t("spaceDetail.viewDoc", { title: doc.title })}
-                      title={doc.title}
-                      tabIndex={0}
-                      onClick={() => {
-                        if (!overviewDocs[doc.key]) loadOverviewDoc(doc.key);
-                        setActiveOverviewDoc(doc.key);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          if (!overviewDocs[doc.key]) loadOverviewDoc(doc.key);
-                          setActiveOverviewDoc(doc.key);
-                        }
-                      }}
-                      style={{
-                        flex: 1,
-                        padding: "12px 8px",
-                        borderRadius: "8px",
-                        border: isActive
-                          ? "2px solid var(--color-border-control-focus, #0972d3)"
-                          : "1px solid var(--color-border-divider-default, #e9ebed)",
-                        background: isActive
-                          ? "var(--color-background-layout-toggle-selected-default, #e9f3ff)"
-                          : "var(--color-background-container-content, #f4f4f4)",
-                        textAlign: "center",
-                        transition: "all 0.15s ease",
-                        boxShadow: isActive ? "0 2px 8px rgba(9,114,211,0.15)" : "0 1px 4px rgba(0,0,0,0.06)",
-                      }}
-                      onMouseEnter={(e) => {
-                        if (!isActive) {
-                          e.currentTarget.style.boxShadow = "0 3px 10px rgba(0,0,0,0.12)";
-                          e.currentTarget.style.borderColor = "var(--color-border-control-focus, #0972d3)";
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (!isActive) {
-                          e.currentTarget.style.boxShadow = "0 1px 4px rgba(0,0,0,0.06)";
-                          e.currentTarget.style.borderColor = "var(--color-border-divider-default, #e9ebed)";
-                        }
-                      }}
-                    >
-                      <SpaceBetween size="xxs">
-                        <Box textAlign="center">
-                          {isLoading ? <Spinner size="normal" /> : <Icon name={DOC_ICONS[doc.key] as any ?? "file"} size="medium" />}
-                        </Box>
-                        <Box variant="awsui-key-label" fontSize="body-s">{doc.title}</Box>
-                      </SpaceBetween>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Document content */}
-              {activeOverviewDoc && (
-                <Container header={<Header variant="h2">{overviewDocDefs.find((d) => d.key === activeOverviewDoc)?.title ?? activeOverviewDoc}</Header>}>
-                  {overviewDocs[activeOverviewDoc] ? (
-                    <div className="agent-markdown">
-                      <ReactMarkdown
-                        remarkPlugins={[remarkGfm]}
-                        components={{
-                          code({ className, children }) {
-                            if (/language-mermaid/.test(className || "")) {
-                              return <MermaidBlock chart={String(children).replace(/\n$/, "")} />;
-                            }
-                            return <code className={className}>{children}</code>;
-                          },
-                        }}
-                      >
-                        {stripLeadingTitleHeading(overviewDocs[activeOverviewDoc])}
-                      </ReactMarkdown>
-                    </div>
-                  ) : overviewLoading[activeOverviewDoc] ? (
-                    <Box textAlign="center" padding="xxl"><Spinner size="large" /></Box>
-                  ) : (
-                    <Box textAlign="center" padding="l">
-                      <SpaceBetween size="s">
-                        <span>{t("spaceDetail.loadDocFailed")}</span>
-                        <Button iconName="refresh" onClick={() => loadOverviewDoc(activeOverviewDoc)}>
-                          {t("spaceDetail.tryAgain")}
-                        </Button>
-                      </SpaceBetween>
-                    </Box>
-                  )}
-                </Container>
-              )}
-            </SpaceBetween>
-          ) : (
-            <Container
-              header={
-                <Header
-                  variant="h2"
-                  description={t("spaceDetail.generateDesc")}
-                  actions={
-                    !overviewGenerating ? (
-                      <ButtonDropdown
-                        variant="primary"
-                        items={generateLanguageItems}
-                        loading={overviewSubmitting}
-                        disabled={!overviewEnabled || overviewSubmitting || isRefreshing}
-                        disabledReason={
-                          !overviewEnabled
-                            ? t("spaceDetail.overviewDisabled")
-                            : undefined
-                        }
-                        ariaLabel={t("spaceDetail.overviewLanguageLabel")}
-                        expandToViewport
-                        onItemClick={({ detail }) => void generateOverview(detail.id)}
-                      >
-                        {t("spaceDetail.generateOverview")}
-                      </ButtonDropdown>
-                    ) : undefined
-                  }
-                >
-                  {t("spaceDetail.spaceOverview")}
-                </Header>
-              }
-            >
-              {overviewGenerating ? (
-                <SpaceBetween size="s">
-                  <StatusIndicator type="in-progress">
-                    {(() => {
-                      const done = status?.overview_done ?? 0;
-                      const total = status?.overview_total ?? 0;
-                      if (total === 0 || done === 0) return t("spaceDetail.exploring");
-                      const stepNames = ["exploration", "businessOverview", "applicationArchitecture", "technologyStack", "deploymentArchitecture"];
-                      const currentStep = t(`spaceDetail.overviewStep.${stepNames[Math.min(done, stepNames.length - 1)]}`);
-                      return t("spaceDetail.generatingStep", { step: currentStep, done, total });
-                    })()}
-                  </StatusIndicator>
-                  <ProgressBar
-                    value={status?.overview_percent ?? 0}
-                    label={t("spaceDetail.overviewGeneration")}
-                    variant="flash"
-                  />
-                  <Box color="text-body-secondary" fontSize="body-s">
-                    {t("spaceDetail.overviewWaitNote")}
-                  </Box>
-                </SpaceBetween>
-              ) : (
-                <Box color="text-body-secondary" fontSize="body-s">
-                  {t("spaceDetail.overviewExplain")}
-                </Box>
-              )}
-            </Container>
-          ),
+          content: <OverviewDocsTab overview={overview} status={status} overviewEnabled={overviewEnabled} isRefreshing={isRefreshing} />,
         },
         {
           label: t("spaceDetail.tabSyntactic"),
@@ -721,12 +507,3 @@ export default function SpaceDetail() {
     </SpaceBetween>
   );
 }
-
-// ── Space Overview card helpers ──────────────────────────────────────
-
-const DOC_ICONS: Record<string, string> = {
-  business_overview: "contact",
-  application_architecture: "share",
-  technology_stack: "settings",
-  deployment_architecture: "upload-download",
-};
