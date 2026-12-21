@@ -31,6 +31,7 @@ PROTOCOL_METHODS = (
     "_vector_count",
     "_demoted_vectors",
     "_drop_read_caches",
+    "_result",
     "_space_statistics",
     "_language_set_record_fields",
     "_inject_merged_context",
