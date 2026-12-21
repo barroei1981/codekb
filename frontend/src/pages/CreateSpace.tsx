@@ -19,7 +19,6 @@ import Modal from "@cloudscape-design/components/modal";
 import Flashbar, { FlashbarProps } from "@cloudscape-design/components/flashbar";
 import BreadcrumbGroup from "@cloudscape-design/components/breadcrumb-group";
 import Tiles from "@cloudscape-design/components/tiles";
-import ProgressBar from "@cloudscape-design/components/progress-bar";
 import Badge from "@cloudscape-design/components/badge";
 import DisabledTooltip from "../components/DisabledTooltip";
 import { api, SpaceSummary } from "../api/client";
@@ -31,6 +30,7 @@ import {
   gitUrlHasEmbeddedCredentials,
   hostInAllowlist,
 } from "./create-space/gitUrl";
+import UploadSourceForm from "./create-space/UploadSourceForm";
 import { useCreateSpaceConfig } from "./create-space/useCreateSpaceConfig";
 import { DuplicateStatus, formatSpaceDate } from "./create-space/DuplicateStatus";
 import { LabelWithInfo, SupportedLanguageBadges } from "./create-space/FieldLabels";
@@ -330,35 +330,6 @@ export default function CreateSpace() {
   const isUploadValid = spaceName.trim().length > 0 && zipFile !== null;
   const isValid = sourceType === "git" ? isGitValid : isUploadValid;
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (!file.name.endsWith(".zip")) {
-        setFlash([
-          {
-            type: "error",
-            content: t("createSpace.selectZip"),
-            dismissible: true,
-            onDismiss: () => setFlash([]),
-          },
-        ]);
-        return;
-      }
-      if (file.size > 500 * 1024 * 1024) {
-        setFlash([
-          {
-            type: "error",
-            content: t("createSpace.fileTooLarge"),
-            dismissible: true,
-            onDismiss: () => setFlash([]),
-          },
-        ]);
-        return;
-      }
-      setZipFile(file);
-    }
-  };
-
   return (
     <SpaceBetween size="l">
       <BreadcrumbGroup
@@ -615,75 +586,14 @@ export default function CreateSpace() {
               )}
 
               {sourceType === "upload" && (
-                <SpaceBetween size="l">
-                  <Alert type="info">
-                    <SpaceBetween size="xs">
-                      <span>{t("createSpace.analyzeLanguages")}</span>
-                      <SupportedLanguageBadges />
-                      <span>{t("createSpace.otherLanguagesSkipped")}</span>
-                    </SpaceBetween>
-                  </Alert>
-
-                  <FormField
-                    label={
-                      <LabelWithInfo
-                        label={t("createSpace.spaceNameLabel")}
-                        info={t("createSpace.uploadSpaceNameInfo")}
-                      />
-                    }
-                    description={t("createSpace.uploadSpaceNameDescription")}
-                    constraintText={t("createSpace.uploadSpaceNameConstraint")}
-                  >
-                    <Input
-                      value={spaceName}
-                      onChange={({ detail }) => setSpaceName(detail.value)}
-                      placeholder="my-service"
-                    />
-                  </FormField>
-
-                  <FormField
-                    label={
-                      <LabelWithInfo
-                        label={t("createSpace.zipLabel")}
-                        info={t("createSpace.zipInfo")}
-                      />
-                    }
-                    description={t("createSpace.zipDescription")}
-                    constraintText={t("createSpace.zipConstraint")}
-                  >
-                    <input
-                      type="file"
-                      accept=".zip"
-                      onChange={handleFileChange}
-                      style={{ padding: "8px 0" }}
-                    />
-                    {zipFile && (
-                      <Box
-                        variant="span"
-                        color="text-body-secondary"
-                        margin={{ left: "xs" }}
-                      >
-                        {zipFile.name} ({(zipFile.size / 1024 / 1024).toFixed(1)} MB)
-                      </Box>
-                    )}
-                  </FormField>
-
-                  {uploadProgress !== null && (
-                    <ProgressBar
-                      value={uploadProgress}
-                      label={t("createSpace.uploadingLabel")}
-                      description={
-                        uploadProgress < 30
-                          ? t("createSpace.progressPreparing")
-                          : uploadProgress < 70
-                          ? t("createSpace.progressUploading")
-                          : uploadProgress < 100
-                          ? t("createSpace.progressStarting")
-                          : t("createSpace.progressDone")
-                      }
-                    />
-                  )}
-                </SpaceBetween>
+                <UploadSourceForm
+                  spaceName={spaceName}
+                  setSpaceName={setSpaceName}
+                  zipFile={zipFile}
+                  setZipFile={setZipFile}
+                  setFlash={setFlash}
+                  uploadProgress={uploadProgress}
+                />
               )}
             </SpaceBetween>
           </Container>
