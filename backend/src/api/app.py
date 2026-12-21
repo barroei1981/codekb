@@ -6,7 +6,6 @@ AWS:                   ECS Fargate running the same uvicorn command
 """
 
 import logging
-import os
 import re
 import time
 from collections import OrderedDict
@@ -514,7 +513,7 @@ def _is_redirect_allowed(redirect_uri: str) -> bool:
 
 def _trusted_request_hosts() -> frozenset[str]:
     """Loopback hosts plus any configured via CODEKB_TRUSTED_HOSTS."""
-    extra = os.environ.get("CODEKB_TRUSTED_HOSTS", "")
+    extra = get_config("security.trusted_hosts", "")
     hosts = {h.strip().lower() for h in re.split(r"[,\s]+", extra) if h.strip()}
     return frozenset(_LOOPBACK_HOSTS | hosts)
 
@@ -848,7 +847,7 @@ class _RootPathStripMiddleware:
 # ASGI entrypoint. The FastAPI instance above stays `app` for route/middleware
 # registration and tests; uvicorn serves this wrapped object. When
 # CODEKB_ROOT_PATH is empty the wrapper delegates straight through.
-app = _RootPathStripMiddleware(app, os.environ.get("CODEKB_ROOT_PATH", ""))
+app = _RootPathStripMiddleware(app, get_config("server.root_path", ""))
 
 
 def main() -> None:
@@ -858,6 +857,6 @@ def main() -> None:
     # Loopback by default: this dev entry point runs with reload on the host.
     # The container image starts uvicorn itself (see the Dockerfile), where the
     # published port is the boundary. Set CODEKB_BIND_HOST to bind elsewhere.
-    host = os.environ.get("CODEKB_BIND_HOST", "127.0.0.1")
-    port = int(os.environ.get("CODEKB_BIND_PORT", "8000"))
+    host = get_config("server.bind_host", "127.0.0.1")
+    port = int(get_config("server.bind_port", 8000))
     uvicorn.run("src.api.app:app", host=host, port=port, reload=True)

@@ -228,6 +228,15 @@ gitcreds:
 authn:
   require_authentication: true
 
+# HTTP server.
+server:
+  # Path prefix the app is served under (env CODEKB_ROOT_PATH). Empty means none.
+  root_path: ""
+  # Bind address and port of the `codekb-api` dev entry point only; the container
+  # starts uvicorn itself (env CODEKB_BIND_HOST, CODEKB_BIND_PORT).
+  bind_host: "127.0.0.1"
+  bind_port: 8000
+
 # Space authorization: access follows the caller's git permission. On by default.
 authz:
   # Main switch (env CODEKB_REQUIRE_AUTHORIZATION). Needs authentication on
@@ -375,6 +384,9 @@ pricing:
 # Policy reaches the document it needs to protect without depending on any
 # particular infra. Every value here is overridable via CODEKB_SECURITY_* env vars.
 security:
+  # Extra host names accepted in the Host header, comma or whitespace separated,
+  # besides loopback (env CODEKB_TRUSTED_HOSTS).
+  trusted_hosts: ""
   headers:
     # Master switch. When false, no security headers are added.
     enabled: true

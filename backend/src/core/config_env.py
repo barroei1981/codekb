@@ -55,6 +55,11 @@ ENV_OVERRIDES: Dict[str, str] = {
     "CODEKB_SECURITY_CSP": "security.headers.content_security_policy",
     "CODEKB_SECURITY_CSP_REPORT_ONLY": "security.headers.csp_report_only",
     "CODEKB_SECURITY_HSTS": "security.headers.hsts",
+    "CODEKB_TRUSTED_HOSTS": "security.trusted_hosts",
+    # HTTP server
+    "CODEKB_ROOT_PATH": "server.root_path",
+    "CODEKB_BIND_HOST": "server.bind_host",
+    "CODEKB_BIND_PORT": "server.bind_port",
     # Feature flags
     "CODEKB_ZIP_UPLOAD_ENABLED": "features.zip_upload_enabled",
     "CODEKB_ALLOW_CREDENTIALS_IN_GIT_URL": "features.allow_credentials_in_git_url",

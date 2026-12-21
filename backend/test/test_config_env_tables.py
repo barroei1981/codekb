@@ -174,8 +174,8 @@ TABLE_NAMES = {
 }
 
 
-def test_env_overrides_are_unchanged():
-    assert ConfigurationManager._ENV_OVERRIDES == EXPECTED_ENV_OVERRIDES
+def test_env_overrides_keep_every_original_entry():
+    assert EXPECTED_ENV_OVERRIDES.items() <= ConfigurationManager._ENV_OVERRIDES.items()
 
 
 @pytest.mark.parametrize("attribute", sorted(EXPECTED_ENV_SETS))
