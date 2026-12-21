@@ -12,6 +12,8 @@ export interface OverviewDocsActions {
   showError: (message: string) => void;
 }
 
+export type OverviewDocsState = ReturnType<typeof useOverviewDocs>;
+
 export function useOverviewDocs(
   spaceId: string | undefined,
   status: AnalysisStatus | null,
