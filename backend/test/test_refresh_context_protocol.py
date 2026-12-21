@@ -25,6 +25,7 @@ PROTOCOL_METHODS = (
     "_prompt_hops",
     "_widen_stale_callers",
     "_score_business_relevance",
+    "_source_cache_root",
     "_analysis_work_dir",
     "_is_git_dir_member",
     "_whole_tree_totals",

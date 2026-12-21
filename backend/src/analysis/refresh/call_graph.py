@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from ...core.logging_utils import get_logger
 from ..errors import RefreshFailed
+from .paths import repo_relative_path
 
 if TYPE_CHECKING:
     from .context import RefreshContext
@@ -28,8 +29,6 @@ def step_rebuild_call_graph(ctx: RefreshContext) -> None:
     Raises:
         RefreshFailed: If call graph rebuild fails for any reason.
     """
-    from ..refresh_orchestrator import _repo_relative_path
-
     ctx.codekb_service._update_pipeline_status(
         ctx.space_id, "REFRESHING", "rebuild_call_graph", "in_progress"
     )
@@ -64,7 +63,7 @@ def step_rebuild_call_graph(ctx: RefreshContext) -> None:
             continue
         # Otherwise recover the repo-relative portion (shared with
         # _step_merge) and resolve it against the refresh clone directory.
-        component.file_path = clone_dir / _repo_relative_path(fp)
+        component.file_path = clone_dir / repo_relative_path(fp, ctx._source_cache_root())
 
     # ── Rebuild call graph ─────────────────────────────────────────────
     from ...catalog.component_catalog import ComponentCatalog, SimpleBusinessBehaviorAnalyzer

@@ -9,7 +9,6 @@ One instance per refresh run. Not reused across runs. Not thread-safe.
 
 from __future__ import annotations
 
-import re
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -35,58 +34,6 @@ if TYPE_CHECKING:
     from . import git_ops as git_ops_module
 
 logger = get_logger(__name__)
-
-_DART_SUFFIX = ".dart"
-
-# The V2 path-hash prefix produced by path_prefix(): `stem<012345678abc>`.
-# Both forms carry the identical 12-hex digest; only the separator differs,
-# so rewriting `<digest>` to `_digest` yields the legacy id for the same path.
-# The digest sits in the file prefix, before the first address dot, so dotted
-# file stems (e.g. `network.prod<hash>`) and dotted member/overload suffixes
-# (`.parseArgs#0674`) are untouched. `<>` appears nowhere else in an id.
-_PATH_HASH_RE = re.compile(r"<([0-9a-f]{12})>")
-
-
-def _legacy_prefix_id(local_id: str) -> str:
-    """Rewrite the new `stem<digest>` prefix to the legacy `stem_digest` form.
-
-    Rewrites only the first `<{12 hex}>` occurrence (the path-hash prefix).
-    Ids without that pattern — V1 ids and ids already in legacy form — are
-    returned unchanged.
-    """
-    return _PATH_HASH_RE.sub(r"_\1", local_id, count=1)
-
-
-def _repo_relative_path(file_path: Path) -> Path:
-    """Recover the repo-relative form of a component's persisted file path.
-
-    Analysis persists component paths as absolute paths under the source cache
-    root: ``<SOURCE_CACHE_ROOT>/<space-dir>/<repo-relative...>``. Space refresh
-    needs the repo-relative portion in two places that must agree — comparing
-    prior-KB paths against repo-relative git-diff paths (``_step_merge``) and
-    re-resolving them against a fresh clone (``_step_rebuild_call_graph``). Both
-    call this so a change to the convention can't make the two steps disagree.
-
-    Relative paths (freshly parsed components, or legacy KBs) are returned
-    unchanged. Absolute paths outside the cache root fall back to the basename.
-    """
-    if not file_path.is_absolute():
-        return file_path
-
-    # Local import avoids a circular import with the service module.
-    from ..service.codekb_service import SOURCE_CACHE_ROOT
-
-    try:
-        under_root = file_path.relative_to(SOURCE_CACHE_ROOT)
-    except ValueError:
-        # Not under the cache root — fall back to the basename so a lookup in
-        # the refresh clone root can still be attempted.
-        return Path(file_path.name)
-
-    # under_root == <space-dir>/<repo-relative...>; drop the space-dir segment.
-    if len(under_root.parts) > 1:
-        return Path(*under_root.parts[1:])
-    return under_root
 
 
 class RefreshOrchestrator:
@@ -474,6 +421,11 @@ class RefreshOrchestrator:
         from ..service.codekb_service import _is_git_dir_member
 
         return _is_git_dir_member(name)
+
+    def _source_cache_root(self) -> Path:
+        from ..service.codekb_service import SOURCE_CACHE_ROOT
+
+        return SOURCE_CACHE_ROOT
 
     def _analysis_work_dir(self) -> Path:
         from ..service.source_provider import WORK_DIR_ANALYSIS

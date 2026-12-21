@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from ...core.logging_utils import get_logger
 from ...core.models import ChangeType, FileChange, KnowledgeBase
+from .paths import DART_SUFFIX
 
 if TYPE_CHECKING:
     from .context import RefreshContext
@@ -282,8 +283,6 @@ def changed_dart_paths(ctx: RefreshContext) -> list[str]:
     orphans the part files it used to claim, which re-keys them just as
     surely as adding a directive does.
     """
-    from ..refresh_orchestrator import _DART_SUFFIX
-
     return [
-        fc.path for fc in ctx._file_changes if Path(fc.path).suffix.lower() == _DART_SUFFIX
+        fc.path for fc in ctx._file_changes if Path(fc.path).suffix.lower() == DART_SUFFIX
     ]
