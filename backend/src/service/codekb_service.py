@@ -8,14 +8,13 @@ Used by:
 
 from __future__ import annotations
 
-import ipaddress
 import json
 import ntpath
 import os
 import posixpath
 import re
 import secrets
-import socket
+import socket  # noqa: F401  pinned module name; tests reach socket through it
 import stat
 import subprocess
 import tarfile
@@ -50,6 +49,23 @@ from .errors import (
     SourceNotAvailableError,
     SpaceBusyError,
     SpaceNotFoundError,
+)
+from .git_url_policy import (  # noqa: F401  re-exported
+    ALLOWED_GIT_URL_SCHEMES,
+    _host_in_allowlist,
+    agent_hopper_enabled,
+    allowed_git_hosts,
+    business_relevance_enabled,
+    git_private_addresses_allowed,
+    git_url_credentials_allowed,
+    overview_generation_enabled,
+    validate_git_host,
+    validate_git_url,
+    zip_upload_enabled,
+)
+from .outbound_address_policy import (  # noqa: F401  re-exported
+    _blocked_address_category,
+    _resolve_host_addresses,
 )
 from .pipeline_pool import PipelineSlot, pipeline_pool
 
@@ -93,19 +109,6 @@ _REFRESH_ONLY_STEPS = frozenset(
 )
 
 
-# URL transports accepted for standard Git remotes.
-ALLOWED_GIT_URL_SCHEMES = frozenset({"https", "ssh"})
-
-# What ipaddress.ip_address() returns — the concrete union, so the IP-category
-# properties (is_private, is_loopback, …) are visible to the type checker.
-_IpAddress = ipaddress.IPv4Address | ipaddress.IPv6Address
-
-# NAT64 Well-Known Prefix (RFC 6052 §2.1).
-_NAT64_WELL_KNOWN_PREFIX = ipaddress.ip_network("64:ff9b::/96")
-
-# Env var holding the REQUIRED comma/whitespace-separated Git host allowlist.
-_ALLOWED_GIT_HOSTS_ENV = "CODEKB_ALLOWED_GIT_HOSTS"
-
 # Hardened environment passed to every Git subprocess.
 _GIT_SUBPROCESS_ENV: dict[str, str] = {
     **os.environ,
@@ -116,334 +119,6 @@ _GIT_SUBPROCESS_ENV: dict[str, str] = {
     "GIT_CONFIG_KEY_0": "http.followRedirects",
     "GIT_CONFIG_VALUE_0": "false",
 }
-
-
-def _allowed_git_hosts() -> frozenset[str]:
-    """Parse the required host allowlist from the environment.
-
-    Empty when unset. validate_git_url treats an empty allowlist as fail-closed
-    (reject every host), not as "no restriction". Hosts are lowercased; commas
-    and whitespace both act as separators.
-    """
-    raw = os.environ.get(_ALLOWED_GIT_HOSTS_ENV, "")
-    tokens = raw.replace(",", " ").split()
-    return frozenset(t.strip().lower() for t in tokens if t.strip())
-
-
-def allowed_git_hosts() -> list[str]:
-    """Public accessor: the effective Git host allowlist as a sorted list.
-
-    Empty when fail-closed (no host permitted, so repository-by-URL analysis is
-    disabled). Mirrors exactly what validate_git_url enforces, so callers such as
-    the read-only Settings view show the same allowlist the validator applies.
-    """
-    return sorted(_allowed_git_hosts())
-
-
-def zip_upload_enabled() -> bool:
-    """Whether the zip-upload source is enabled for this deployment."""
-    return bool(require_config("features.zip_upload_enabled"))
-
-
-def git_url_credentials_allowed() -> bool:
-    """Whether a git URL may embed credentials (https://user:token@host/...)."""
-    return bool(require_config("features.allow_credentials_in_git_url"))
-
-
-def overview_generation_enabled() -> bool:
-    """Whether on-demand overview generation (Space + Hyperspace) is enabled."""
-    return bool(require_config("features.overview_generation_enabled"))
-
-
-def business_relevance_enabled() -> bool:
-    """Whether spaces may score business relevance and skip low-relevance functions."""
-    return bool(require_config("features.business_relevance_enabled"))
-
-
-def agent_hopper_enabled() -> bool:
-    """Whether the Agent Hopper chat (chat and impact analysis) is enabled."""
-    return bool(require_config("features.agent_hopper_enabled"))
-
-
-def git_private_addresses_allowed() -> bool:
-    """Whether a Git host may resolve to a private or loopback address.
-
-    Off by default. The post-resolution SSRF guard (see
-    ``_assert_git_host_resolves_safely``) rejects any host that resolves onto a
-    private (RFC1918 / unique-local) or loopback address. A deployment whose only
-    Git server is self-hosted on a private network AND reached by hostname sets
-    ``CODEKB_ALLOW_PRIVATE_GIT_ADDRESSES=true`` to permit it. Link-local /
-    metadata, multicast, reserved and unspecified addresses are ALWAYS rejected,
-    even with this flag on.
-    """
-    return bool(require_config("features.allow_private_git_addresses"))
-
-
-def _host_in_allowlist(hostname: str, allowlist: frozenset[str]) -> bool:
-    """True if hostname equals, or is a dotted subdomain of, an allowlisted host."""
-    host = hostname.lower()
-    return any(host == allowed or host.endswith("." + allowed) for allowed in allowlist)
-
-
-def _as_ip_address(host: str) -> _IpAddress | None:
-    """Parse ``host`` as an IP literal, or return None if it is a name.
-
-    The host has already had any ``[...]`` IPv6 brackets stripped by the caller.
-    """
-    try:
-        return ipaddress.ip_address(host)
-    except ValueError:
-        return None
-
-
-def _blocked_address_category(ip: _IpAddress, *, allow_private: bool) -> str | None:
-    """Name the disallowed category ``ip`` falls into, or None if it is allowed.
-
-    Always blocked (never a legitimate remote Git host, and the opt-in does NOT
-    override these):
-      - link-local — 169.254.0.0/16 and IPv6 fe80::/10; the cloud instance
-        metadata endpoint 169.254.169.254 lives here, so this is the primary
-        SSRF target,
-      - multicast, reserved, and the unspecified address (0.0.0.0 / ::).
-
-    Blocked unless ``allow_private`` is set:
-      - loopback (127.0.0.0/8, ::1),
-      - private — RFC1918 (10/8, 172.16/12, 192.168/16) and IPv6 unique-local.
-
-    IPv6 wrappers around an IPv4 target (IPv4-mapped, 6to4, Teredo, and the
-    NAT64 Well-Known Prefix 64:ff9b::/96) are unwrapped first so an internal v4
-    address cannot be smuggled through them. NAT64 network-specific prefixes
-    (RFC 6052 §2.2 / RFC 8215) carry no marker ``ipaddress`` can recognise and
-    are not unwrapped.
-    """
-    mapped = getattr(ip, "ipv4_mapped", None)
-    if mapped is not None:
-        ip = mapped
-    sixtofour = getattr(ip, "sixtofour", None)
-    if sixtofour is not None:
-        ip = sixtofour
-    teredo = getattr(ip, "teredo", None)
-    if teredo is not None:
-        # teredo is (server, client); the client is the tunnelled destination.
-        ip = teredo[1]
-    if isinstance(ip, ipaddress.IPv6Address) and ip in _NAT64_WELL_KNOWN_PREFIX:
-        # The embedded IPv4 target is the low 32 bits of the NAT64 address.
-        ip = ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
-
-    # Order matters: Python's ``ipaddress`` reports some addresses in several
-    # categories at once (``::1`` is both loopback and reserved; ``240.0.0.0/4``
-    # is both private and reserved). Classify the specific, intended meaning
-    # first — loopback/unspecified before the catch-all reserved, and reserved
-    # before the very broad ``is_private`` — so the opt-in gates exactly the
-    # loopback and RFC1918/ULA ranges and nothing else.
-    if ip.is_link_local:
-        return "link-local/metadata"
-    if ip.is_multicast:
-        return "multicast"
-    if ip.is_unspecified:
-        return "unspecified"
-    if ip.is_loopback:
-        return None if allow_private else "loopback"
-    if ip.is_reserved:
-        return "reserved"
-    if ip.is_private:
-        return None if allow_private else "private"
-    return None
-
-
-def _resolve_host_addresses(hostname: str) -> list[_IpAddress]:
-    """Resolve ``hostname`` to the full set of A/AAAA addresses git would use.
-
-    Fail-closed: a name that cannot be resolved raises ServiceError rather than
-    being waved through. Returns de-duplicated, zone-stripped addresses.
-    """
-    try:
-        infos = socket.getaddrinfo(hostname, None, type=socket.SOCK_STREAM)
-    except socket.gaierror as exc:
-        raise ServiceError(f"git_url host '{hostname}' could not be resolved ({exc}).")
-
-    addresses: list[_IpAddress] = []
-    seen: set[str] = set()
-    for _family, _type, _proto, _canon, sockaddr in infos:
-        raw = str(sockaddr[0]).split("%", 1)[0]  # drop any IPv6 %zone suffix
-        if raw in seen:
-            continue
-        seen.add(raw)
-        parsed = _as_ip_address(raw)
-        if parsed is not None:
-            addresses.append(parsed)
-
-    if not addresses:
-        raise ServiceError(f"git_url host '{hostname}' could not be resolved.")
-    return addresses
-
-
-def _assert_git_host_resolves_safely(hostname: str, allowlist: frozenset[str]) -> None:
-    """Post-resolution SSRF guard: reject a host that lands on an internal address.
-
-    The host allowlist matches on name only, so an allowlisted name — or a
-    dotted subdomain of one, or any name whose DNS answer an attacker can
-    influence — can still resolve to a private, loopback or cloud-metadata
-    address. This resolves the host and rejects those before git is invoked.
-
-    An IP literal that the operator placed on the allowlist by its exact value
-    names one unambiguous target with no DNS indirection to rebind, so it is
-    trusted for the private/loopback gate — that is how a self-hosted Git server
-    on a private VPC address is allowed. It is NOT a skip of the always-blocked
-    gates: link-local/metadata, multicast, reserved and unspecified addresses
-    stay rejected even when the literal is on the allowlist, matching the
-    documented guarantee. Every other host (including an IP literal reached only
-    via a subdomain-style allowlist match) is resolved and classified.
-
-    Raises ServiceError if any resolved address is in a disallowed range.
-    """
-    allow_private = git_private_addresses_allowed()
-
-    literal = _as_ip_address(hostname)
-    literal_on_allowlist = literal is not None and hostname.lower() in allowlist
-
-    candidates = [literal] if literal is not None else _resolve_host_addresses(hostname)
-    for ip in candidates:
-        # An exact-match IP literal on the allowlist trusts the private/loopback
-        # opt-in only; the always-blocked categories (link-local/metadata,
-        # multicast, reserved, unspecified) still apply so a literal like
-        # 169.254.169.254 can never be waved through.
-        category = _blocked_address_category(
-            ip, allow_private=allow_private or literal_on_allowlist
-        )
-        if category is None:
-            continue
-        hint = (
-            " Set CODEKB_ALLOW_PRIVATE_GIT_ADDRESSES=true only if this host is a "
-            "trusted Git server on your private network."
-            if category in ("private", "loopback")
-            else ""
-        )
-        raise ServiceError(
-            f"git_url host '{hostname}' resolves to a disallowed {category} "
-            f"address ({ip}); refusing to clone from it.{hint}"
-        )
-
-
-def validate_git_url(git_url: str) -> str:
-    """Validate a git URL against the SSRF controls, returning the trimmed URL.
-
-    Layered controls, in order:
-    1. Scheme allowlist (https/ssh) — blocks ext:: RCE, file:// reads, plaintext.
-    2. Host allowlist (CODEKB_ALLOWED_GIT_HOSTS) — FAIL-CLOSED and REQUIRED. With
-       no allowlist configured, every host is rejected. Otherwise the host must
-       match an entry exactly or be a dotted subdomain.
-    3. Post-resolution address guard — the host is resolved and the URL is
-       rejected if it lands on a private, loopback or link-local/metadata
-       address. The name-only allowlist cannot see this: an allowlisted name (or
-       a subdomain of one) can still point at an internal address via DNS. See
-       _assert_git_host_resolves_safely and CODEKB_ALLOW_PRIVATE_GIT_ADDRESSES.
-    4. Embedded credentials (userinfo) — rejected unless
-       CODEKB_ALLOW_CREDENTIALS_IN_GIT_URL is enabled.
-
-    Raises ServiceError on any violation.
-    """
-    candidate = (git_url or "").strip()
-    if not candidate:
-        raise ServiceError("git_url is required.")
-
-    try:
-        parts = urlparse(candidate)
-        hostname = (parts.hostname or "").strip("[]")
-    except ValueError:
-        raise ServiceError("git_url has an invalid host.")
-    scheme = parts.scheme.lower()
-
-    if not scheme:
-        raise ServiceError("git_url must start with https:// or ssh://. ")
-
-    if scheme not in ALLOWED_GIT_URL_SCHEMES:
-        raise ServiceError(
-            f"git_url scheme '{scheme}' is not supported. "
-            f"Use {' or '.join(sorted(ALLOWED_GIT_URL_SCHEMES))}."
-        )
-
-    if not parts.netloc:
-        raise ServiceError("git_url must include a host.")
-
-    # urlparse ends the authority at the first "/", "?" or "#"; git's ssh parser
-    # ends it only at the first "/". Require both views to agree, or
-    # "ssh://git@github.com?@evil/..." passes as github.com while ssh connects
-    # to evil.
-    _, separator, after_scheme = candidate.partition("://")
-    if not separator or after_scheme.split("/", 1)[0] != parts.netloc:
-        raise ServiceError("git_url has an invalid host.")
-
-    # Git percent-decodes the user name and host before connecting; urlparse
-    # does not, so an encoded "@" or "/" would let the two disagree on the host.
-    if "%" in parts.netloc:
-        raise ServiceError(
-            "git_url must not contain percent-encoded characters in the user name or host."
-        )
-
-    if not hostname:
-        raise ServiceError("git_url must include a host.")
-
-    # Host allowlist — FAIL-CLOSED. An explicit allowlist is required; with none
-    # configured no host is permitted. This is the authoritative SSRF control.
-    allowlist = _allowed_git_hosts()
-    if not allowlist:
-        raise ServiceError(
-            "No Git hosts are permitted on this instance. Set "
-            f"{_ALLOWED_GIT_HOSTS_ENV} to the Git host(s) you allow "
-            "(comma or space separated), e.g. 'github.com'."
-        )
-    if not _host_in_allowlist(hostname, allowlist):
-        raise ServiceError(
-            f"git_url host '{hostname}' is not in the allowed Git hosts list "
-            f"({_ALLOWED_GIT_HOSTS_ENV})."
-        )
-
-    # Post-resolution SSRF guard. The allowlist matched a name; make sure that
-    # name does not resolve onto an internal, loopback or metadata address.
-    _assert_git_host_resolves_safely(hostname, allowlist)
-
-    # A password is always a secret, whatever the scheme. A bare username is only
-    # a secret over http(s); the "git" in ssh://git@host is a user name, not one.
-    if (
-        parts.password or (scheme in ("http", "https") and parts.username)
-    ) and not git_url_credentials_allowed():
-        raise ServiceError(
-            "Remove the username or token from the git_url. Enter the plain clone "
-            "URL and save a git credential on the Git credentials page instead. "
-            "(An administrator can allow URL-embedded credentials by setting "
-            "CODEKB_ALLOW_CREDENTIALS_IN_GIT_URL=true.)"
-        )
-
-    return candidate
-
-
-def validate_git_host(host: str) -> str:
-    """Validate a bare Git host against the same fail-closed allowlist as
-    validate_git_url, returning it lowercased.
-
-    For the connection paths that take a self-hosted host directly (not a full
-    URL): blocks pointing token validation at internal/metadata addresses, via
-    both the name allowlist and the same post-resolution address guard as
-    validate_git_url.
-    Raises ServiceError on any violation.
-    """
-    hostname = (host or "").strip().strip("[]").lower()
-    if not hostname:
-        raise ServiceError("A host is required.")
-    allowlist = _allowed_git_hosts()
-    if not allowlist:
-        raise ServiceError(
-            "No Git hosts are permitted on this instance. Set "
-            f"{_ALLOWED_GIT_HOSTS_ENV} to the Git host(s) you allow "
-            "(comma or space separated), e.g. 'github.com'."
-        )
-    if not _host_in_allowlist(hostname, allowlist):
-        raise ServiceError(
-            f"Host '{hostname}' is not in the allowed Git hosts list ({_ALLOWED_GIT_HOSTS_ENV})."
-        )
-    _assert_git_host_resolves_safely(hostname, allowlist)
-    return hostname
 
 
 def generate_space_id(git_url: str) -> str:
