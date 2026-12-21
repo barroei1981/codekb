@@ -16,7 +16,12 @@ infrastructure together.
 - Space lock core: a per-space lease kept in the knowledge-base bucket with S3
   conditional writes, with its settings `CODEKB_LOCK_LEASE_SECONDS`,
   `CODEKB_LOCK_RENEW_SECONDS` and `CODEKB_LOCK_STOP_POLL_SECONDS` (see
-  [Configuration](docs/configuration.md#coordination)). No operation takes the lock yet.
+  [Configuration](docs/configuration.md#coordination)).
+- A space refresh takes the space lock for the whole run. A second operation on the
+  same space is refused with `409` and the body `{"detail", "reason": "space_busy",
+  "operation", "since"}`, and `GET /api/spaces/{id}/status` reports the holder in a
+  new `lock` field (`null` when the space is free). If the lock cannot be read or
+  written, the refresh answers `503` and starts nothing.
 
 ### Fixed
 - Upgraded `fastapi` to 0.168.3 to address

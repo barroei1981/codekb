@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from src.service.codekb_service import CodeKBService, ServiceError
+from src.service.codekb_service import CodeKBService, ServiceError, SpaceBusyError
 
 
 def _seed(space_id: str, overview_heartbeat: datetime) -> CodeKBService:
@@ -52,3 +52,14 @@ def test_a_dead_overview_run_does_not_block_a_refresh(monkeypatch):
 
     assert svc.refresh_space("refresh-after-dead-overview")["status"] == "SUBMITTED"
     assert svc._read_status("refresh-after-dead-overview")["status"] == "REFRESHING"
+
+
+def test_the_lock_refusal_precedes_the_overview_status_check(monkeypatch):
+    svc = _seed("refresh-lock-before-overview", datetime.now(timezone.utc))
+    monkeypatch.setattr("src.service.space_runs.build_git_env", lambda url, sub: {})
+    svc.space_lock.acquire("refresh-lock-before-overview", "overview")
+
+    with pytest.raises(SpaceBusyError) as exc_info:
+        svc.refresh_space("refresh-lock-before-overview")
+
+    assert exc_info.value.operation == "overview"
