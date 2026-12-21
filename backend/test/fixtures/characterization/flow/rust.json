@@ -1,0 +1,464 @@
+{
+  "call_depths": [
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_rust<54af3e86db30>.InMemoryRepo.find_by_id"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_rust<54af3e86db30>.InMemoryRepo.new"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_rust<54af3e86db30>.InMemoryRepo.save"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.new"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.process_user"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_rust<54af3e86db30>.UserRepository.find_by_id"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_rust<54af3e86db30>.UserRepository.save"
+    },
+    {
+      "depth": 2,
+      "id": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.log_activity"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.new"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.notify_admin"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.validate_user"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.version"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_rust<54af3e86db30>.clean"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_rust<54af3e86db30>.inner.Helper.assist"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_rust<54af3e86db30>.is_empty"
+    }
+  ],
+  "call_graph": {
+    "flow-characterization::parser_test_rust<54af3e86db30>.InMemoryRepo.find_by_id": [],
+    "flow-characterization::parser_test_rust<54af3e86db30>.InMemoryRepo.new": [],
+    "flow-characterization::parser_test_rust<54af3e86db30>.InMemoryRepo.save": [],
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.new": [
+      [
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserService.new",
+        130
+      ]
+    ],
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.process_user": [
+      [
+        "flow-characterization::parser_test_rust<54af3e86db30>.clean",
+        135
+      ],
+      [
+        "flow-characterization::parser_test_rust<54af3e86db30>.is_empty",
+        136
+      ]
+    ],
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserRepository.find_by_id": [],
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserRepository.save": [],
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user": [
+      [
+        "flow-characterization::parser_test_rust<54af3e86db30>.clean",
+        51
+      ],
+      [
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserService.validate_user",
+        52
+      ],
+      [
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserService.notify_admin",
+        54
+      ],
+      [
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserService.log_activity",
+        55
+      ]
+    ],
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.log_activity": [],
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.new": [],
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.notify_admin": [],
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.validate_user": [
+      [
+        "flow-characterization::parser_test_rust<54af3e86db30>.is_empty",
+        60
+      ]
+    ],
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.version": [],
+    "flow-characterization::parser_test_rust<54af3e86db30>.clean": [],
+    "flow-characterization::parser_test_rust<54af3e86db30>.inner.Helper.assist": [],
+    "flow-characterization::parser_test_rust<54af3e86db30>.is_empty": []
+  },
+  "call_graph_built": true,
+  "callable_components": 16,
+  "circular": [],
+  "components_by_depth": [
+    {
+      "count": 12,
+      "depth": 0,
+      "ids": [
+        "flow-characterization::parser_test_rust<54af3e86db30>.InMemoryRepo.find_by_id",
+        "flow-characterization::parser_test_rust<54af3e86db30>.InMemoryRepo.new",
+        "flow-characterization::parser_test_rust<54af3e86db30>.InMemoryRepo.save",
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserRepository.find_by_id",
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserRepository.save",
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserService.log_activity",
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserService.new",
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserService.notify_admin",
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserService.version",
+        "flow-characterization::parser_test_rust<54af3e86db30>.clean",
+        "flow-characterization::parser_test_rust<54af3e86db30>.inner.Helper.assist",
+        "flow-characterization::parser_test_rust<54af3e86db30>.is_empty"
+      ]
+    },
+    {
+      "count": 3,
+      "depth": 1,
+      "ids": [
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.new",
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.process_user",
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserService.validate_user"
+      ]
+    },
+    {
+      "count": 1,
+      "depth": 2,
+      "ids": [
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user"
+      ]
+    }
+  ],
+  "dart_inferred_named_param_types": [],
+  "dependencies": {
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.new": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.new",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserService.new"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.process_user": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.process_user",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_rust<54af3e86db30>.clean",
+        "flow-characterization::parser_test_rust<54af3e86db30>.is_empty"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user",
+      "coupling_strength": "medium",
+      "dependency_depth": 2,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_rust<54af3e86db30>.clean",
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserService.validate_user",
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserService.notify_admin",
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserService.log_activity"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::parser_test_rust<54af3e86db30>.is_empty"
+      ]
+    },
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.log_activity": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.log_activity",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.new": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.new",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.new"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.notify_admin": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.notify_admin",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.validate_user": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.validate_user",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_rust<54af3e86db30>.is_empty"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_rust<54af3e86db30>.clean": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_rust<54af3e86db30>.clean",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user",
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.process_user"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_rust<54af3e86db30>.is_empty": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_rust<54af3e86db30>.is_empty",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserService.validate_user",
+        "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.process_user"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    }
+  },
+  "edges": 8,
+  "entry_points": [
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user",
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.new",
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.process_user"
+  ],
+  "fixtures": [
+    "parser_test_rust.rs"
+  ],
+  "flow_cut_at_depth_one": {
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user",
+          "component": "flow-characterization::parser_test_rust<54af3e86db30>.clean",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user:51",
+          "line_number": 51,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user",
+          "component": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.validate_user",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user:52",
+          "line_number": 52,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user",
+          "component": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.notify_admin",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user:54",
+          "line_number": 54,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user",
+          "component": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.log_activity",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user:55",
+          "line_number": 55,
+          "sequence_number": 4
+        }
+      ],
+      "incomplete": true,
+      "start_component": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user",
+      "total_depth": 4
+    }
+  },
+  "flows": {
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.new": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.new",
+          "component": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.new",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.new:130",
+          "line_number": 130,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.new",
+      "total_depth": 1
+    },
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.process_user": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.process_user",
+          "component": "flow-characterization::parser_test_rust<54af3e86db30>.clean",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.process_user:135",
+          "line_number": 135,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.process_user",
+          "component": "flow-characterization::parser_test_rust<54af3e86db30>.is_empty",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.process_user:136",
+          "line_number": 136,
+          "sequence_number": 2
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.process_user",
+      "total_depth": 2
+    },
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user",
+          "component": "flow-characterization::parser_test_rust<54af3e86db30>.clean",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user:51",
+          "line_number": 51,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user",
+          "component": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.validate_user",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user:52",
+          "line_number": 52,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.validate_user",
+          "component": "flow-characterization::parser_test_rust<54af3e86db30>.is_empty",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.validate_user:60",
+          "line_number": 60,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user",
+          "component": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.notify_admin",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user:54",
+          "line_number": 54,
+          "sequence_number": 4
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user",
+          "component": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.log_activity",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user:55",
+          "line_number": 55,
+          "sequence_number": 5
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user",
+      "total_depth": 5
+    }
+  },
+  "inferred_param_types": {
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.log_activity": {},
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.new": {},
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.notify_admin": {},
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.validate_user": {},
+    "flow-characterization::parser_test_rust<54af3e86db30>.clean": {
+      "0": "str"
+    },
+    "flow-characterization::parser_test_rust<54af3e86db30>.is_empty": {
+      "0": "str"
+    }
+  },
+  "language": "rust",
+  "max_depth": 2,
+  "parsed_trees_kept_after_build": 0,
+  "reverse_call_graph": {
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.log_activity": [
+      "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user"
+    ],
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.new": [
+      "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.new"
+    ],
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.notify_admin": [
+      "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user"
+    ],
+    "flow-characterization::parser_test_rust<54af3e86db30>.UserService.validate_user": [
+      "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user"
+    ],
+    "flow-characterization::parser_test_rust<54af3e86db30>.clean": [
+      "flow-characterization::parser_test_rust<54af3e86db30>.UserService.add_user",
+      "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.process_user"
+    ],
+    "flow-characterization::parser_test_rust<54af3e86db30>.is_empty": [
+      "flow-characterization::parser_test_rust<54af3e86db30>.UserService.validate_user",
+      "flow-characterization::parser_test_rust<54af3e86db30>.UserProcessor.process_user"
+    ]
+  },
+  "schema_version": 1
+}

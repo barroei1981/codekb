@@ -1,0 +1,148 @@
+{
+  "flow_support_imports": {
+    "src.flow.cpp_flow_support": {
+      "extract_cpp_assignment_type": "(node, get_node_text_fn)",
+      "extract_cpp_parameter_types": "(node, function_start_line, get_node_text_fn)",
+      "get_cpp_parameter_names": "(node, function_start_line, get_node_text_fn)"
+    },
+    "src.flow.csharp_flow_support": {
+      "CSharpTypeDeclarations": "class",
+      "ExtensionMethodIndex": "class",
+      "extract_csharp_assignment_type": "(node, get_node_text_fn)",
+      "extract_csharp_extension_receiver_type": "(node, function_start_line, get_node_text_fn)",
+      "extract_csharp_parameter_types": "(node, function_start_line, get_node_text_fn)",
+      "get_csharp_parameter_names": "(node, function_start_line, get_node_text_fn)"
+    },
+    "src.flow.dart_flow_support": {
+      "extract_dart_assignment_type": "(node, get_node_text_fn)",
+      "extract_dart_field_types": "(root_node, get_node_text_fn)",
+      "extract_dart_parameter_types": "(root_node, start_line, get_node_text_fn)",
+      "get_dart_parameter_names": "(root_node, start_line, get_node_text_fn)"
+    },
+    "src.flow.go_flow_support": {
+      "extract_go_assignment_type": "(node, get_node_text_fn)",
+      "extract_go_parameter_types": "(node, function_start_line, get_node_text_fn)",
+      "get_go_parameter_names": "(node, function_start_line, get_node_text_fn)"
+    },
+    "src.flow.java_flow_support": {
+      "extract_java_assignment_type": "(node, get_node_text_fn)",
+      "extract_java_field_types": "(root_node, get_node_text_fn)",
+      "extract_java_parameter_types": "(node, function_start_line, get_node_text_fn)",
+      "get_java_parameter_names": "(node, function_start_line, get_node_text_fn)"
+    },
+    "src.flow.kotlin_flow_support": {
+      "extract_kotlin_assignment_type": "(node, get_node_text_fn)",
+      "extract_kotlin_parameter_types": "(node, function_start_line, get_node_text_fn)",
+      "get_kotlin_parameter_names": "(node, function_start_line, get_node_text_fn)"
+    },
+    "src.flow.php_flow_support": {
+      "extract_php_assignment_type": "(node, get_node_text_fn)",
+      "extract_php_parameter_types": "(node, function_start_line, get_node_text_fn)",
+      "get_php_parameter_names": "(node, function_start_line, get_node_text_fn)"
+    },
+    "src.flow.ruby_flow_support": {
+      "extract_ruby_assignment_type": "(node, get_node_text_fn)",
+      "extract_ruby_instance_attribute_types": "(root_node, get_node_text_fn)",
+      "get_ruby_parameter_names": "(node, function_start_line, get_node_text_fn)"
+    },
+    "src.flow.rust_flow_support": {
+      "extract_rust_assignment_type": "(node, get_node_text_fn)",
+      "extract_rust_parameter_types": "(node, function_start_line, get_node_text_fn)",
+      "get_rust_parameter_names": "(node, function_start_line, get_node_text_fn)"
+    },
+    "src.flow.typescript_flow_support": {
+      "extract_typescript_field_types": "(root_node, get_node_text_fn)"
+    }
+  },
+  "implements": [
+    "IFlowAnalyzer",
+    "ABC"
+  ],
+  "instance_attributes": {
+    "_call_graph": "dict",
+    "_call_graph_built": "bool",
+    "_component_repository": "ComponentCatalog",
+    "_dart_inferred_named_param_types": "dict",
+    "_depth_cache": "NoneType",
+    "_file_and_parent_by_id": "dict",
+    "_file_cache": "dict",
+    "_ids_by_file_and_name": "defaultdict",
+    "_inferred_param_types": "dict",
+    "_reverse_call_graph": "dict",
+    "_tree_sitter_wrapper": "TreeSitterWrapper",
+    "_typed_method_lookup": "dict"
+  },
+  "private_methods_used_outside_the_class": {
+    "_build_component_lookup": {
+      "parameters": "self, components",
+      "static": false
+    },
+    "_dart_arguments_node": {
+      "parameters": "call_node",
+      "static": true
+    },
+    "_extract_dart_argument_types": {
+      "parameters": "self, call_node, local_var_types",
+      "static": false
+    },
+    "_get_node_text_simple": {
+      "parameters": "self, node",
+      "static": false
+    },
+    "_get_parameter_names": {
+      "parameters": "self, root_node, function_start_line, language",
+      "static": false
+    },
+    "_resolve_call_with_types": {
+      "parameters": "self, call_name, local_var_types, component_lookup",
+      "static": false
+    },
+    "_store_dart_named_param_types": {
+      "parameters": "self, call_node, target_function_id, local_var_types",
+      "static": false
+    }
+  },
+  "public_methods": {
+    "analyze_dependencies": {
+      "parameters": "self, component",
+      "static": false
+    },
+    "build_call_graph": {
+      "parameters": "self, components, tree_cache=None",
+      "static": false
+    },
+    "build_call_graph_with_source": {
+      "parameters": "self, component_id, max_depth, source_root=None",
+      "static": false
+    },
+    "count_components_at_depth": {
+      "parameters": "self, depth",
+      "static": false
+    },
+    "detect_circular_dependencies": {
+      "parameters": "self",
+      "static": false
+    },
+    "find_dependency_path": {
+      "parameters": "self, from_component, to_component",
+      "static": false
+    },
+    "get_call_depths": {
+      "parameters": "self",
+      "static": false
+    },
+    "get_components_by_depth": {
+      "parameters": "self, depth",
+      "static": false
+    },
+    "get_max_depth": {
+      "parameters": "self",
+      "static": false
+    },
+    "trace_execution_flow": {
+      "parameters": "self, start_component, depth=10",
+      "static": false
+    }
+  },
+  "schema_version": 1
+}

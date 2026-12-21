@@ -1,0 +1,160 @@
+{
+  "call_depths": [
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.Companion.createDefault"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.add"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.multiply"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.squareRoot"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.subtract"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_kotlin<ecf35e54b711>.Int.isEven"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_kotlin<ecf35e54b711>.MathOperations.calculate"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_kotlin<ecf35e54b711>.MathUtils.max"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_kotlin<ecf35e54b711>.MathUtils.min"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_kotlin<ecf35e54b711>.factorial"
+    }
+  ],
+  "call_graph": {
+    "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.Companion.createDefault": [
+      [
+        "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator",
+        14
+      ]
+    ],
+    "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.add": [],
+    "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.multiply": [],
+    "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.squareRoot": [],
+    "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.subtract": [],
+    "flow-characterization::parser_test_kotlin<ecf35e54b711>.Int.isEven": [],
+    "flow-characterization::parser_test_kotlin<ecf35e54b711>.MathOperations.calculate": [],
+    "flow-characterization::parser_test_kotlin<ecf35e54b711>.MathUtils.max": [],
+    "flow-characterization::parser_test_kotlin<ecf35e54b711>.MathUtils.min": [],
+    "flow-characterization::parser_test_kotlin<ecf35e54b711>.factorial": []
+  },
+  "call_graph_built": true,
+  "callable_components": 10,
+  "circular": [],
+  "components_by_depth": [
+    {
+      "count": 10,
+      "depth": 0,
+      "ids": [
+        "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.Companion.createDefault",
+        "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.add",
+        "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.multiply",
+        "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.squareRoot",
+        "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.subtract",
+        "flow-characterization::parser_test_kotlin<ecf35e54b711>.Int.isEven",
+        "flow-characterization::parser_test_kotlin<ecf35e54b711>.MathOperations.calculate",
+        "flow-characterization::parser_test_kotlin<ecf35e54b711>.MathUtils.max",
+        "flow-characterization::parser_test_kotlin<ecf35e54b711>.MathUtils.min",
+        "flow-characterization::parser_test_kotlin<ecf35e54b711>.factorial"
+      ]
+    }
+  ],
+  "dart_inferred_named_param_types": [],
+  "dependencies": {
+    "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.Companion.createDefault": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.Companion.createDefault",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator"
+      ],
+      "transitive_dependencies": []
+    }
+  },
+  "edges": 1,
+  "entry_points": [
+    "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.Companion.createDefault"
+  ],
+  "fixtures": [
+    "parser_test_kotlin.kt"
+  ],
+  "flow_cut_at_depth_one": {
+    "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.Companion.createDefault": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.Companion.createDefault",
+          "component": "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.Companion.createDefault:14",
+          "line_number": 14,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": true,
+      "start_component": "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.Companion.createDefault",
+      "total_depth": 1
+    }
+  },
+  "flows": {
+    "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.Companion.createDefault": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.Companion.createDefault",
+          "component": "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.Companion.createDefault:14",
+          "line_number": 14,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.Companion.createDefault",
+      "total_depth": 1
+    }
+  },
+  "inferred_param_types": {},
+  "language": "kotlin",
+  "max_depth": 0,
+  "parsed_trees_kept_after_build": 0,
+  "reverse_call_graph": {
+    "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator": [
+      "flow-characterization::parser_test_kotlin<ecf35e54b711>.Calculator.Companion.createDefault"
+    ]
+  },
+  "schema_version": 1
+}

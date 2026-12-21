@@ -1,0 +1,605 @@
+{
+  "call_depths": [
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.Add"
+    },
+    {
+      "depth": 2,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.Divide"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.FilterUsers"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.GetActiveUsers"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.MapUsers"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.NewOrder"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.NewPipeline"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.NewService"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.NewUser"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.NewUserRepository"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.Order.AddItem"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.Order.GetTotal"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.Order.calculateTotal"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.Pipeline.Add"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.Pipeline.Execute"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.ProcessData"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.ProcessOrder"
+    },
+    {
+      "depth": 2,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.Service.CreateUser"
+    },
+    {
+      "depth": 2,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.Service.GetUser"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.Subtract"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.User.Activate"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.User.Deactivate"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.User.GetFullInfo"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.User.UpdateEmail"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.User.Validate"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.UserRepository.Delete"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.UserRepository.Get"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.UserRepository.Save"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_go<ce15a76bd40b>.helper"
+    }
+  ],
+  "call_graph": {
+    "flow-characterization::parser_test_go<ce15a76bd40b>.Add": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess": [
+      [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser",
+        254
+      ],
+      [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.ProcessData",
+        260
+      ]
+    ],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.Divide": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.FilterUsers": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.GetActiveUsers": [
+      [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.FilterUsers",
+        385
+      ],
+      [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.MapUsers",
+        390
+      ]
+    ],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.MapUsers": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.NewOrder": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.NewPipeline": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.NewService": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.NewUser": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.NewUserRepository": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.Order.AddItem": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.Order.GetTotal": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.Order.calculateTotal": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.Pipeline.Add": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.Pipeline.Execute": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.ProcessData": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.ProcessOrder": [
+      [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.NewOrder",
+        218
+      ]
+    ],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.Service.CreateUser": [
+      [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.NewUser",
+        321
+      ],
+      [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser",
+        324
+      ]
+    ],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.Service.GetUser": [
+      [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser",
+        351
+      ]
+    ],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.Subtract": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.User.Activate": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.User.Deactivate": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.User.GetFullInfo": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.User.UpdateEmail": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.User.Validate": [
+      [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.helper",
+        170
+      ]
+    ],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.UserRepository.Delete": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.UserRepository.Get": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.UserRepository.Save": [],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser": [
+      [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.helper",
+        240
+      ]
+    ],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.helper": []
+  },
+  "call_graph_built": true,
+  "callable_components": 31,
+  "circular": [],
+  "components_by_depth": [
+    {
+      "count": 24,
+      "depth": 0,
+      "ids": [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.Add",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.Divide",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.FilterUsers",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.MapUsers",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.NewOrder",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.NewPipeline",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.NewService",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.NewUser",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.NewUserRepository",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.Order.AddItem",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.Order.GetTotal",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.Order.calculateTotal",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.Pipeline.Add",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.Pipeline.Execute",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.ProcessData",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.Subtract",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.User.Activate",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.User.Deactivate",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.User.GetFullInfo",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.User.UpdateEmail",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.UserRepository.Delete",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.UserRepository.Get",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.UserRepository.Save",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.helper"
+      ]
+    },
+    {
+      "count": 4,
+      "depth": 1,
+      "ids": [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.GetActiveUsers",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.ProcessOrder",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.User.Validate",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser"
+      ]
+    },
+    {
+      "count": 3,
+      "depth": 2,
+      "ids": [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.Service.CreateUser",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.Service.GetUser"
+      ]
+    }
+  ],
+  "dart_inferred_named_param_types": [],
+  "dependencies": {
+    "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess",
+      "coupling_strength": "low",
+      "dependency_depth": 2,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.ProcessData"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.helper"
+      ]
+    },
+    "flow-characterization::parser_test_go<ce15a76bd40b>.FilterUsers": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_go<ce15a76bd40b>.FilterUsers",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.GetActiveUsers"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_go<ce15a76bd40b>.GetActiveUsers": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_go<ce15a76bd40b>.GetActiveUsers",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.FilterUsers",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.MapUsers"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_go<ce15a76bd40b>.MapUsers": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_go<ce15a76bd40b>.MapUsers",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.GetActiveUsers"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_go<ce15a76bd40b>.NewOrder": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_go<ce15a76bd40b>.NewOrder",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.ProcessOrder"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_go<ce15a76bd40b>.NewUser": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_go<ce15a76bd40b>.NewUser",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.Service.CreateUser"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_go<ce15a76bd40b>.ProcessData": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_go<ce15a76bd40b>.ProcessData",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_go<ce15a76bd40b>.ProcessOrder": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_go<ce15a76bd40b>.ProcessOrder",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.NewOrder"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_go<ce15a76bd40b>.Service.CreateUser": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_go<ce15a76bd40b>.Service.CreateUser",
+      "coupling_strength": "low",
+      "dependency_depth": 2,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.NewUser",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.helper"
+      ]
+    },
+    "flow-characterization::parser_test_go<ce15a76bd40b>.Service.GetUser": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_go<ce15a76bd40b>.Service.GetUser",
+      "coupling_strength": "low",
+      "dependency_depth": 2,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.helper"
+      ]
+    },
+    "flow-characterization::parser_test_go<ce15a76bd40b>.User.Validate": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_go<ce15a76bd40b>.User.Validate",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.helper"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser",
+      "coupling_strength": "medium",
+      "dependency_depth": 1,
+      "dependents": [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.Service.CreateUser",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.Service.GetUser"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.helper"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_go<ce15a76bd40b>.helper": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_go<ce15a76bd40b>.helper",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_go<ce15a76bd40b>.User.Validate",
+        "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    }
+  },
+  "edges": 10,
+  "entry_points": [
+    "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess",
+    "flow-characterization::parser_test_go<ce15a76bd40b>.Service.CreateUser",
+    "flow-characterization::parser_test_go<ce15a76bd40b>.Service.GetUser"
+  ],
+  "fixtures": [
+    "parser_test_go.go"
+  ],
+  "flow_cut_at_depth_one": {
+    "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess",
+          "component": "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess:254",
+          "line_number": 254,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess",
+          "component": "flow-characterization::parser_test_go<ce15a76bd40b>.ProcessData",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess:260",
+          "line_number": 260,
+          "sequence_number": 2
+        }
+      ],
+      "incomplete": true,
+      "start_component": "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess",
+      "total_depth": 2
+    }
+  },
+  "flows": {
+    "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess",
+          "component": "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess:254",
+          "line_number": 254,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser",
+          "component": "flow-characterization::parser_test_go<ce15a76bd40b>.helper",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser:240",
+          "line_number": 240,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess",
+          "component": "flow-characterization::parser_test_go<ce15a76bd40b>.ProcessData",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess:260",
+          "line_number": 260,
+          "sequence_number": 3
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess",
+      "total_depth": 3
+    },
+    "flow-characterization::parser_test_go<ce15a76bd40b>.Service.CreateUser": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_go<ce15a76bd40b>.Service.CreateUser",
+          "component": "flow-characterization::parser_test_go<ce15a76bd40b>.NewUser",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_go<ce15a76bd40b>.Service.CreateUser:321",
+          "line_number": 321,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_go<ce15a76bd40b>.Service.CreateUser",
+          "component": "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_go<ce15a76bd40b>.Service.CreateUser:324",
+          "line_number": 324,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser",
+          "component": "flow-characterization::parser_test_go<ce15a76bd40b>.helper",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser:240",
+          "line_number": 240,
+          "sequence_number": 3
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_go<ce15a76bd40b>.Service.CreateUser",
+      "total_depth": 3
+    },
+    "flow-characterization::parser_test_go<ce15a76bd40b>.Service.GetUser": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_go<ce15a76bd40b>.Service.GetUser",
+          "component": "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_go<ce15a76bd40b>.Service.GetUser:351",
+          "line_number": 351,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser",
+          "component": "flow-characterization::parser_test_go<ce15a76bd40b>.helper",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser:240",
+          "line_number": 240,
+          "sequence_number": 2
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_go<ce15a76bd40b>.Service.GetUser",
+      "total_depth": 2
+    }
+  },
+  "inferred_param_types": {
+    "flow-characterization::parser_test_go<ce15a76bd40b>.FilterUsers": {
+      "0": "[]*User"
+    },
+    "flow-characterization::parser_test_go<ce15a76bd40b>.MapUsers": {},
+    "flow-characterization::parser_test_go<ce15a76bd40b>.NewOrder": {
+      "0": "int"
+    },
+    "flow-characterization::parser_test_go<ce15a76bd40b>.NewUser": {
+      "0": "string",
+      "1": "string"
+    },
+    "flow-characterization::parser_test_go<ce15a76bd40b>.ProcessData": {},
+    "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser": {
+      "0": "User"
+    },
+    "flow-characterization::parser_test_go<ce15a76bd40b>.helper": {}
+  },
+  "language": "go",
+  "max_depth": 2,
+  "parsed_trees_kept_after_build": 0,
+  "reverse_call_graph": {
+    "flow-characterization::parser_test_go<ce15a76bd40b>.FilterUsers": [
+      "flow-characterization::parser_test_go<ce15a76bd40b>.GetActiveUsers"
+    ],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.MapUsers": [
+      "flow-characterization::parser_test_go<ce15a76bd40b>.GetActiveUsers"
+    ],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.NewOrder": [
+      "flow-characterization::parser_test_go<ce15a76bd40b>.ProcessOrder"
+    ],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.NewUser": [
+      "flow-characterization::parser_test_go<ce15a76bd40b>.Service.CreateUser"
+    ],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.ProcessData": [
+      "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess"
+    ],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser": [
+      "flow-characterization::parser_test_go<ce15a76bd40b>.BatchProcess",
+      "flow-characterization::parser_test_go<ce15a76bd40b>.Service.CreateUser",
+      "flow-characterization::parser_test_go<ce15a76bd40b>.Service.GetUser"
+    ],
+    "flow-characterization::parser_test_go<ce15a76bd40b>.helper": [
+      "flow-characterization::parser_test_go<ce15a76bd40b>.User.Validate",
+      "flow-characterization::parser_test_go<ce15a76bd40b>.ValidateUser"
+    ]
+  },
+  "schema_version": 1
+}
