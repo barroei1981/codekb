@@ -17,11 +17,12 @@ infrastructure together.
   conditional writes, with its settings `CODEKB_LOCK_LEASE_SECONDS`,
   `CODEKB_LOCK_RENEW_SECONDS` and `CODEKB_LOCK_STOP_POLL_SECONDS` (see
   [Configuration](docs/configuration.md#coordination)).
-- A space refresh takes the space lock for the whole run. A second operation on the
-  same space is refused with `409` and the body `{"detail", "reason": "space_busy",
-  "operation", "since"}`, and `GET /api/spaces/{id}/status` reports the holder in a
-  new `lock` field (`null` when the space is free). If the lock cannot be read or
-  written, the refresh answers `503` and starts nothing.
+- A space refresh and a space delete take the space lock for the whole run. A second
+  operation on the same space is refused with `409` and the body `{"detail", "reason":
+  "space_busy", "operation", "since"}`, and `GET /api/spaces/{id}/status` reports the
+  holder in a new `lock` field (`null` when the space is free). If the lock cannot be
+  read or written, the operation answers `503` and starts nothing. The space listing
+  skips a prefix that holds only a lock record.
 
 ### Fixed
 - Upgraded `fastapi` to 0.168.3 to address

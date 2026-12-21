@@ -41,3 +41,29 @@ def _run_holding_lease(lock: SpaceLock, lease: LockLease, job: Callable[[], None
     finally:
         keeper.stop()
         lock.release(keeper.lease)
+
+
+class LocksHeldAcrossCalls:
+    """Locks that one call takes and a later call, on another thread, gives back.
+
+    A delete is marked on the request thread and runs on a background task; the lease is
+    kept renewed in between and until ``release`` is called.
+    """
+
+    def __init__(self) -> None:
+        self._held: dict[str, tuple[SpaceLock, LeaseKeeper]] = {}
+
+    def holds(self, space_id: str) -> bool:
+        return space_id in self._held
+
+    def take(self, lock: SpaceLock, space_id: str, operation: str) -> None:
+        keeper = LeaseKeeper(lock, lock.acquire(space_id, operation))
+        keeper.start()
+        self._held[space_id] = (lock, keeper)
+
+    def release(self, space_id: str) -> None:
+        held = self._held.pop(space_id, None)
+        if held is not None:
+            lock, keeper = held
+            keeper.stop()
+            lock.release(keeper.lease)

@@ -109,6 +109,9 @@ class SpaceCatalog:
                     }
                 )
             else:
+                if not self._has_knowledge_base(space_id):
+                    logger.debug("list_spaces: skipping coordination-only prefix %s", space_id)
+                    continue
                 # Legacy space without status.json — fall back to KB import. Its
                 # provenance is unknown, so flag it so authz fails closed instead
                 # of the no-git_url heuristic reading it as a public zip.
@@ -130,6 +133,14 @@ class SpaceCatalog:
                 spaces.append(space_info)
 
         return spaces
+
+    def _has_knowledge_base(self, space_id: str) -> bool:
+        """False only when the bucket confirms there is no knowledge base for the space."""
+        try:
+            return self._facade.kb_manager._exists(space_id)
+        except Exception as e:
+            logger.warning(f"Knowledge base check failed for '{space_id}': {e}")
+            return True
 
     def get_space(self, space_id: str) -> dict[str, Any]:
         """Get space details from status.json (fast path, no KB import).
@@ -186,6 +197,20 @@ class SpaceCatalog:
         }
 
     async def delete_space(self, space_id: str) -> dict[str, Any]:
+        """Delete a space's vectors, knowledge base, and status from S3, holding its lock.
+
+        The lock was taken by mark_space_deleting; a caller that skipped it takes it here.
+        It ends with the prefix deletion, which removes lock.json itself.
+        """
+        locks = self._facade.status_store.locks_held_across_calls
+        if not locks.holds(space_id):
+            locks.take(self._facade.space_lock, space_id, "delete")
+        try:
+            return await self._delete_space_holding_lock(space_id)
+        finally:
+            locks.release(space_id)
+
+    async def _delete_space_holding_lock(self, space_id: str) -> dict[str, Any]:
         """Delete a space's vectors, knowledge base, and status from S3.
 
         **Order matters.** Vectors go first and metadata (the ``spaces/<id>/``
