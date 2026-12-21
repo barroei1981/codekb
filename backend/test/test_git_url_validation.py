@@ -57,7 +57,7 @@ def _resolves_public(monkeypatch):
     exercise the post-resolution guard override this with their own addresses.
     """
     monkeypatch.setattr(
-        "src.service.codekb_service._resolve_host_addresses",
+        "src.service.outbound_address_policy._resolve_host_addresses",
         lambda hostname: [_PUBLIC_IP],
     )
 
@@ -350,7 +350,7 @@ class TestEmbeddedCredentials:
     )
     def test_https_userinfo_rejected_by_default(self, url):
         with patch(
-            "src.service.codekb_service.git_url_credentials_allowed", return_value=False
+            "src.service.git_url_policy.git_url_credentials_allowed", return_value=False
         ):
             with pytest.raises(ServiceError, match="Remove the username or token"):
                 validate_git_url(url)
@@ -364,14 +364,14 @@ class TestEmbeddedCredentials:
     )
     def test_https_userinfo_allowed_when_flag_on(self, url):
         with patch(
-            "src.service.codekb_service.git_url_credentials_allowed", return_value=True
+            "src.service.git_url_policy.git_url_credentials_allowed", return_value=True
         ):
             assert validate_git_url(url) == url
 
     def test_ssh_git_user_is_not_treated_as_a_credential(self):
         # Standard SSH clone URL — the "git" user must pass regardless of the flag.
         with patch(
-            "src.service.codekb_service.git_url_credentials_allowed", return_value=False
+            "src.service.git_url_policy.git_url_credentials_allowed", return_value=False
         ):
             assert (
                 validate_git_url("ssh://git@github.com/org/repo.git")
@@ -381,7 +381,7 @@ class TestEmbeddedCredentials:
     def test_ssh_url_with_password_is_gated(self):
         # A password in SSH userinfo is a secret and must be gated like http(s).
         with patch(
-            "src.service.codekb_service.git_url_credentials_allowed", return_value=False
+            "src.service.git_url_policy.git_url_credentials_allowed", return_value=False
         ):
             with pytest.raises(ServiceError, match="Remove the username or token"):
                 validate_git_url("ssh://user:ghp_token@github.com/org/repo.git")
@@ -390,14 +390,14 @@ class TestEmbeddedCredentials:
         # With the flag on, an SSH password is permitted just like http(s) userinfo.
         url = "ssh://user:ghp_token@github.com/org/repo.git"
         with patch(
-            "src.service.codekb_service.git_url_credentials_allowed", return_value=True
+            "src.service.git_url_policy.git_url_credentials_allowed", return_value=True
         ):
             assert validate_git_url(url) == url
 
     def test_start_analysis_rejects_embedded_credentials_without_persisting(self):
         codekb_service = object.__new__(CodeKBService)
         with patch(
-            "src.service.codekb_service.git_url_credentials_allowed", return_value=False
+            "src.service.git_url_policy.git_url_credentials_allowed", return_value=False
         ):
             with patch.object(CodeKBService, "_write_status") as mock_write:
                 with patch("threading.Thread") as mock_thread:
@@ -665,7 +665,7 @@ class TestResolvedAddressGuard:
     def _resolves_to(self, monkeypatch, *addrs):
         ips = [ipaddress.ip_address(a) for a in addrs]
         monkeypatch.setattr(
-            "src.service.codekb_service._resolve_host_addresses",
+            "src.service.outbound_address_policy._resolve_host_addresses",
             lambda hostname: ips,
         )
 
@@ -698,7 +698,7 @@ class TestResolvedAddressGuard:
     def test_private_resolution_allowed_with_opt_in(self, monkeypatch):
         self._resolves_to(monkeypatch, "10.0.0.5")
         with patch(
-            "src.service.codekb_service.git_private_addresses_allowed", return_value=True
+            "src.service.git_url_policy.git_private_addresses_allowed", return_value=True
         ):
             assert validate_git_url("https://github.com/org/repo.git")
 
@@ -706,7 +706,7 @@ class TestResolvedAddressGuard:
         """The opt-in covers private/loopback only; metadata stays blocked."""
         self._resolves_to(monkeypatch, "169.254.169.254")
         with patch(
-            "src.service.codekb_service.git_private_addresses_allowed", return_value=True
+            "src.service.git_url_policy.git_private_addresses_allowed", return_value=True
         ):
             with pytest.raises(ServiceError, match="link-local/metadata"):
                 validate_git_url("https://github.com/org/repo.git")
@@ -716,7 +716,7 @@ class TestResolvedAddressGuard:
             raise ServiceError(f"git_url host '{hostname}' could not be resolved.")
 
         monkeypatch.setattr(
-            "src.service.codekb_service._resolve_host_addresses", _unresolvable
+            "src.service.outbound_address_policy._resolve_host_addresses", _unresolvable
         )
         with pytest.raises(ServiceError, match="could not be resolved"):
             validate_git_url("https://github.com/org/repo.git")
@@ -731,7 +731,7 @@ class TestResolvedAddressGuard:
             raise AssertionError("an allowlisted IP literal must not be resolved")
 
         monkeypatch.setattr(
-            "src.service.codekb_service._resolve_host_addresses", _must_not_resolve
+            "src.service.outbound_address_policy._resolve_host_addresses", _must_not_resolve
         )
         assert (
             validate_git_url("https://10.0.1.50/org/repo.git")
@@ -761,7 +761,7 @@ class TestResolvedAddressGuard:
             raise AssertionError("an allowlisted IP literal must not be resolved")
 
         monkeypatch.setattr(
-            "src.service.codekb_service._resolve_host_addresses", _must_not_resolve
+            "src.service.outbound_address_policy._resolve_host_addresses", _must_not_resolve
         )
         with pytest.raises(ServiceError, match=re.escape(category)):
             validate_git_url(f"https://{addr}/org/repo.git")
