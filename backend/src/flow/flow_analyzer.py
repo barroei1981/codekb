@@ -20,7 +20,7 @@ from ..core.models import (
     CouplingStrength,
 )
 from ..core.logging_utils import get_logger, ErrorContext
-from ..core.tree_sitter_wrapper import TreeSitterWrapper, tree_cache_key
+from ..core.tree_sitter_wrapper import TreeSitterWrapper
 from .java_flow_support import (
     extract_java_parameter_types,
     extract_java_assignment_type,
@@ -37,10 +37,12 @@ from .kotlin_flow_support import (
     extract_kotlin_assignment_type,
     get_kotlin_parameter_names,
 )
+
+# The first three names are no longer used here; the surface golden still pins them on this module.
 from .csharp_flow_support import (
-    CSharpTypeDeclarations,
-    ExtensionMethodIndex,
-    extract_csharp_extension_receiver_type,
+    CSharpTypeDeclarations,  # noqa: F401
+    ExtensionMethodIndex,  # noqa: F401
+    extract_csharp_extension_receiver_type,  # noqa: F401
     extract_csharp_parameter_types,
     extract_csharp_assignment_type,
     get_csharp_parameter_names,
@@ -79,18 +81,17 @@ from .call_depth import (
     get_components_by_depth,
     get_max_depth,
 )
-from .call_extraction import extract_calls_from_ast, get_node_text, get_node_text_simple
+from .call_extraction import get_node_text, get_node_text_simple
+from .component_lookup import (
+    build_component_lookup,
+    process_file_components,
+    reprocess_with_inferred_types,
+    resolve_call_with_scope,
+    resolve_extension_call,
+)
 
 
 logger = get_logger(__name__)
-
-# Languages where an unqualified call inside a class can name another member of it.
-_BARE_CALLS_REACH_MEMBERS = frozenset({"java", "csharp", "cpp", "kotlin", "dart", "c"})
-
-_CALLABLE_KINDS = frozenset(
-    {ComponentType.FUNCTION, ComponentType.METHOD, ComponentType.CONSTRUCTOR}
-)
-_VALUE_KINDS = frozenset({ComponentType.VARIABLE, ComponentType.CONSTANT})
 
 
 class FlowAnalyzer(IFlowAnalyzer):
@@ -140,7 +141,7 @@ class FlowAnalyzer(IFlowAnalyzer):
             tree_cache: Optional pre-parsed ASTs keyed by ``tree_cache_key``,
                 handed over from CodeAnalyzer's phase-1 parse so this phase does
                 not re-read and re-parse the same files. Keyed to match
-                ``_process_file_components`` / ``_get_cached_syntax_tree``.
+                ``process_file_components`` / ``get_cached_syntax_tree``.
 
         Returns:
             Dictionary mapping component names to their called components (for backward compatibility)
@@ -174,7 +175,7 @@ class FlowAnalyzer(IFlowAnalyzer):
                 self._call_graph[component.id] = []
 
             # Build shared component lookup once (using all components for resolution)
-            component_lookup = self._build_component_lookup(components)
+            component_lookup = build_component_lookup(self, components)
 
             # Group callable components by file for batch processing
             components_by_file = defaultdict(list)
@@ -183,7 +184,7 @@ class FlowAnalyzer(IFlowAnalyzer):
 
             # First pass: Process callable components file by file
             for file_path, file_components in components_by_file.items():
-                self._process_file_components(file_components, component_lookup, components)
+                process_file_components(self, file_components, component_lookup, components)
 
             # Second pass: Re-process functions with inferred parameter types
             if self._inferred_param_types or self._dart_inferred_named_param_types:
@@ -191,8 +192,8 @@ class FlowAnalyzer(IFlowAnalyzer):
                     f"Re-processing {len(self._inferred_param_types)} functions with inferred parameter types"
                 )
                 for file_path, file_components in components_by_file.items():
-                    self._reprocess_with_inferred_types(
-                        file_components, component_lookup, components
+                    reprocess_with_inferred_types(
+                        self, file_components, component_lookup, components
                     )
 
             # Build reverse call graph
@@ -207,7 +208,7 @@ class FlowAnalyzer(IFlowAnalyzer):
 
             # Release the parsed trees now that call extraction is done — their
             # lifetime is scoped to this build. On-demand readers
-            # (_get_cached_syntax_tree) re-parse on a miss, so clearing is safe.
+            # (get_cached_syntax_tree) re-parse on a miss, so clearing is safe.
             self._file_cache.clear()
 
             total_calls = sum(len(calls) for calls in self._call_graph.values())
@@ -399,405 +400,17 @@ class FlowAnalyzer(IFlowAnalyzer):
         return cycles
 
     def _build_component_lookup(self, components: List[Component]) -> Dict[str, str]:
-        """Build call-name indexes for all components in linear passes.
-
-        Call sites use several aliases (simple names, ``self.method``, static
-        class calls, and instance-variable calls).  Build the supporting
-        indexes once instead of scanning every component for every method.
-        """
-        component_lookup: Dict[str, str] = {}
-        methods_by_class_suffix: Dict[str, List[Component]] = defaultdict(list)
-        self._typed_method_lookup = {}
-        self._file_and_parent_by_id = {}
-        self._ids_by_file_and_name = defaultdict(list)
-        csharp_types = CSharpTypeDeclarations(components)
-        self._ambiguous_csharp_types = csharp_types.ambiguous
-        # C# extension methods by bare name, matched to a call by receiver type.
-        self._extension_methods = ExtensionMethodIndex(csharp_types)
-        # Bare-name keys won by a variable/constant, so a same-scope function can take them over.
-        value_held_names: Dict[str, Component] = {}
-
-        # Create the base lookup and collect the secondary indexes in one pass.
-        for comp in components:
-            simple_name = comp.get_simple_name()
-            component_lookup[comp.id] = comp.id
-            component_lookup[f"{comp.type.value}:{simple_name}"] = comp.id
-            self._file_and_parent_by_id[comp.id] = (
-                comp.file_path,
-                comp.parent_component,
-                comp.language,
-            )
-            if comp.type in (ComponentType.FUNCTION, ComponentType.METHOD):
-                self._ids_by_file_and_name[(comp.file_path, simple_name)].append(
-                    (comp.id, comp.parent_component)
-                )
-                if comp.attributes.is_extension:
-                    self._extension_methods.add(
-                        simple_name, self._extension_receiver_type(comp), comp.id
-                    )
-
-            # Preserve the existing first-component-wins behavior for an
-            # ambiguous unqualified simple name.
-            if simple_name not in component_lookup:
-                component_lookup[simple_name] = comp.id
-                if comp.type in _VALUE_KINDS:
-                    value_held_names[simple_name] = comp
-            elif comp.type in _CALLABLE_KINDS:
-                holder = value_held_names.get(simple_name)
-                # A field and a method sharing a name in one scope: a call means the method.
-                if (
-                    holder is not None
-                    and component_lookup[simple_name] == holder.id
-                    and holder.file_path == comp.file_path
-                    and holder.parent_component == comp.parent_component
-                ):
-                    component_lookup[simple_name] = comp.id
-                    del value_held_names[simple_name]
-
-            if (
-                comp.type == ComponentType.CONSTRUCTOR
-                and comp.language == "dart"
-                and comp.parent_component
-            ):
-                # Dart alone calls a constructor by a name other than its class's:
-                # `Store.named(1)`, and `Store()` whose member name is `new`.
-                # Without both keys the resolver matches nothing and the edge is lost.
-                class_name = comp.parent_component.split(".")[-1]
-                component_lookup[f"{class_name}.{simple_name}"] = comp.id
-                if simple_name == "new":
-                    component_lookup[class_name] = comp.id
-
-            if comp.type == ComponentType.METHOD and comp.parent_component:
-                class_name = comp.parent_component.split(".")[-1]
-
-                # NB: no `{class_name.lower()}.{method}` key. Lowercasing the
-                # class name is another coincidental receiver-name guess — it
-                # binds a receiver that merely spells the class name in lower
-                # case (a `CheckoutItem` lambda parameter named `item`) to that
-                # class (`Item.getTotalCost`), a false edge. An all-lowercase
-                # receiver that is genuinely an instance is resolved by its
-                # tracked type or a scoped field key, not by this. `self.m` and
-                # the exact-case `Class.m` (explicit class-qualified call) stay.
-                component_lookup[f"self.{simple_name}"] = comp.id
-                component_lookup[f"{class_name}.{simple_name}"] = comp.id
-
-                # _extract_instance_assignments previously matched methods with
-                # parent_component.endswith(f".{class_name}").  Index every
-                # suffix that begins after a dot to preserve that behavior for
-                # both simple (Class) and qualified (module.Class) call names.
-                parent = comp.parent_component
-                for dot_index, char in enumerate(parent):
-                    if char == "." and dot_index + 1 < len(parent):
-                        class_suffix = parent[dot_index + 1 :]
-                        methods_by_class_suffix[class_suffix].append(comp)
-                        self._typed_method_lookup.setdefault(
-                            f"{class_suffix}.{simple_name}", comp.id
-                        )
-
-        # Note: a `receiver.method` call whose receiver TYPE is unknown is left
-        # unresolved on purpose. We used to alias `<var>.<method>` to a class
-        # whose name merely matched the variable's name case-insensitively (a
-        # global, unscoped guess), which bound e.g. a `CheckoutItem` lambda
-        # parameter named `item` to an unrelated `Item` client model. A
-        # coincidental same-name edge is worse than a missing one, so type-based
-        # resolution (_resolve_call_with_types) and the scoped field/instance
-        # mechanisms below are the only ways a qualified call resolves.
-        self._add_instance_attribute_mappings(component_lookup, components, methods_by_class_suffix)
-        self._build_scoped_lookup(component_lookup, components)
-
-        return component_lookup
-
-    def _process_file_components(
-        self,
-        file_components: List[Component],
-        component_lookup: Dict[str, str],
-        all_components: List[Component],
-    ) -> None:
-        """Process all components in a single file with shared AST."""
-        if not file_components:
-            return
-
-        file_path = file_components[0].file_path
-        language = file_components[0].language
-
-        # Get or parse AST for this file
-        cache_key = tree_cache_key(file_path, language)
-        if cache_key not in self._file_cache:
-            try:
-                parse_result = self._tree_sitter_wrapper.parse_file(file_path, language)
-                self._file_cache[cache_key] = parse_result.syntax_tree
-            except Exception as e:
-                logger.warning(f"Failed to parse {file_path}: {e}")
-                return
-
-        syntax_tree = self._file_cache[cache_key]
-
-        # Process each component in this file
-        for component in file_components:
-            calls_with_lines = extract_calls_from_ast(
-                self,
-                syntax_tree,
-                component.line_number - 1,  # Convert to 0-based
-                component.end_line_number - 1,
-                component_lookup,
-                component.id,
-                language,
-                all_components,
-            )
-
-            # Remove duplicates while preserving order
-            seen = set()
-            unique_calls = []
-            for call, line in calls_with_lines:
-                if (call, line) not in seen:
-                    seen.add((call, line))
-                    unique_calls.append((call, line))
-
-            self._call_graph[component.id] = unique_calls
-
-    def _reprocess_with_inferred_types(
-        self,
-        file_components: List[Component],
-        component_lookup: Dict[str, str],
-        all_components: List[Component],
-    ) -> None:
-        """Re-process components that have inferred parameter types."""
-        if not file_components:
-            return
-
-        file_path = file_components[0].file_path
-        language = file_components[0].language
-        cache_key = f"{file_path}:{language}"
-        syntax_tree = self._file_cache.get(cache_key)
-
-        if not syntax_tree:
-            return
-
-        # Only re-process components with inferred types. The Dart named-argument
-        # map is checked too: a function inferred only from a named argument has
-        # no positional entry, and would otherwise never be re-processed.
-        for component in file_components:
-            if (
-                component.id in self._inferred_param_types
-                or component.id in self._dart_inferred_named_param_types
-            ):
-                logger.debug(f"Re-processing {component.id} with inferred types")
-                calls_with_lines = extract_calls_from_ast(
-                    self,
-                    syntax_tree,
-                    component.line_number - 1,
-                    component.end_line_number - 1,
-                    component_lookup,
-                    component.id,
-                    language,
-                    all_components,
-                )
-
-                # Remove duplicates
-                seen = set()
-                unique_calls = []
-                for call, line in calls_with_lines:
-                    if (call, line) not in seen:
-                        seen.add((call, line))
-                        unique_calls.append((call, line))
-
-                self._call_graph[component.id] = unique_calls
-
-    def _build_scoped_lookup(
-        self, component_lookup: Dict[str, str], components: List[Component]
-    ) -> None:
-        """Build nested-function aliases without parent-by-child cross scans."""
-        component_ids = {comp.id for comp in components}
-        for nested in components:
-            parent_id = nested.parent_component
-            if not parent_id or parent_id not in component_ids:
-                continue
-            simple_name = nested.get_simple_name()
-            component_lookup[f"{parent_id}::{simple_name}"] = nested.id
+        return build_component_lookup(self, components)
 
     def _resolve_extension_call(
         self, call_name: str, local_var_types: Dict[str, str]
     ) -> Optional[str]:
-        """Resolve a C# instance-style extension-method call by the receiver's type.
-
-        `value.Slugify()` is defined as a static method on an unrelated class, so
-        neither type-based nor dotted-name resolution binds it. Only verified
-        extension methods are indexed, so this does not reintroduce the general
-        strip-the-receiver guess that produces false edges for ordinary calls.
-        See ExtensionMethodIndex.resolve for how one candidate is chosen.
-        """
-        receiver = call_name.rsplit(".", 1)[0] if "." in call_name else ""
-        receiver_type = local_var_types.get(receiver)
-        if (
-            receiver_type is None
-            and receiver not in self._ambiguous_csharp_types
-            and self._extension_methods.is_type_name(receiver)
-        ):
-            # A static extension member (`Order.Create()`) names the type itself.
-            receiver_type = receiver
-        return self._extension_methods.resolve(call_name, receiver_type)
-
-    def _extension_receiver_type(self, component: Component) -> Optional[str]:
-        """Type of an extension method's `this` parameter, read from its file's AST."""
-        try:
-            syntax_tree = self._get_cached_syntax_tree(component)
-            return extract_csharp_extension_receiver_type(
-                syntax_tree, component.line_number - 1, self._get_node_text_simple
-            )
-        except Exception as e:
-            logger.debug(f"No receiver type for extension method {component.id}: {e}")
-            return None
+        return resolve_extension_call(self, call_name, local_var_types)
 
     def _resolve_call_with_scope(
         self, call_name: str, caller_component: str, component_lookup: Dict[str, str]
     ) -> Optional[str]:
-        """Resolve call name considering scope hierarchy."""
-        # First try scoped resolution
-        scoped_key = f"{caller_component}::{call_name}"
-        if scoped_key in component_lookup:
-            return component_lookup[scoped_key]
-
-        # Fall back to regular resolution
-        target = component_lookup.get(call_name)
-        caller = self._file_and_parent_by_id.get(caller_component)
-        resolved = self._file_and_parent_by_id.get(target) if target else None
-        if caller is None or resolved is None or resolved[0] == caller[0]:
-            return target
-        # A same-named function in the caller's own file shadows the one elsewhere.
-        return self._same_file_function(call_name, caller_component, caller) or target
-
-    def _same_file_function(
-        self, call_name: str, caller_component: str, caller: Tuple[Path, Optional[str], str]
-    ) -> Optional[str]:
-        """The function or method named call_name that a bare call in the caller's file reaches."""
-        caller_file, caller_parent, language = caller
-        # Only these languages let a bare call inside a class reach its own members.
-        scopes = (caller_parent, None) if language in _BARE_CALLS_REACH_MEMBERS else (None,)
-        candidates = self._ids_by_file_and_name.get((caller_file, call_name), ())
-        for scope in scopes:
-            for cid, parent in candidates:
-                if parent == scope and cid != caller_component:
-                    return cid
-        return None
-
-    def _add_instance_attribute_mappings(
-        self,
-        component_lookup: Dict[str, str],
-        all_components: List[Component],
-        methods_by_class_suffix: Dict[str, List[Component]],
-    ) -> None:
-        """Add mappings for instance attribute method calls like self._attr.method.
-
-        Ruby is handled once per file rather than once per constructor: its
-        instance variables are frequently established outside ``initialize`` (a
-        memoized ``@client ||= Client.new`` in any method), so keying off the
-        constructor alone would miss them.
-
-        Dart likewise once per file, for a different reason: its fields are typed
-        at class level with no constructor involvement in the commonest form.
-        """
-        ruby_files_seen: Set[Tuple[Any, str]] = set()
-        dart_files_seen: Set[Tuple[Any, str]] = set()
-        ts_files_seen: Set[Tuple[Any, str]] = set()
-        java_files_seen: Set[Tuple[Any, str]] = set()
-
-        for comp in all_components:
-            if comp.language == "ruby":
-                file_key = (comp.file_path, comp.language)
-                if file_key in ruby_files_seen:
-                    continue
-                ruby_files_seen.add(file_key)
-                try:
-                    syntax_tree = self._get_cached_syntax_tree(comp)
-                    self._extract_ruby_instance_assignments(
-                        syntax_tree, component_lookup, methods_by_class_suffix
-                    )
-                except Exception as e:
-                    logger.debug(f"Failed to map Ruby instance attributes in {comp.file_path}: {e}")
-                continue
-
-            if comp.language == "dart":
-                file_key = (comp.file_path, comp.language)
-                if file_key in dart_files_seen:
-                    continue
-                dart_files_seen.add(file_key)
-                try:
-                    syntax_tree = self._get_cached_syntax_tree(comp)
-                    self._extract_dart_field_assignments(
-                        syntax_tree, comp, component_lookup, methods_by_class_suffix
-                    )
-                except Exception as e:
-                    logger.debug(f"Failed to map Dart field types in {comp.file_path}: {e}")
-                continue
-
-            if comp.language in ("typescript", "javascript"):
-                # Once per file: a TS field is typed at class level (a field
-                # definition or a constructor parameter property), with no
-                # per-method involvement — the same shape as Dart.
-                file_key = (comp.file_path, comp.language)
-                if file_key in ts_files_seen:
-                    continue
-                ts_files_seen.add(file_key)
-                try:
-                    syntax_tree = self._get_cached_syntax_tree(comp)
-                    self._extract_typescript_field_assignments(
-                        syntax_tree, comp, component_lookup, methods_by_class_suffix
-                    )
-                except Exception as e:
-                    logger.debug(
-                        f"Failed to map TypeScript field types in {comp.file_path}: {e}"
-                    )
-                continue
-
-            if comp.language == "java":
-                # Once per file: a Java field is typed at class level (a field
-                # declaration), with no per-method involvement — the same shape
-                # as Dart.
-                file_key = (comp.file_path, comp.language)
-                if file_key in java_files_seen:
-                    continue
-                java_files_seen.add(file_key)
-                try:
-                    syntax_tree = self._get_cached_syntax_tree(comp)
-                    self._extract_java_field_assignments(
-                        syntax_tree, comp, component_lookup, methods_by_class_suffix
-                    )
-                except Exception as e:
-                    logger.debug(f"Failed to map Java field types in {comp.file_path}: {e}")
-                continue
-
-            if comp.type == ComponentType.METHOD and comp.get_simple_name() == "__init__":
-                try:
-                    # Reuse the shared per-file AST cache instead of re-parsing the
-                    # file once per __init__ method. This also pre-populates the
-                    # cache so the later call-extraction pass reuses the same tree.
-                    # The AST is identical to a fresh parse, so the instance-attribute
-                    # mappings (and thus the call graph) are unchanged.
-                    syntax_tree = self._get_cached_syntax_tree(comp)
-                    self._extract_instance_assignments(
-                        syntax_tree,
-                        comp,
-                        component_lookup,
-                        methods_by_class_suffix,
-                    )
-                except Exception as e:
-                    logger.debug(f"Failed to parse __init__ method {comp.id}: {e}")
-
-    def _get_cached_syntax_tree(self, component: Component) -> Any:
-        """Return the parsed tree for a component's file, populating the cache.
-
-        Shares the per-file AST cache with the later call-extraction pass so a
-        file is parsed at most once per run.
-        """
-        cache_key = tree_cache_key(component.file_path, component.language)
-        syntax_tree = self._file_cache.get(cache_key)
-        if syntax_tree is None:
-            parse_result = self._tree_sitter_wrapper.parse_file(
-                component.file_path, component.language
-            )
-            syntax_tree = parse_result.syntax_tree
-            self._file_cache[cache_key] = syntax_tree
-        return syntax_tree
+        return resolve_call_with_scope(self, call_name, caller_component, component_lookup)
 
     def _extract_ruby_instance_assignments(
         self,
