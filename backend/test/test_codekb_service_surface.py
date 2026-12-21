@@ -3,7 +3,8 @@
 ``fixtures/characterization/codekb_service/surface.json`` records, for today's module, every
 public method signature of ``CodeKBService`` (IFACE-18), the module-level names other modules
 import or patch, and the private members that code outside the class reaches into. Splitting
-the module must keep all of them; this is the one test file allowed to import from it directly.
+the module must keep all of them importable from it, wherever they are defined; this is the one
+test file allowed to import from it directly.
 """
 
 import inspect
@@ -102,6 +103,30 @@ PRIVATE_SEAM_NAMES = (
     "_write_status",
 )
 
+SIGNATURE_PINNED_FUNCTION_NAMES = (
+    "_blocked_address_category",
+    "_embedded_url_token",
+    "_host_in_allowlist",
+    "_is_git_dir_member",
+    "_resolve_host_addresses",
+    "_slugify_to_space_id",
+    "agent_hopper_enabled",
+    "allowed_git_hosts",
+    "build_git_env",
+    "business_relevance_enabled",
+    "generate_space_id",
+    "generate_space_id_from_name",
+    "git_private_addresses_allowed",
+    "git_url_credentials_allowed",
+    "lookup_repo_visibility",
+    "overview_generation_enabled",
+    "resolve_git_auth",
+    "safe_extract_zip",
+    "validate_git_host",
+    "validate_git_url",
+    "zip_upload_enabled",
+)
+
 _STAR_MARKERS = {
     inspect.Parameter.VAR_POSITIONAL: "*",
     inspect.Parameter.VAR_KEYWORD: "**",
@@ -151,8 +176,12 @@ def private_seam_description(service: CodeKBService, name: str) -> str:
     return MISSING
 
 
-def defined_here(member: Any) -> bool:
-    return member.__module__ == codekb_service.__name__
+def member_kind(member: Any) -> str:
+    if inspect.isclass(member):
+        return "class"
+    if inspect.isfunction(member):
+        return "function"
+    return "other"
 
 
 def public_methods_surface() -> dict[str, Any]:
@@ -171,22 +200,13 @@ def module_surface() -> dict[str, Any]:
         for name in MODULE_LEVEL_NAMES
         if hasattr(codekb_service, name)
     }
-    classes_and_functions = {
-        name: member
-        for name, member in present.items()
-        if inspect.isfunction(member) or inspect.isclass(member)
-    }
     return {
         "module_names": sorted(present),
+        "module_kinds": {name: member_kind(member) for name, member in present.items()},
         "module_function_signatures": {
-            name: render_signature(member)
-            for name, member in classes_and_functions.items()
-            if inspect.isfunction(member) and defined_here(member)
-        },
-        "reexported_from": {
-            name: member.__module__
-            for name, member in classes_and_functions.items()
-            if not defined_here(member)
+            name: render_signature(present[name])
+            for name in SIGNATURE_PINNED_FUNCTION_NAMES
+            if name in present and inspect.isfunction(present[name])
         },
         "dunder_all": list(codekb_service.__all__),
     }
@@ -229,7 +249,7 @@ def test_module_level_names_importable(recorded_surface):
 
     assert current["module_names"] == recorded_surface["module_names"]
     assert current["module_function_signatures"] == recorded_surface["module_function_signatures"]
-    assert current["reexported_from"] == recorded_surface["reexported_from"]
+    assert current["module_kinds"] == recorded_surface["module_kinds"]
     assert current["dunder_all"] == recorded_surface["dunder_all"]
 
 
