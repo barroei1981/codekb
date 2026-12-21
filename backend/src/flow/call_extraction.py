@@ -4,6 +4,12 @@ from typing import TYPE_CHECKING, Any, Dict, List, Tuple
 
 from ..core.logging_utils import get_logger
 from ..core.models import Component
+from .type_inference import (
+    extract_argument_types_at_call,
+    extract_local_variable_types,
+    resolve_call_with_types,
+    store_inferred_param_types,
+)
 
 if TYPE_CHECKING:
     from .flow_analyzer import FlowAnalyzer
@@ -41,8 +47,8 @@ def extract_calls_from_ast(
         return calls_with_lines
 
     # Extract local variable types for type-based resolution
-    local_var_types = analyzer._extract_local_variable_types(
-        root_node, start_line, end_line, language, component_id
+    local_var_types = extract_local_variable_types(
+        analyzer, root_node, start_line, end_line, language, component_id
     )
 
     call_node_types = language_parser.get_call_node_types()
@@ -127,7 +133,7 @@ def process_call_node(
         return
 
     # Resolve call target
-    target_id = analyzer._resolve_call_with_types(call_name, local_var_types, component_lookup)
+    target_id = resolve_call_with_types(analyzer, call_name, local_var_types, component_lookup)
     if not target_id:
         target_id = analyzer._resolve_call_with_scope(call_name, component_id, component_lookup)
     # Last resort for C#: an extension method called in instance form resolves
@@ -140,9 +146,9 @@ def process_call_node(
         calls_with_lines.append((target_id, call_line))
 
         # Store inferred types
-        arg_types = analyzer._extract_argument_types_at_call(node, local_var_types, language)
+        arg_types = extract_argument_types_at_call(analyzer, node, local_var_types, language)
         if arg_types:
-            analyzer._store_inferred_param_types(target_id, arg_types, all_components)
+            store_inferred_param_types(analyzer, target_id, arg_types, all_components)
 
         # Dart only: a named argument carries the parameter's own name, so
         # it is recorded by name instead of by position. A positional map
