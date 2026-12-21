@@ -43,14 +43,13 @@ import CodeBlock, { languageFromPath } from "../components/CodeBlock";
 import CopyButton from "../components/CopyButton";
 import { SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE, isSupportedLanguage } from "../i18n/languages";
 import "../styles/markdown.css";
+import { fmtRunStart, fmtWhen, fmtWhenShort, stripLeadingTitleHeading } from "./space-detail/format";
 import {
-  fmtRunStart,
-  fmtWhen,
-  fmtWhenShort,
-  formatDuration,
-  formatTimestamp,
-  stripLeadingTitleHeading,
-} from "./space-detail/format";
+  buildPipelineItems,
+  getPipelineColumnDefs,
+  PIPELINE_STEP_ORDER,
+  REFRESH_STEP_ORDER,
+} from "./space-detail/PipelineSteps";
 
 const TYPE_OPTIONS = [
   { labelKey: "spaceDetail.typeAll", value: "" },
@@ -1956,64 +1955,6 @@ const DOC_ICONS: Record<string, string> = {
   technology_stack: "settings",
   deployment_architecture: "upload-download",
 };
-
-// ── Pipeline step helpers ───────────────────────────────────────────
-
-const PIPELINE_STEP_ORDER = ["clone", "extract", "analyze", "business_context", "summarize", "save"];
-// vector_upserts only appears in older runs' history.
-const REFRESH_STEP_ORDER = [
-  "clone", "unchanged", "remediate_depth", "refresh_diff", "parse_changed", "merge",
-  "rebuild_call_graph", "summarize_changed", "vector_upserts", "vector_deletes",
-  "stage_kb", "commit_kb", "invalidate_caches", "mark_overviews_stale",
-];
-
-const getPipelineColumnDefs = (t: TFunction) => [
-  {
-    id: "step",
-    header: t("spaceDetail.colStep"),
-    cell: (item: { step: string; status: string }) => {
-      const label = t(`spaceDetail.step.${item.step}`, { defaultValue: item.step });
-      if (item.status === "completed") return <StatusIndicator type="success">{label}</StatusIndicator>;
-      if (item.status === "failed") return <StatusIndicator type="error">{label}</StatusIndicator>;
-      if (item.status === "in_progress") return <SpaceBetween direction="horizontal" size="xs"><Spinner size="normal" /><span>{label}</span></SpaceBetween>;
-      return <StatusIndicator type="pending">{label}</StatusIndicator>;
-    },
-  },
-  {
-    id: "started",
-    header: t("spaceDetail.colStarted"),
-    cell: (item: { started_at?: string }) => item.started_at ? formatTimestamp(item.started_at) : "—",
-  },
-  {
-    id: "duration",
-    header: t("spaceDetail.duration"),
-    cell: (item: { started_at?: string; status: string; updated_at?: string }) =>
-      formatDuration(item.started_at, item.status === "in_progress" ? undefined : item.updated_at),
-  },
-];
-
-/** Project a pipeline step list into ordered rows for the pipeline table,
- * dropping steps that never ran. `currentStep` (in-flight runs only) marks
- * later steps "pending" instead. */
-function buildPipelineItems(
-  steps: NonNullable<AnalysisStatus["pipeline_steps"]>,
-  order: string[],
-  currentStep?: string,
-) {
-  const currentIdx = currentStep ? order.indexOf(currentStep) : -1;
-  return order
-    .map((stepKey, idx) => {
-      const step = steps.find((s) => s.step === stepKey);
-      const isPending = !step && currentIdx >= 0 && idx > currentIdx;
-      return {
-        step: stepKey,
-        status: step?.status ?? (isPending ? "pending" : "unknown"),
-        started_at: step?.started_at,
-        updated_at: step?.updated_at,
-      };
-    })
-    .filter((s) => s.status !== "unknown");
-}
 
 function ComponentDetail({ component, flowData, depsData, loading, flowLoading, depsLoading, onTraceFlow, onShowDeps, showBusinessRelevance }: {
   component: Record<string, any>; flowData: Record<string, any> | null; depsData: Record<string, any> | null;
