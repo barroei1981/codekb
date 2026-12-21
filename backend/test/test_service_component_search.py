@@ -13,6 +13,7 @@ import pytest
 from src.catalog.component_catalog import ComponentCatalog
 from src.core.models import Component, ComponentType
 from src.service.codekb_service import CodeKBService
+from src.service.component_queries import ComponentQueries
 
 
 def _component(name: str, comp_type: ComponentType) -> Component:
@@ -36,6 +37,7 @@ def codekb_service(monkeypatch) -> CodeKBService:
     catalog.add_component(_component("pingCount", ComponentType.VARIABLE))
 
     codekb_service = object.__new__(CodeKBService)
+    codekb_service.component_queries = ComponentQueries(codekb_service, None, None)
     monkeypatch.setattr(
         CodeKBService,
         "_load_context",

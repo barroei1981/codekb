@@ -25,6 +25,7 @@ from src.core.models import (
 )
 from src.flow.flow_analyzer import FlowAnalyzer
 from src.service.codekb_service import CodeKBService
+from src.service.component_queries import ComponentQueries
 
 SPACE = "demo"
 PREFIX = f"{SPACE}::main<deadbeef0000>"
@@ -133,6 +134,7 @@ def service(tmp_path, monkeypatch):
     )
     monkeypatch.setattr(CodeKBService, "_load_context", lambda self, space_id: ctx)
     svc = object.__new__(CodeKBService)
+    svc.component_queries = ComponentQueries(svc, None, None)
     return svc
 
 
