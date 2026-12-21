@@ -21,7 +21,7 @@
     "backend/src/vector/topdown_summarizer.py": 1047,
     "frontend/src/pages/AgentChat.tsx": 1023,
     "backend/src/parsers/ruby_parser.py": 974,
-    "frontend/src/pages/CreateSpace.tsx": 750,
+    "frontend/src/pages/CreateSpace.tsx": 660,
     "backend/src/parsers/cpp_parser.py": 954,
     "backend/src/core/config.py": 881,
     "backend/src/flow/dart_flow_support.py": 879,
