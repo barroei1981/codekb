@@ -1,0 +1,82 @@
+"""Typing protocol for the state the refresh phase modules share.
+
+Pure typing module: the phase modules receive the orchestrator as a RefreshContext.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Protocol
+
+if TYPE_CHECKING:
+    from ...core.file_utils import FileScanner
+    from ...core.models import (
+        Component,
+        FileChange,
+        KnowledgeBase,
+        ParseFailureReport,
+        RefreshPlan,
+    )
+    from ...persistence.knowledge_base_manager import KnowledgeBaseManager
+    from ...service.codekb_service import CodeKBService
+    from ...vector.s3_vectors_client import S3VectorsClient
+
+
+class RefreshContext(Protocol):
+    """The RefreshOrchestrator attributes and helpers the phase modules use."""
+
+    space_id: str
+    prior_status: dict[str, Any]
+    kb_manager: "KnowledgeBaseManager"
+    vectors_client: "S3VectorsClient"
+    codekb_service: "CodeKBService"
+    git_ops: Any
+    git_env: dict[str, Any] | None
+    _business_behavior_enabled: bool
+
+    _clone_dir: Path | None
+    _new_commit_hash: str | None
+    _prior_commit_hash: str | None
+    _file_changes: list[FileChange]
+    _parsed_components: list[Component]
+    _prior_kb: KnowledgeBase | None
+    _refresh_plan: RefreshPlan | None
+    _merged_components: list[Component]
+
+    _parse_failure_reports: list[ParseFailureReport]
+    _recorded_language_set: list[str] | None
+    _current_language_set: list[str]
+    _language_set_case: str
+    _language_upgrade_languages: list[str]
+    _injected_added_paths: frozenset[str]
+
+    _dart_qualifier: Any | None
+    _injected_part_paths: frozenset[str]
+    _generated_files_excluded: dict[str, int]
+    _generated_file_paths_excluded: set[str]
+    _preloaded_prior_kb: KnowledgeBase | None
+
+    _summarized_descriptions: dict[str, str]
+
+    _vectors_upserted: int
+    _vectors_deleted: int
+    _vector_errors: list[str]
+    _started_at: float
+    _kb_committed: bool
+    _removed_callables: frozenset[str]
+    _stale_candidates: frozenset[str]
+    _prior_tiers: dict[str, str | None]
+    _promoted_ids: frozenset[str]
+    _demoted_ids: frozenset[str]
+    _demoted_with_vectors: frozenset[str]
+    _parse_dropped_paths: frozenset[str]
+    _caches_dropped: bool
+    _refresh_errors: dict[str, str]
+    _summarization_skipped: bool
+
+    _refresh_token_usage: dict[str, Any] | None
+    _refresh_region: str | None
+
+    def _ensure_prior_kb(self) -> KnowledgeBase | None: ...
+
+    def _space_scanner(self, languages: set[str] | None = None) -> FileScanner: ...

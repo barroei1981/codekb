@@ -1,0 +1,86 @@
+"""The RefreshContext protocol must stay in step with RefreshOrchestrator."""
+
+from __future__ import annotations
+
+import ast
+import inspect
+import textwrap
+from typing import Protocol
+
+from src.analysis.refresh.context import RefreshContext
+from src.analysis.refresh_orchestrator import RefreshOrchestrator
+
+PROTOCOL_METHODS = ("_ensure_prior_kb", "_space_scanner")
+
+
+def _annotation_text(annotation: ast.expr | None) -> str | None:
+    return None if annotation is None else ast.unparse(annotation).strip("'\"")
+
+
+def _init_assignments() -> dict[str, str | None]:
+    """Each attribute assigned on self in __init__, with its annotation text if it has one.
+
+    A plain ``self.x = parameter`` takes the annotation of that parameter.
+    """
+    init = ast.parse(textwrap.dedent(inspect.getsource(RefreshOrchestrator.__init__))).body[0]
+    assert isinstance(init, ast.FunctionDef)
+    parameter_annotations = {
+        argument.arg: _annotation_text(argument.annotation)
+        for argument in init.args.args + init.args.kwonlyargs
+    }
+    assignments: dict[str, str | None] = {}
+    for node in ast.walk(init):
+        annotation: str | None = None
+        if isinstance(node, ast.AnnAssign):
+            targets = [node.target]
+            annotation = _annotation_text(node.annotation)
+        elif isinstance(node, ast.Assign):
+            targets = node.targets
+            if isinstance(node.value, ast.Name):
+                annotation = parameter_annotations.get(node.value.id)
+        else:
+            continue
+        for target in targets:
+            if (
+                isinstance(target, ast.Attribute)
+                and isinstance(target.value, ast.Name)
+                and target.value.id == "self"
+            ):
+                assignments[target.attr] = assignments.get(target.attr) or annotation
+    return assignments
+
+
+def test_protocol_is_a_typing_protocol() -> None:
+    assert Protocol in RefreshContext.__mro__
+
+
+def test_protocol_declares_exactly_the_attributes_assigned_in_init() -> None:
+    assert set(RefreshContext.__annotations__) == set(_init_assignments())
+
+
+def test_protocol_attribute_types_match_the_orchestrator_annotations() -> None:
+    declared = RefreshContext.__annotations__
+    mismatches = {
+        name: (annotation, declared[name])
+        for name, annotation in _init_assignments().items()
+        if annotation is not None
+        and declared[name] != "Any"
+        and declared[name].strip("'\"") != annotation
+    }
+    assert mismatches == {}
+
+
+def test_protocol_methods_exist_with_the_same_signature() -> None:
+    for name in PROTOCOL_METHODS:
+        assert inspect.signature(getattr(RefreshContext, name)) == inspect.signature(
+            getattr(RefreshOrchestrator, name)
+        ), name
+
+
+def test_protocol_has_no_methods_beyond_the_listed_ones() -> None:
+    declared_methods = {
+        name
+        for name, value in vars(RefreshContext).items()
+        if inspect.isfunction(value) and name not in ("__init__", "__subclasshook__")
+    }
+    assert declared_methods == set(PROTOCOL_METHODS)
