@@ -50,6 +50,11 @@ from .rust_flow_support import (
     extract_rust_parameter_types,
     get_rust_parameter_names,
 )
+from .typescript_flow_support import (
+    extract_typescript_assignment_type,
+    extract_typescript_parameter_types,
+    get_typescript_parameter_names,
+)
 
 if TYPE_CHECKING:
     from .flow_analyzer import FlowAnalyzer
@@ -92,7 +97,9 @@ def extract_local_variable_types(
         )
         var_types.update(param_types)
     elif language in ("typescript", "javascript"):
-        param_types = analyzer._extract_typescript_parameter_types(root_node, start_line)
+        param_types = extract_typescript_parameter_types(
+            root_node, start_line, analyzer._get_node_text_simple
+        )
         var_types.update(param_types)
     elif language == "java":
         param_types = extract_java_parameter_types(
@@ -161,7 +168,9 @@ def extract_local_variable_types(
             and language in ("typescript", "javascript")
             and node.type == "variable_declarator"
         ):
-            var_name, type_name = analyzer._extract_typescript_assignment_type(node)
+            var_name, type_name = extract_typescript_assignment_type(
+                node, analyzer._get_node_text_simple
+            )
             if var_name and type_name:
                 var_types[var_name] = type_name
 
@@ -338,7 +347,9 @@ def get_parameter_names(
             root_node, function_start_line, analyzer._get_node_text_simple
         )
     elif language in ("typescript", "javascript"):
-        param_names = analyzer._get_typescript_parameter_names(root_node, function_start_line)
+        param_names = get_typescript_parameter_names(
+            root_node, function_start_line, analyzer._get_node_text_simple
+        )
     elif language == "java":
         param_names = get_java_parameter_names(
             root_node, function_start_line, analyzer._get_node_text_simple

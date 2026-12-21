@@ -72,7 +72,7 @@ from .dart_flow_support import (  # noqa: F401
 from .java_flow_support import extract_java_field_types
 from .ruby_flow_support import extract_ruby_instance_attribute_types
 from .dart_flow_support import extract_dart_field_types
-from .typescript_flow_support import extract_typescript_field_types
+from .typescript_flow_support import extract_typescript_field_types  # noqa: F401
 from .call_depth import (
     build_call_graph_with_source,
     count_components_at_depth,
@@ -470,51 +470,6 @@ class FlowAnalyzer(IFlowAnalyzer):
                     key = f"{caller.id}::{field}.{target_comp.get_simple_name()}"
                     component_lookup[key] = target_comp.id
 
-    def _extract_typescript_field_assignments(
-        self,
-        root_node: Any,
-        file_component: Component,
-        component_lookup: Dict[str, str],
-        methods_by_class_suffix: Dict[str, List[Component]],
-    ) -> None:
-        """Register scoped ``<caller>::this.<field>.<method>`` keys from TS fields.
-
-        The TS call-name for ``this.svc.update()`` is literally
-        ``this.svc.update`` (see TypeScriptParser.extract_call_name), so the key
-        carries the ``this.`` prefix verbatim. Scoped to the declaring class's
-        own methods — never a bare key — so ``this.svc`` binds to the field's
-        type and not to a same-named method on another class, and so other
-        languages' resolution is unaffected.
-        """
-        for declaring_class, field, type_name in extract_typescript_field_types(
-            root_node, self._get_node_text_simple
-        ):
-            targets = [
-                comp
-                for comp in methods_by_class_suffix.get(type_name, ())
-                if comp.language in ("typescript", "javascript")
-            ]
-            local_targets = [
-                comp for comp in targets if comp.file_path == file_component.file_path
-            ]
-            if local_targets:
-                targets = local_targets
-            elif len({comp.file_path for comp in targets}) > 1:
-                # Ambiguous across files with no local declaration to prefer:
-                # register nothing rather than let build order pick a winner.
-                continue
-            if not targets:
-                continue
-            for caller in methods_by_class_suffix.get(declaring_class, ()):
-                if (
-                    caller.language not in ("typescript", "javascript")
-                    or caller.file_path != file_component.file_path
-                ):
-                    continue
-                for target_comp in targets:
-                    key = f"{caller.id}::this.{field}.{target_comp.get_simple_name()}"
-                    component_lookup[key] = target_comp.id
-
     def _extract_java_field_assignments(
         self,
         root_node: Any,
@@ -672,64 +627,6 @@ class FlowAnalyzer(IFlowAnalyzer):
         else:
             return CouplingStrength.HIGH
 
-    def _extract_typescript_assignment_type(self, node: Any) -> Tuple[Optional[str], Optional[str]]:
-        """Extract (var_name, type_name) from TypeScript variable declaration."""
-        var_name = None
-        type_name = None
-
-        for child in node.children:
-            # Get variable name
-            if child.type == "identifier":
-                var_name = self._get_node_text_simple(child)
-
-            # Get type annotation
-            elif child.type == "type_annotation":
-                for subchild in child.children:
-                    if subchild.type == "type_identifier":
-                        type_name = self._get_node_text_simple(subchild)
-
-            # Get type from constructor
-            elif child.type == "new_expression":
-                for subchild in child.children:
-                    if subchild.type == "identifier":
-                        type_name = self._get_node_text_simple(subchild)
-
-        return var_name, type_name
-
-    def _extract_typescript_parameter_types(
-        self, node: Any, function_start_line: int
-    ) -> Dict[str, str]:
-        """Extract parameter type annotations from TypeScript function definition."""
-        param_types = {}
-
-        # Look for function/method declaration at start line
-        if node.start_point[0] != function_start_line:
-            for child in node.children:
-                if child.start_point[0] <= function_start_line:
-                    param_types.update(
-                        self._extract_typescript_parameter_types(child, function_start_line)
-                    )
-            return param_types
-
-        # Extract from formal_parameters
-        for child in node.children:
-            if child.type == "formal_parameters":
-                for param_child in child.children:
-                    if param_child.type == "required_parameter":
-                        param_name = None
-                        type_name = None
-                        for subchild in param_child.children:
-                            if subchild.type == "identifier":
-                                param_name = self._get_node_text_simple(subchild)
-                            elif subchild.type == "type_annotation":
-                                for type_child in subchild.children:
-                                    if type_child.type == "type_identifier":
-                                        type_name = self._get_node_text_simple(type_child)
-                        if param_name and type_name:
-                            param_types[param_name] = type_name
-
-        return param_types
-
     def _resolve_call_with_types(
         self, call_name: str, local_var_types: Dict[str, str], component_lookup: Dict[str, str]
     ) -> Optional[str]:
@@ -784,30 +681,6 @@ class FlowAnalyzer(IFlowAnalyzer):
         self, root_node: Any, function_start_line: int, language: str
     ) -> List[str]:
         return get_parameter_names(self, root_node, function_start_line, language)
-
-    def _get_typescript_parameter_names(self, node: Any, function_start_line: int) -> List[str]:
-        """Extract TypeScript parameter names in order."""
-        param_names = []
-
-        if node.start_point[0] == function_start_line:
-            for child in node.children:
-                if child.type == "formal_parameters":
-                    for param_child in child.children:
-                        if param_child.type in ["required_parameter", "optional_parameter"]:
-                            for subchild in param_child.children:
-                                if subchild.type == "identifier":
-                                    param_names.append(self._get_node_text_simple(subchild))
-                                    break
-            if param_names:
-                return param_names
-
-        # Search children
-        for child in node.children:
-            result = self._get_typescript_parameter_names(child, function_start_line)
-            if result:
-                return result
-
-        return param_names
 
     def _store_dart_named_param_types(
         self, call_node: Any, target_function_id: str, local_var_types: Dict[str, str]
