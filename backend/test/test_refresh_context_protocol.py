@@ -25,6 +25,9 @@ PROTOCOL_METHODS = (
     "_prompt_hops",
     "_widen_stale_callers",
     "_score_business_relevance",
+    "_analysis_work_dir",
+    "_inject_merged_context",
+    "_add_undescribed_promoted",
     "_build_reverse_call_graph",
 )
 PROTOCOL_CLASS_CONSTANTS = ("LANGUAGE_SET_FIELD",)

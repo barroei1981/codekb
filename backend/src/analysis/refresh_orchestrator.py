@@ -9,8 +9,6 @@ One instance per refresh run. Not reused across runs. Not thread-safe.
 
 from __future__ import annotations
 
-import asyncio
-import dataclasses
 import re
 import subprocess
 import tarfile
@@ -18,7 +16,6 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from ..core.token_usage import operation_usage, workload_record
 from ..core.file_utils import FileScanner, discard_directory
 from ..core.logging_utils import get_logger
 from ..core.models import (
@@ -33,7 +30,7 @@ from ..core.models import (
 from .errors import GitCommandError, RefreshFailed
 from .git_ops import redact_git_url
 from .refresh import call_graph as call_graph_phase
-from .refresh import clone_diff, language_set, merge, parse_changed
+from .refresh import clone_diff, language_set, merge, parse_changed, summarize
 
 if TYPE_CHECKING:
     from ..persistence.knowledge_base_manager import KnowledgeBaseManager
@@ -536,223 +533,7 @@ class RefreshOrchestrator:
         call_graph_phase.step_rebuild_call_graph(self)
 
     def _step_summarize_changed(self) -> None:
-        """Re-summarize changed components and stale callers.
-
-        AI descriptions stay in the vector index only: callee context is read
-        from it, and nothing is written to the KB. Skipped when space creation
-        ran no summarization.
-
-        Raises:
-            RefreshFailed: If summarization fails critically.
-        """
-        plan = self._refresh_plan
-        prior_kb = self._prior_kb
-        assert plan is not None, "merge step must produce a RefreshPlan"
-        assert prior_kb is not None, "merge step must load prior KB"
-
-        if not self._creation_summarized():
-            logger.info(
-                "refresh.summarize_changed.skipped",
-                extra={
-                    "space_id": self.space_id,
-                    "reason": "no_prior_summaries",
-                },
-            )
-            self._summarization_skipped = True
-            self.codekb_service._update_pipeline_status(
-                self.space_id,
-                "REFRESHING",
-                "summarize_changed",
-                "skipped",
-                extra={"reason": "prior analysis did not include summarization"},
-            )
-            return
-
-        # If the plan is empty (identical SHA), skip summarization
-        if plan.is_empty():
-            self.codekb_service._update_pipeline_status(
-                self.space_id,
-                "REFRESHING",
-                "summarize_changed",
-                "completed",
-                extra={
-                    "summarize_total": 0,
-                    "summarize_done": 0,
-                    "summarize_percent": 0.0,
-                },
-            )
-            return
-
-        plan = self._add_undescribed_promoted(plan)
-        target_ids = plan.components_to_summarize()
-        if not target_ids:
-            self.codekb_service._update_pipeline_status(
-                self.space_id,
-                "REFRESHING",
-                "summarize_changed",
-                "completed",
-                extra={
-                    "summarize_total": 0,
-                    "summarize_done": 0,
-                    "summarize_percent": 0.0,
-                },
-            )
-            return
-
-        self.codekb_service._update_pipeline_status(
-            self.space_id,
-            "REFRESHING",
-            "summarize_changed",
-            "in_progress",
-            extra={
-                "summarize_total": len(target_ids),
-                "summarize_done": 0,
-                "summarize_percent": 0.0,
-            },
-        )
-
-        # Unchanged callees then render as CACHED DESCRIPTION, so they aren't re-described.
-        try:
-            prior_descriptions = self._load_callee_descriptions(prior_kb, target_ids)
-        except Exception as exc:
-            logger.error(
-                "refresh.summarize_changed.prior_descriptions_failed",
-                extra={"space_id": self.space_id, "error": str(exc)},
-            )
-            # Prompting with raw callee source instead would re-describe every callee.
-            raise RefreshFailed(
-                step="summarize_changed",
-                reason="prior_descriptions_unavailable",
-                detail=f"Could not read existing descriptions from the vector index: {exc}",
-            )
-
-        # Construct the summarizer
-        import time as _time
-
-        from ..vector.topdown_summarizer import TopDownSummarizer
-
-        clone_dir = self._clone_dir
-        assert clone_dir is not None
-
-        # Throttle S3 progress writes: at most once every 15 seconds
-        _last_progress_write = [0.0]
-
-        def _on_progress(done: int, total: int) -> None:
-            now = _time.monotonic()
-            if done > 0 and done < total and (now - _last_progress_write[0]) < 15.0:
-                return
-            _last_progress_write[0] = now
-            pct = round((done / total) * 100, 1) if total > 0 else 0.0
-            self.codekb_service._update_pipeline_status(
-                self.space_id,
-                "REFRESHING",
-                "summarize_changed",
-                "in_progress",
-                extra={
-                    "summarize_total": total,
-                    "summarize_done": done,
-                    "summarize_percent": pct,
-                },
-            )
-
-        summarizer = TopDownSummarizer(
-            str(clone_dir),
-            self.space_id,
-            codekb_service=self.codekb_service,
-            on_progress=_on_progress,
-            omit_low_business_relevance=self._business_behavior_enabled,
-            language_directive=self.codekb_service._resolve_analysis_language(self.space_id),
-        )
-
-        # Point the service context at the MERGED knowledge base (rebuilt call
-        # graph + freshly parsed components) for the duration of summarization.
-        # The summarizer resolves every lookup — get_components_by_depth,
-        # get_max_depth, get_call_graph_with_source, index_component_description —
-        # through codekb_service._load_context(). During a refresh the canonical KB has
-        # NOT been swapped yet, so without this injection those lookups would run
-        # against the pre-refresh KB: newly added components would be invisible
-        # (never summarized or indexed) and the prior call graph would be used
-        # instead of the rebuilt one.
-        self._inject_merged_context()
-        try:
-            summary_stats = asyncio.run(
-                summarizer.summarize_all(
-                    targets=set(target_ids), prior_descriptions=prior_descriptions
-                )
-            )
-        except Exception as exc:
-            logger.error(
-                "refresh.summarize_changed.failed",
-                extra={
-                    "space_id": self.space_id,
-                    "target_count": len(target_ids),
-                    "error": str(exc),
-                },
-            )
-            raise RefreshFailed(
-                step="summarize_changed",
-                reason="summarization_failed",
-                detail=f"Targeted summarization failed: {exc}",
-            )
-        finally:
-            # Restore repo-relative file paths and drop the merged
-            # context so readers see the still-canonical prior KB until commit_kb.
-            self._rebase_merged_paths(to_absolute=False)
-            self.codekb_service.invalidate_context(self.space_id)
-            # Recorded on every exit, so a failed run's tokens are still counted.
-            self._refresh_token_usage = operation_usage(
-                [
-                    {
-                        "token_usage": summarizer.token_usage.to_dict(),
-                        "llm_workload": workload_record(
-                            summarizer._llm, summarizer.token_usage, summarizer._bedrock_region
-                        ),
-                    }
-                ]
-            )
-            self._refresh_region = summarizer._bedrock_region
-            self._summarized_descriptions = {
-                cid: summarizer._description_cache[cid]
-                for cid in summarizer._indexed_cache
-                if summarizer._description_cache.get(cid)
-            }
-            self._vectors_upserted = len(self._summarized_descriptions)
-
-        # Stopped early: some targets still have their prior descriptions. Fail the
-        # refresh before the KB is written, so the next one repeats the same diff.
-        stop_reason = summary_stats.get("stopped_early")
-        if stop_reason:
-            raise RefreshFailed(
-                step="summarize_changed",
-                reason="stopped_early",
-                detail=self._stopped_early_remedy(stop_reason),
-            )
-
-        # Matches the total the summarizer's progress reported.
-        summarized = len(target_ids) - summary_stats.get("skipped_low_business_relevance", 0)
-        self.codekb_service._update_pipeline_status(
-            self.space_id,
-            "REFRESHING",
-            "summarize_changed",
-            "completed",
-            extra={
-                "summarize_total": summarized,
-                "summarize_done": summarized,
-                "summarize_percent": 100.0,
-                "total_analyzed": summary_stats.get("total_analyzed", 0),
-                "summarize_coverage": summary_stats.get("coverage"),
-            },
-        )
-
-        logger.info(
-            "refresh.summarize_changed.done",
-            extra={
-                "space_id": self.space_id,
-                "target_count": len(target_ids),
-                "total_analyzed": summary_stats.get("total_analyzed", 0),
-                "descriptions_indexed": len(self._summarized_descriptions),
-            },
-        )
+        summarize.step_summarize_changed(self)
 
     def _step_stage_kb(self) -> None:
         """Write knowledge_base.json.staging and source.tar.gz.staging to S3.
@@ -1303,131 +1084,23 @@ class RefreshOrchestrator:
 
     # ── Helpers ────────────────────────────────────────────────────────
 
-    def _creation_summarized(self) -> bool:
-        """True if space creation ran AI summarization. The KB can't say: it holds no AI text."""
-        steps = self.prior_status.get("pipeline_steps") or []
-        if any(s.get("step") == "summarize" and s.get("status") == "completed" for s in steps):
-            return True
-        # Older refresh code replaced pipeline_steps with its own steps, dropping "summarize".
-        return int(self.prior_status.get("vector_count") or 0) > 0
-
-    def _load_callee_descriptions(
-        self, kb: KnowledgeBase, target_ids: frozenset[str]
-    ) -> dict[str, str]:
-        """Stored descriptions of the unchanged callees that appear in the targets' prompts."""
-        # A cached target would have its own SOURCE masked, and the LLM would skip it.
-        callees = (
-            self._reachable_within(kb.call_graph, target_ids, self._prompt_hops()) - target_ids
-        )
-        if not callees:
-            return {}
-        descriptions = self.vectors_client.get_descriptions(sorted(callees))
-        logger.info(
-            "refresh.summarize_changed.prior_descriptions",
-            extra={
-                "space_id": self.space_id,
-                "callees": len(callees),
-                "with_description": len(descriptions),
-            },
-        )
-        return descriptions
 
     def _vector_count(self) -> int:
-        """Prior count, plus new descriptions, minus removed and demoted ones whose delete worked."""
-        plan = self._refresh_plan
-        assert plan is not None
-        # Re-describing an existing function overwrites its vector, so only new IDs add one.
-        prior_ids = (
-            plan.preserved_component_ids | plan.evicted_component_ids
-        ) - plan.undescribed_component_ids
-        added = len(set(self._summarized_descriptions) - prior_ids)
-        deleted = self._removed_callables | self._demoted_with_vectors
-        removed = len(deleted - set(self._vector_errors))
-        return max(0, int(self.prior_status.get("vector_count") or 0) + added - removed)
-
-    def _stopped_early_remedy(self, stop_reason: str) -> str:
-        """User-facing cause and fix; the budget figures stay in the summarizer's log."""
-        if stop_reason == "token_budget_reached":
-            # A retry repeats the same diff, so it stops at the same point until the budget rises.
-            return (
-                "AI summarization reached its token budget before finishing. Ask an "
-                "administrator to raise the token budget, then use Refresh space."
-            )
-        if stop_reason == "circuit_breaker_open":
-            return (
-                "AI summarization stopped after repeated Bedrock failures. "
-                "Use Refresh space to try again."
-            )
-        if stop_reason == "incomplete_coverage":
-            return (
-                "AI summarization finished but some functions still have no "
-                "description (the model did not return them). Use Refresh space "
-                "to try again; see the service logs for the affected functions."
-            )
-        return "AI summarization stopped early. Use Refresh space to try again."
+        return summarize.vector_count(self)
 
     def _prompt_hops(self) -> int:
-        """Call levels a summarization prompt shows below its function."""
-        from ..core.config import require_config
-
-        # call_graph_depth counts the function itself as the first level.
-        return int(require_config("analysis.call_graph_depth")) - 1
+        return summarize.prompt_hops()
 
     def _score_business_relevance(self) -> None:
-        """Re-score every callable over the rebuilt call graph, as creation does."""
-        if not self._business_behavior_enabled:
-            return
-        prior_kb = self._prior_kb
-        assert prior_kb is not None, "merge step must load prior KB"
-        from ..service.source_provider import WORK_DIR_ANALYSIS
-        from .business_relevance_analyzer import BusinessRelevanceAnalyzer
+        summarize.score_business_relevance(self)
 
-        # Path tokens count toward the score, so score the paths creation scored.
-        root = self.codekb_service.source_provider.work_path(self.space_id, WORK_DIR_ANALYSIS)
-        components = prior_kb.components
-        relative = [c.file_path for c in components]
-        for component in components:
-            component.file_path = root / component.file_path
-        metadata = prior_kb.analysis_metadata if isinstance(prior_kb.analysis_metadata, dict) else {}
-        try:
-            BusinessRelevanceAnalyzer(metadata.get("business_context")).score_components(
-                components, prior_kb.call_graph
-            )
-        finally:
-            for component, path in zip(components, relative):
-                component.file_path = path
-        tiers = {c.id: c.business_behavior.business_relevance_tier for c in components}
-        prior_low = {cid for cid, tier in self._prior_tiers.items() if tier == "low"}
-        now_low = {cid for cid, tier in tiers.items() if tier == "low"}
-        # Creation skipped these as low; now a fresh index would describe them.
-        self._promoted_ids = frozenset((prior_low - now_low) & self._stale_candidates)
-        # A fresh index would not describe these; their prior vectors are deleted.
-        self._demoted_ids = frozenset((now_low & set(self._prior_tiers)) - prior_low)
+    def _analysis_work_dir(self) -> Path:
+        from ..service.source_provider import WORK_DIR_ANALYSIS
+
+        return self.codekb_service.source_provider.work_path(self.space_id, WORK_DIR_ANALYSIS)
 
     def _add_undescribed_promoted(self, plan: RefreshPlan) -> RefreshPlan:
-        """Add promoted components that have no description yet to the plan."""
-        if not self._promoted_ids:
-            return plan
-        try:
-            described = self.vectors_client.get_descriptions(sorted(self._promoted_ids))
-        except Exception as exc:
-            # Fatal, unlike the demoted lookup: the new tiers are persisted, so a skipped
-            # promotion is never retried and the function stays undescribed for good.
-            raise RefreshFailed(
-                step="summarize_changed",
-                reason="prior_descriptions_unavailable",
-                detail=f"Could not read existing descriptions from the vector index: {exc}",
-            )
-        undescribed = self._promoted_ids - set(described)
-        if not undescribed:
-            return plan
-        plan = dataclasses.replace(plan, undescribed_component_ids=frozenset(undescribed))
-        self._refresh_plan = plan
-        logger.info(
-            "refresh.summarize_changed.promoted",
-            extra={"space_id": self.space_id, "undescribed_promoted": len(undescribed)},
-        )
-        return plan
+        return summarize.add_undescribed_promoted(self, plan)
 
     def _widen_stale_callers(
         self, prior_call_graph: dict[str, Any], new_call_graph: dict[str, Any]
