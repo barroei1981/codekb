@@ -32,7 +32,7 @@ def test_a_failed_refresh_can_be_retried_and_the_retry_clears_its_error(monkeypa
             "git_commit_hash": "old",
         },
     )
-    monkeypatch.setattr("src.service.codekb_service.build_git_env", lambda url, sub: {})
+    monkeypatch.setattr("src.service.space_runs.build_git_env", lambda url, sub: {})
     monkeypatch.setattr(svc, "_run_refresh_pipeline", MagicMock())
 
     assert svc.refresh_space("retry-after-refresh-failed")["status"] == "SUBMITTED"
@@ -49,7 +49,7 @@ def test_a_refresh_that_loses_the_claim_race_starts_nothing(monkeypatch):
         "refresh-claim-race",
         {"status": "READY", "git_url": "https://example.com/r.git", "git_commit_hash": "old"},
     )
-    monkeypatch.setattr("src.service.codekb_service.build_git_env", lambda url, sub: {})
+    monkeypatch.setattr("src.service.space_runs.build_git_env", lambda url, sub: {})
     worker = MagicMock()
     monkeypatch.setattr(svc, "_run_refresh_pipeline", worker)
     # Another request wrote status.json after our read, so our stamp is stale.

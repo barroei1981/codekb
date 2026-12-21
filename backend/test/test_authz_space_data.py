@@ -36,8 +36,8 @@ def _seed_status(svc, space_id, status_doc):
 def test_create_persists_authz_fields():
     svc = CodeKBService.instance()
     with (
-        patch("src.service.codekb_service.validate_git_url", side_effect=lambda u: u),
-        patch("src.service.codekb_service.lookup_repo_visibility", return_value="private"),
+        patch("src.service.space_runs.validate_git_url", side_effect=lambda u: u),
+        patch("src.service.space_runs.lookup_repo_visibility", return_value="private"),
         patch.object(svc, "_run_pipeline"),  # don't run the pipeline thread
     ):
         res = svc.start_analysis(GIT_URL, created_by="u@example.com", actor_sub="sub-1")

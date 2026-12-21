@@ -35,6 +35,7 @@ from src.service.codekb_service import (
     validate_git_url,
 )
 from src.service.source_acquisition import SourceAcquisition
+from src.service.space_runs import SpaceRuns
 
 _PUBLIC_IP = ipaddress.ip_address("93.184.216.34")
 
@@ -297,6 +298,7 @@ class TestApiInputParameters:
     def _codekb_service() -> CodeKBService:
         codekb_service = object.__new__(CodeKBService)
         codekb_service.source_acquisition = SourceAcquisition(codekb_service, None)
+        codekb_service.space_runs = SpaceRuns(codekb_service, None)
         return codekb_service
 
     def test_list_remote_branches_rejects_bad_scheme_before_spawning_git(self):
@@ -401,6 +403,7 @@ class TestEmbeddedCredentials:
 
     def test_start_analysis_rejects_embedded_credentials_without_persisting(self):
         codekb_service = object.__new__(CodeKBService)
+        codekb_service.space_runs = SpaceRuns(codekb_service, None)
         with patch(
             "src.service.git_url_policy.git_url_credentials_allowed", return_value=False
         ):

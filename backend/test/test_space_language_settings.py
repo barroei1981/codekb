@@ -33,8 +33,8 @@ def _seed_status(svc, space_id, status_doc):
 
 def _start(svc, **kwargs):
     with (
-        patch("src.service.codekb_service.validate_git_url", side_effect=lambda u: u),
-        patch("src.service.codekb_service.lookup_repo_visibility", return_value="public"),
+        patch("src.service.space_runs.validate_git_url", side_effect=lambda u: u),
+        patch("src.service.space_runs.lookup_repo_visibility", return_value="public"),
         patch.object(svc, "_run_pipeline"),  # no worker runs
     ):
         return svc.start_analysis(GIT_URL, **kwargs)
@@ -345,9 +345,9 @@ def _http_env():
     stack.enter_context(patch("src.api.gates.require_authorization", return_value=False))
     stack.enter_context(patch("src.api.gates.lookup_repo_visibility", return_value="public"))
     stack.enter_context(patch("src.api.gates.validate_git_url", side_effect=lambda u: u))
-    stack.enter_context(patch("src.service.codekb_service.validate_git_url",
+    stack.enter_context(patch("src.service.space_runs.validate_git_url",
                               side_effect=lambda u: u))
-    stack.enter_context(patch("src.service.codekb_service.lookup_repo_visibility",
+    stack.enter_context(patch("src.service.space_runs.lookup_repo_visibility",
                               return_value="public"))
     return stack
 

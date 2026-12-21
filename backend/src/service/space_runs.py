@@ -1,0 +1,299 @@
+"""Space runs: starting the analysis of a git repository and refreshing an analyzed space."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import TYPE_CHECKING, Any
+
+from botocore.exceptions import ClientError
+
+from ..analysis.git_ops import redact_git_url
+from ..authz.repo_key import repo_key
+from ..core.logging_utils import get_logger
+from ..gitcreds.providers import get_provider
+from ..persistence.knowledge_base_manager import KnowledgeBaseManager
+from .errors import ServiceError, SpaceNotFoundError
+from .git_access import build_git_env, lookup_repo_visibility
+from .git_url_policy import validate_git_url
+from .pipeline_pool import pipeline_pool
+
+if TYPE_CHECKING:
+    from .codekb_service import CodeKBService
+
+logger = get_logger(__name__)
+
+
+class SpaceRuns:
+    """Starts the analysis of a new git space and refreshes an existing one on the pipeline pool."""
+
+    def __init__(self, facade: "CodeKBService", kb_manager: KnowledgeBaseManager) -> None:
+        self._facade = facade
+        self.kb_manager = kb_manager
+
+    def start_analysis(
+        self,
+        git_url: str,
+        branch: str | None = None,
+        summarize: bool = False,
+        omit_low_business_relevance: bool = False,
+        space_name: str | None = None,
+        created_by: str | None = None,
+        actor_sub: str | None = None,
+        visibility: str | None = None,
+        overview_language: str | None = None,
+        analysis_language: str | None = None,
+    ) -> dict[str, Any]:
+        """Create a new space from a Git repository and start analysis.
+
+        Returns immediately with SUBMITTED status. ``visibility`` may be supplied
+        by the create gate to skip a second provider call; else looked up here.
+
+        Raises ServiceError (before any status write) if the URL scheme is not
+        allowed or the saved git token is rejected.
+        """
+        git_url = validate_git_url(git_url)
+        space_id = self._facade._generate_unique_space_id(git_url, from_git_url=True)
+        logger.info(f"Starting analysis: space={space_id}, repo={git_url}, branch={branch}")
+
+        # Record visibility before any status write; a rejected token raises here.
+        if visibility is None:
+            visibility = lookup_repo_visibility(git_url, actor_sub)
+        logger.info(f"Repo visibility: space={space_id}, visibility={visibility}")
+
+        # Write initial status to S3
+        initial_status: dict[str, Any] = {
+            "space_id": space_id,
+            "status": "ANALYZING",
+            "git_url": git_url,
+            "branch": branch,
+            "omit_low_business_relevance": omit_low_business_relevance,
+            "visibility": visibility,
+            "provider": get_provider(git_url),
+            "repo_key": repo_key(git_url),
+            "started_at": datetime.now(timezone.utc).isoformat(),
+        }
+        if space_name:
+            initial_status["space_name"] = space_name
+        if created_by:
+            initial_status["created_by"] = created_by
+            initial_status["admitted_by"] = created_by
+        if actor_sub:
+            initial_status["created_by_sub"] = actor_sub
+        # Output languages are set once here, stored verbatim (resolution
+        # validates at use). Unset stays absent, not null.
+        if overview_language is not None:
+            initial_status["overview_language"] = overview_language
+        if analysis_language is not None:
+            initial_status["analysis_language"] = analysis_language
+
+        source_dir = self._facade._analysis_work_path(space_id)
+        # Reserve before the first status write: a 429 must not leave an
+        # ANALYZING space behind.
+        with pipeline_pool().reserve("analysis", space_id) as slot:
+            self._facade._write_status(space_id, initial_status)
+            undo = lambda: self._facade._write_status(  # noqa: E731
+                space_id,
+                {
+                    **initial_status,
+                    "status": "FAILED",
+                    "error": self._facade._JOB_START_FAILED,
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                },
+            )
+            with self._facade._undo_unless_submitted(slot, undo):
+                slot.submit(
+                    self._facade._run_pipeline,
+                    space_id,
+                    source_dir,
+                    summarize,
+                    omit_low_business_relevance,
+                    lambda: self._facade._acquire_source_git(
+                        space_id, source_dir, git_url, branch, actor_sub=actor_sub
+                    ),
+                )
+
+        return {
+            "space_id": space_id,
+            "git_url": redact_git_url(git_url),
+            "branch": branch,
+            "status": "SUBMITTED",
+            "message": "Analysis started. Poll GET /api/spaces/{id}/status for progress.",
+        }
+
+    def refresh_space(
+        self,
+        space_id: str,
+        actor: str | None = None,
+        actor_sub: str | None = None,
+    ) -> dict[str, Any]:
+        """Trigger a Space Refresh for an existing git-sourced Space.
+
+        Reads prior status.json to validate that the Space exists, is READY or
+        REFRESH_FAILED, and is git-sourced.
+        Raises SpaceNotFoundError if no status.json exists.
+        Raises ServiceError(status_code=409) if current status is neither, or if
+        another request changed status.json between the read and the REFRESHING write.
+        Raises ServiceError(status_code=400) if prior status lacks a git_url (upload-sourced).
+        Writes an initial status.json with status=REFRESHING, current_step="clone",
+        refresh_started_at=<now>, refresh_actor=<actor>.
+        Dispatches _run_refresh_pipeline on the pipeline pool; raises
+        PipelineCapacityError (429), before any status write, if the pool is full.
+        Returns immediately with {"space_id": ..., "status": "SUBMITTED", "message": ...}.
+        """
+        # Read and validate prior status
+        # The ETag lets the REFRESHING write below fail if another request wrote first.
+        prior_status, etag = self._facade._read_status_with_etag(space_id)
+        if prior_status is None:
+            raise SpaceNotFoundError(space_id)
+
+        current_state = prior_status.get("status") or "UNKNOWN"
+        # A failed refresh never advanced git_commit_hash, so a retry repeats its diff.
+        if current_state not in ("READY", "REFRESH_FAILED"):
+            if current_state in ("ANALYZING", "SUMMARIZING", "REFRESHING"):
+                raise ServiceError(
+                    f"Space '{space_id}' is busy (status: {current_state}). "
+                    "Wait for the current operation to finish before refreshing.",
+                    status_code=409,
+                )
+            raise ServiceError(
+                f"Space '{space_id}' is not ready (status: {current_state}). "
+                "Space refresh requires a successfully analyzed Space.",
+                status_code=409,
+            )
+        # Overview generation keeps the Space READY, and its worker rewrites status.json without a lock.
+        if self._facade._overview_run_is_fresh(prior_status):
+            raise ServiceError(
+                f"Space '{space_id}' is generating its Space Overview. "
+                "Wait for it to finish before refreshing.",
+                status_code=409,
+            )
+
+        git_url = prior_status.get("git_url")
+        if not git_url:
+            raise ServiceError(
+                f"Space '{space_id}' is upload-sourced. "
+                f"Space refresh supports git-sourced Spaces only in this release.",
+                status_code=400,
+            )
+
+        logger.info(
+            f"Starting space refresh: space={space_id}, "
+            f"prior_commit={prior_status.get('git_commit_hash', 'unknown')}"
+        )
+
+        # Write initial REFRESHING status
+        now = datetime.now(timezone.utc).isoformat()
+        # Append a fresh refresh run to the history. The analysis pipeline_steps
+        # and all prior refresh runs are preserved so the UI can show the full
+        # timeline: initial space creation + space refresh #1..#N.
+        refresh_runs = list(prior_status.get("refresh_pipeline_runs", []))
+        refresh_runs.append({"started_at": now, "steps": []})
+        initial_status: dict[str, Any] = {
+            **prior_status,
+            "status": "REFRESHING",
+            "current_step": "clone",
+            "refresh_pipeline_runs": refresh_runs,
+            "refresh_started_at": now,
+            "updated_at": now,
+        }
+        # Drop the legacy single-run field if a prior (old-code) refresh left it.
+        initial_status.pop("refresh_pipeline_steps", None)
+        # A retry clears the failed run's error; this run writes its own on failure.
+        initial_status.pop("error", None)
+        if actor:
+            initial_status["refresh_actor"] = actor
+
+        # Reserve before the REFRESHING write: a 429 must leave the space READY.
+        with pipeline_pool().reserve("refresh", space_id) as slot:
+            # Resolve the refreshing user's git credential for this repo's host (if
+            # any) and hand the ready-built subprocess env to the worker. Built here,
+            # while we still hold the caller's sub, and before the REFRESHING write
+            # so the only step between that write and the submit is the submit.
+            git_env = build_git_env(git_url, actor_sub)
+            try:
+                self._facade._write_status(space_id, initial_status, if_match=etag)
+            except ClientError as e:
+                # Another request changed status.json after our read, e.g. a second refresh won.
+                if self._facade._is_precondition_failed(e):
+                    raise ServiceError(
+                        f"Space '{space_id}' is busy: another operation started first. "
+                        "Wait for it to finish before refreshing.",
+                        status_code=409,
+                    ) from e
+                raise
+            # Nothing has run yet, so a refresh that cannot start puts the READY
+            # record back, as a 429 leaves it.
+            with self._facade._undo_unless_submitted(
+                slot, lambda: self._facade._write_status(space_id, prior_status)
+            ):
+                slot.submit(
+                    self._facade._run_refresh_pipeline, space_id, prior_status, git_env=git_env
+                )
+
+        return {
+            "space_id": space_id,
+            "status": "SUBMITTED",
+            "message": "Space refresh started. Poll GET /api/spaces/{id}/status for progress.",
+        }
+
+    def _run_refresh_pipeline(
+        self,
+        space_id: str,
+        prior_status: dict[str, Any],
+        git_env: dict[str, str] | None = None,
+    ) -> None:
+        """Background worker: construct RefreshOrchestrator and run the pipeline.
+
+        ``git_env`` carries the refreshing user's host-scoped git credential (or
+        the credential-free base env), resolved by ``refresh_space``.
+
+        On uncaught exception, writes REFRESH_FAILED status and logs the error.
+        """
+        from ..analysis.refresh_orchestrator import RefreshOrchestrator
+        from ..vector.s3_vectors_client import S3VectorsClient
+
+        try:
+            vectors_client = S3VectorsClient()
+            orchestrator = RefreshOrchestrator(
+                space_id=space_id,
+                prior_status=prior_status,
+                kb_manager=self.kb_manager,
+                vectors_client=vectors_client,
+                codekb_service=self._facade,
+                git_env=git_env,
+            )
+            result = orchestrator.run()
+
+            # run() catches RefreshFailed internally and returns a RefreshResult
+            # with final_error_step set rather than raising, so a hard pipeline
+            # failure surfaces here rather than in the except block below. The
+            # terminal status.json (READY, or REFRESH_FAILED) is written by run() itself.
+            if result is not None and result.final_error_step:
+                logger.error(
+                    f"[refresh] Pipeline failed for {space_id} at step "
+                    f"'{result.final_error_step}' ({result.final_error_reason})"
+                )
+
+        except Exception as e:
+            logger.error(f"[refresh] Pipeline failed for {space_id}: {e}", exc_info=True)
+            existing = self._facade._read_status(space_id) or {}
+            now_iso = datetime.now(timezone.utc).isoformat()
+            # Not FAILED: git_commit_hash still names the prior commit, so a retry
+            # repeats the same diff.
+            failed_status: dict[str, Any] = {
+                **existing,
+                "space_id": space_id,
+                "status": "REFRESH_FAILED",
+                "error": f"[refresh] unexpected error: {e}",
+                "updated_at": now_iso,
+            }
+            self._facade._fail_in_progress_refresh_steps(failed_status, now_iso)
+            self._facade._write_status(space_id, failed_status)
+
+    def _fail_in_progress_refresh_steps(self, status: dict[str, Any], now_iso: str) -> None:
+        """Mark the latest refresh run's in-progress steps failed; otherwise they spin forever."""
+        runs = status.get("refresh_pipeline_runs") or []
+        for step in runs[-1].get("steps", []) if runs else []:
+            if step.get("status") == "in_progress":
+                step["status"] = "failed"
+                step["updated_at"] = now_iso

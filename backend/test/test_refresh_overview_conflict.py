@@ -30,7 +30,7 @@ def _seed(space_id: str, overview_heartbeat: datetime) -> CodeKBService:
 
 def test_a_refresh_is_refused_while_an_overview_generates(monkeypatch):
     svc = _seed("refresh-during-overview", datetime.now(timezone.utc))
-    monkeypatch.setattr("src.service.codekb_service.build_git_env", lambda url, sub: {})
+    monkeypatch.setattr("src.service.space_runs.build_git_env", lambda url, sub: {})
     worker = MagicMock()
     monkeypatch.setattr(svc, "_run_refresh_pipeline", worker)
 
@@ -47,7 +47,7 @@ def test_a_refresh_is_refused_while_an_overview_generates(monkeypatch):
 def test_a_dead_overview_run_does_not_block_a_refresh(monkeypatch):
     # Past summarization.fail_after_stale_s (12 h by default): the overview worker is gone.
     svc = _seed("refresh-after-dead-overview", datetime.now(timezone.utc) - timedelta(days=2))
-    monkeypatch.setattr("src.service.codekb_service.build_git_env", lambda url, sub: {})
+    monkeypatch.setattr("src.service.space_runs.build_git_env", lambda url, sub: {})
     monkeypatch.setattr(svc, "_run_refresh_pipeline", MagicMock())
 
     assert svc.refresh_space("refresh-after-dead-overview")["status"] == "SUBMITTED"
