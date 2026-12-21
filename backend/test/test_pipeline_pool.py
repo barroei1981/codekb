@@ -83,7 +83,10 @@ def _seed_hyperspace(svc, hyperspace_id):
 def pool():
     """A size-1 pool used in place of the process-wide one."""
     p = pp.PipelinePool(1)
-    with patch("src.service.codekb_service.pipeline_pool", return_value=p):
+    with (
+        patch("src.service.codekb_service.pipeline_pool", return_value=p),
+        patch("src.service.hyperspace_overview.pipeline_pool", return_value=p),
+    ):
         yield p
 
 
