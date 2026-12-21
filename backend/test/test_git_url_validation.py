@@ -441,15 +441,15 @@ class TestLookupRepoVisibilityUrlTokenFallback:
     def test_url_token_used_when_no_saved_token_and_flag_on(self):
         url = "https://user:ghp_tok@github.com/o/r.git"
         with patch(
-            "src.service.codekb_service.resolve_repo_credential",
+            "src.service.git_access.resolve_repo_credential",
             return_value=(None, None),
         ):
             with patch(
-                "src.service.codekb_service.git_url_credentials_allowed",
+                "src.service.git_access.git_url_credentials_allowed",
                 return_value=True,
             ):
                 with patch(
-                    "src.service.codekb_service.get_visibility", return_value="private"
+                    "src.service.git_access.get_visibility", return_value="private"
                 ) as gv:
                     assert lookup_repo_visibility(url, "sub") == "private"
         # The embedded token was passed to the provider probe, not an anonymous None.
@@ -459,15 +459,15 @@ class TestLookupRepoVisibilityUrlTokenFallback:
     def test_saved_token_takes_precedence_over_url_token(self):
         url = "https://user:ghp_url@github.com/o/r.git"
         with patch(
-            "src.service.codekb_service.resolve_repo_credential",
+            "src.service.git_access.resolve_repo_credential",
             return_value=(object(), "ghp_saved"),
         ):
             with patch(
-                "src.service.codekb_service.git_url_credentials_allowed",
+                "src.service.git_access.git_url_credentials_allowed",
                 return_value=True,
             ):
                 with patch(
-                    "src.service.codekb_service.get_visibility", return_value="private"
+                    "src.service.git_access.get_visibility", return_value="private"
                 ) as gv:
                     assert lookup_repo_visibility(url, "sub") == "private"
         passed_token = gv.call_args.args[1] if len(gv.call_args.args) > 1 else gv.call_args.kwargs["token"]
@@ -478,15 +478,15 @@ class TestLookupRepoVisibilityUrlTokenFallback:
         # the probe stays anonymous even if a token is somehow present.
         url = "https://user:ghp_tok@github.com/o/r.git"
         with patch(
-            "src.service.codekb_service.resolve_repo_credential",
+            "src.service.git_access.resolve_repo_credential",
             return_value=(None, None),
         ):
             with patch(
-                "src.service.codekb_service.git_url_credentials_allowed",
+                "src.service.git_access.git_url_credentials_allowed",
                 return_value=False,
             ):
                 with patch(
-                    "src.service.codekb_service.get_visibility", return_value="private"
+                    "src.service.git_access.get_visibility", return_value="private"
                 ) as gv:
                     assert lookup_repo_visibility(url, "sub") == "private"
         passed_token = gv.call_args.args[1] if len(gv.call_args.args) > 1 else gv.call_args.kwargs["token"]
@@ -495,15 +495,15 @@ class TestLookupRepoVisibilityUrlTokenFallback:
     def test_anonymous_when_flag_on_but_no_url_token(self):
         url = "https://github.com/o/r.git"
         with patch(
-            "src.service.codekb_service.resolve_repo_credential",
+            "src.service.git_access.resolve_repo_credential",
             return_value=(None, None),
         ):
             with patch(
-                "src.service.codekb_service.git_url_credentials_allowed",
+                "src.service.git_access.git_url_credentials_allowed",
                 return_value=True,
             ):
                 with patch(
-                    "src.service.codekb_service.get_visibility", return_value="public"
+                    "src.service.git_access.get_visibility", return_value="public"
                 ) as gv:
                     assert lookup_repo_visibility(url, "sub") == "public"
         passed_token = gv.call_args.args[1] if len(gv.call_args.args) > 1 else gv.call_args.kwargs["token"]
@@ -532,11 +532,11 @@ class TestUrlTokenReachesEveryProvider:
 
     def _run(self, url, response):
         with patch(
-            "src.service.codekb_service.resolve_repo_credential",
+            "src.service.git_access.resolve_repo_credential",
             return_value=(None, None),
         ):
             with patch(
-                "src.service.codekb_service.git_url_credentials_allowed",
+                "src.service.git_access.git_url_credentials_allowed",
                 return_value=True,
             ):
                 with patch("httpx.get", return_value=response) as http:
