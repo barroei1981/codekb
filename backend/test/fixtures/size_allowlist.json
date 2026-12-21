@@ -1,0 +1,38 @@
+{
+  "limit": 600,
+  "roots": [
+    "backend/src",
+    "frontend/src"
+  ],
+  "extensions": [
+    ".py",
+    ".ts",
+    ".tsx"
+  ],
+  "files": {
+    "backend/src/service/codekb_service.py": 4348,
+    "backend/src/analysis/refresh_orchestrator.py": 2826,
+    "backend/src/flow/flow_analyzer.py": 2194,
+    "frontend/src/pages/SpaceDetail.tsx": 2176,
+    "backend/src/parsers/dart_parser.py": 1417,
+    "backend/src/parsers/javascript_parser.py": 1377,
+    "backend/src/core/models.py": 1306,
+    "frontend/src/pages/HyperspaceDetail.tsx": 1180,
+    "backend/src/vector/topdown_summarizer.py": 1047,
+    "frontend/src/pages/AgentChat.tsx": 1023,
+    "backend/src/parsers/ruby_parser.py": 974,
+    "frontend/src/pages/CreateSpace.tsx": 967,
+    "backend/src/parsers/cpp_parser.py": 954,
+    "backend/src/core/config.py": 881,
+    "backend/src/flow/dart_flow_support.py": 879,
+    "backend/src/api/app.py": 863,
+    "backend/src/agent/codekb_agent.py": 813,
+    "backend/src/gitcreds/providers.py": 766,
+    "backend/src/parsers/csharp_parser.py": 741,
+    "backend/src/service/source_provider.py": 696,
+    "backend/src/core/tree_sitter_wrapper.py": 680,
+    "backend/src/vector/space_overview_generator.py": 675,
+    "backend/src/core/file_utils.py": 672,
+    "backend/src/analysis/code_analyzer.py": 654
+  }
+}
