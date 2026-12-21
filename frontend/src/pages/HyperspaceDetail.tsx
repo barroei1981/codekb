@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -24,12 +24,13 @@ import Link from "@cloudscape-design/components/link";
 import ProgressBar from "@cloudscape-design/components/progress-bar";
 import Icon from "@cloudscape-design/components/icon";
 import Tabs from "@cloudscape-design/components/tabs";
-import { api, isQueryable, SpaceSummary } from "../api/client";
+import { api } from "../api/client";
 import MermaidBlock from "../components/MermaidBlock";
 import CopyButton from "../components/CopyButton";
 import "../styles/markdown.css";
 import { stripLeadingTitleHeading } from "./hyperspace-detail/format";
 import HyperspaceTokenConsumption from "./hyperspace-detail/HyperspaceTokenConsumption";
+import { MIN_SPACES, useMemberEditing } from "./hyperspace-detail/useMemberEditing";
 import { useHyperspaceOverview } from "./hyperspace-detail/useHyperspaceOverview";
 import { staleReasonText, statusIndicator } from "./hyperspace-detail/status";
 
@@ -37,18 +38,6 @@ const HS_DOC_ICONS: Record<string, string> = {
   system_overview: "file",
   space_interconnections: "share",
 };
-
-/** A member row shown in the tables — merges hyperspace membership with the
- *  richer per-space summary (languages, live status) from the spaces list. */
-interface MemberRow {
-  space_id: string;
-  space_name?: string;
-  status: string;
-  component_count?: number;
-  languages?: string[];
-}
-
-const MIN_SPACES = 1;
 
 export default function HyperspaceDetail() {
   const { t } = useTranslation();
@@ -72,39 +61,44 @@ export default function HyperspaceDetail() {
     queryFn: () => api.listSpaces(),
   });
 
-  // Working (staged) edit state — initialized from the fetched hyperspace and
-  // applied only when the user clicks Save. This avoids the stale-selection
-  // pitfalls of the old modal: the page always seeds from its own fresh fetch.
-  const [memberIds, setMemberIds] = useState<string[]>([]);
-  const [baseline, setBaseline] = useState<{ ids: string[] }>({ ids: [] });
-
-  const [saving, setSaving] = useState(false);
   const [flash, setFlash] = useState<FlashbarProps.MessageDefinition[]>([]);
   const [deleteVisible, setDeleteVisible] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   const [activeTabId, setActiveTabId] = useState("overview");
 
-  // Table UI state
-  const [memberSelection, setMemberSelection] = useState<MemberRow[]>([]);
-  const [memberFilter, setMemberFilter] = useState("");
-  const [memberPage, setMemberPage] = useState(1);
-  const [addSelection, setAddSelection] = useState<SpaceSummary[]>([]);
-  const [addFilter, setAddFilter] = useState("");
-  const [addPage, setAddPage] = useState(1);
-  const pageSize = 10;
-
-  // Seed working state whenever a fresh hyperspace arrives.
-  useEffect(() => {
-    if (!hyperspace) return;
-    setMemberIds(hyperspace.space_ids);
-    setBaseline({ ids: hyperspace.space_ids });
-    setMemberSelection([]);
-    setAddSelection([]);
-  }, [hyperspace]);
-
   const showError = (msg: string) =>
     setFlash([{ type: "error", content: msg, dismissible: true, onDismiss: () => setFlash([]) }]);
+
+  const {
+    memberIds,
+    memberRows,
+    availableSpaces,
+    memberSelection,
+    setMemberSelection,
+    memberFilter,
+    setMemberFilter,
+    memberPage,
+    setMemberPage,
+    addSelection,
+    setAddSelection,
+    addFilter,
+    setAddFilter,
+    addPage,
+    setAddPage,
+    pageSize,
+    filteredMembers,
+    filteredAvailable,
+    memberPageItems,
+    addPageItems,
+    removeMembers,
+    addSpaces,
+    dirty,
+    canSave,
+    saving,
+    handleSave,
+    handleReset,
+  } = useMemberEditing(hyperspaceId, hyperspace, spaces, setFlash, showError);
 
   const {
     overviewDocDefs,
@@ -125,112 +119,6 @@ export default function HyperspaceDetail() {
     loadOverviewDoc,
     generateOverview,
   } = useHyperspaceOverview(hyperspaceId, hyperspace, showError);
-
-  // Lookup of space_id -> rich summary from the spaces list.
-  const spaceById = useMemo(() => {
-    const m = new Map<string, SpaceSummary>();
-    for (const s of spaces) m.set(s.space_id, s);
-    return m;
-  }, [spaces]);
-
-  // Member rows for the current working set. Prefer the live spaces summary;
-  // fall back to the hyperspace's enriched membership; finally mark unknown
-  // members as deleted/missing.
-  const memberRows = useMemo<MemberRow[]>(() => {
-    const enrichedById = new Map((hyperspace?.spaces ?? []).map((s) => [s.space_id, s]));
-    return memberIds.map((sid) => {
-      const live = spaceById.get(sid);
-      const enriched = enrichedById.get(sid);
-      return {
-        space_id: sid,
-        space_name: live?.space_name ?? enriched?.space_name,
-        status: live?.status ?? enriched?.status ?? "MISSING",
-        component_count: live?.component_count ?? enriched?.component_count,
-        languages: live?.languages,
-      };
-    });
-  }, [memberIds, spaceById, hyperspace]);
-
-  // Queryable spaces not already in the working member set, for the Add panel.
-  const availableSpaces = useMemo(
-    () =>
-      spaces.filter((s) => isQueryable(s.status) && !memberIds.includes(s.space_id)),
-    [spaces, memberIds],
-  );
-
-  const filteredMembers = useMemo(() => {
-    const q = memberFilter.trim().toLowerCase();
-    if (!q) return memberRows;
-    return memberRows.filter(
-      (m) =>
-        m.space_id.toLowerCase().includes(q) ||
-        (m.space_name ?? "").toLowerCase().includes(q),
-    );
-  }, [memberRows, memberFilter]);
-
-  const filteredAvailable = useMemo(() => {
-    const q = addFilter.trim().toLowerCase();
-    if (!q) return availableSpaces;
-    return availableSpaces.filter(
-      (s) =>
-        s.space_id.toLowerCase().includes(q) ||
-        (s.space_name ?? "").toLowerCase().includes(q),
-    );
-  }, [availableSpaces, addFilter]);
-
-  const memberPageItems = filteredMembers.slice((memberPage - 1) * pageSize, memberPage * pageSize);
-  const addPageItems = filteredAvailable.slice((addPage - 1) * pageSize, addPage * pageSize);
-
-  const removeMembers = (ids: string[]) => {
-    const drop = new Set(ids);
-    setMemberIds((prev) => prev.filter((id) => !drop.has(id)));
-    setMemberSelection([]);
-  };
-
-  const addSpaces = (toAdd: SpaceSummary[]) => {
-    setMemberIds((prev) => {
-      const existing = new Set(prev);
-      return [...prev, ...toAdd.map((s) => s.space_id).filter((id) => !existing.has(id))];
-    });
-    setAddSelection([]);
-  };
-
-  const membersChanged =
-    memberIds.length !== baseline.ids.length ||
-    memberIds.some((id) => !baseline.ids.includes(id));
-  const dirty = membersChanged;
-  const canSave = dirty && memberIds.length >= MIN_SPACES;
-
-  const handleSave = async () => {
-    if (!hyperspaceId || !canSave) return;
-    setSaving(true);
-    setFlash([]);
-    try {
-      await api.updateHyperspace(hyperspaceId, {
-        space_ids: memberIds,
-      });
-      setFlash([
-        {
-          type: "success",
-          content: t("hyperspaceDetail.flashUpdated"),
-          dismissible: true,
-          onDismiss: () => setFlash([]),
-        },
-      ]);
-      await queryClient.invalidateQueries({ queryKey: ["hyperspace", hyperspaceId] });
-      queryClient.invalidateQueries({ queryKey: ["hyperspaces"] });
-    } catch (e: any) {
-      showError(e.message || t("hyperspaceDetail.updateFailed"));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleReset = () => {
-    setMemberIds(baseline.ids);
-    setMemberSelection([]);
-    setAddSelection([]);
-  };
 
   const handleDelete = async () => {
     if (!hyperspaceId) return;
