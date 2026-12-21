@@ -18,7 +18,9 @@ their last segment (``Billing::AuditLog`` -> ``AuditLog``) so they line up with
 the class names used to build ``component_lookup``.
 """
 
-from typing import Any, Callable, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+from ..core.models import Component
 
 
 # Reads the source text of an AST node. The flow analyzer passes its own
@@ -163,3 +165,19 @@ def extract_ruby_instance_attribute_types(
 
     visit(root_node)
     return results
+
+
+def extract_ruby_instance_assignments(
+    root_node: Any,
+    component_lookup: Dict[str, str],
+    methods_by_class_suffix: Dict[str, List[Component]],
+    get_node_text_fn: NodeTextFn,
+) -> None:
+    """Register ``@ivar.method`` lookup keys from ``@ivar = Foo.new``.
+
+    The Ruby analogue of ``python_flow_support.extract_instance_assignments``, which does
+    the same for Python's ``self.attr = ClassName()``.
+    """
+    for ivar, class_name in extract_ruby_instance_attribute_types(root_node, get_node_text_fn):
+        for target_comp in methods_by_class_suffix.get(class_name, ()):
+            component_lookup[f"{ivar}.{target_comp.get_simple_name()}"] = target_comp.id

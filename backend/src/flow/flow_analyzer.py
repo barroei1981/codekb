@@ -70,7 +70,7 @@ from .dart_flow_support import (  # noqa: F401
 )
 
 from .java_flow_support import extract_java_field_types  # noqa: F401
-from .ruby_flow_support import extract_ruby_instance_attribute_types
+from .ruby_flow_support import extract_ruby_instance_attribute_types  # noqa: F401
 from .dart_flow_support import extract_dart_field_types  # noqa: F401
 from . import dart_type_flow_support
 from .typescript_flow_support import extract_typescript_field_types  # noqa: F401
@@ -412,23 +412,6 @@ class FlowAnalyzer(IFlowAnalyzer):
         self, call_name: str, caller_component: str, component_lookup: Dict[str, str]
     ) -> Optional[str]:
         return resolve_call_with_scope(self, call_name, caller_component, component_lookup)
-
-    def _extract_ruby_instance_assignments(
-        self,
-        root_node: Any,
-        component_lookup: Dict[str, str],
-        methods_by_class_suffix: Dict[str, List[Component]],
-    ) -> None:
-        """Register ``@ivar.method`` lookup keys from ``@ivar = Foo.new``.
-
-        The Ruby analogue of :meth:`_extract_instance_assignments`, which does
-        the same for Python's ``self.attr = ClassName()``.
-        """
-        for ivar, class_name in extract_ruby_instance_attribute_types(
-            root_node, self._get_node_text_simple
-        ):
-            for target_comp in methods_by_class_suffix.get(class_name, ()):
-                component_lookup[f"{ivar}.{target_comp.get_simple_name()}"] = target_comp.id
 
     def _get_node_text_simple(self, node: Any) -> str:
         return get_node_text_simple(self, node)
