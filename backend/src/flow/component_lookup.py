@@ -13,6 +13,7 @@ from .csharp_flow_support import (
     ExtensionMethodIndex,
     extract_csharp_extension_receiver_type,
 )
+from .python_flow_support import extract_instance_assignments
 
 if TYPE_CHECKING:
     from .flow_analyzer import FlowAnalyzer
@@ -111,7 +112,7 @@ def build_component_lookup(analyzer: "FlowAnalyzer", components: List[Component]
             component_lookup[f"self.{simple_name}"] = comp.id
             component_lookup[f"{class_name}.{simple_name}"] = comp.id
 
-            # _extract_instance_assignments previously matched methods with
+            # extract_instance_assignments previously matched methods with
             # parent_component.endswith(f".{class_name}").  Index every
             # suffix that begins after a dot to preserve that behavior for
             # both simple (Class) and qualified (module.Class) call names.
@@ -416,11 +417,11 @@ def add_instance_attribute_mappings(
                 # The AST is identical to a fresh parse, so the instance-attribute
                 # mappings (and thus the call graph) are unchanged.
                 syntax_tree = get_cached_syntax_tree(analyzer, comp)
-                analyzer._extract_instance_assignments(
+                extract_instance_assignments(
                     syntax_tree,
-                    comp,
                     component_lookup,
                     methods_by_class_suffix,
+                    analyzer._get_node_text_simple,
                 )
             except Exception as e:
                 logger.debug(f"Failed to parse __init__ method {comp.id}: {e}")

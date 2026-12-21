@@ -39,6 +39,11 @@ from .php_flow_support import (
     extract_php_parameter_types,
     get_php_parameter_names,
 )
+from .python_flow_support import (
+    extract_python_assignment_type,
+    extract_python_parameter_types,
+    get_python_parameter_names,
+)
 from .ruby_flow_support import extract_ruby_assignment_type, get_ruby_parameter_names
 from .rust_flow_support import (
     extract_rust_assignment_type,
@@ -82,7 +87,9 @@ def extract_local_variable_types(
 
     # Second, extract function parameters with type annotations (local)
     if language == "python":
-        param_types = analyzer._extract_python_parameter_types(root_node, start_line)
+        param_types = extract_python_parameter_types(
+            root_node, start_line, analyzer._get_node_text_simple
+        )
         var_types.update(param_types)
     elif language in ("typescript", "javascript"):
         param_types = analyzer._extract_typescript_parameter_types(root_node, start_line)
@@ -142,7 +149,9 @@ def extract_local_variable_types(
 
         # Python: assignment node
         if in_range and language == "python" and node.type == "assignment":
-            var_name, type_name = analyzer._extract_python_assignment_type(node)
+            var_name, type_name = extract_python_assignment_type(
+                node, analyzer._get_node_text_simple
+            )
             if var_name and type_name:
                 var_types[var_name] = type_name
 
@@ -325,7 +334,9 @@ def get_parameter_names(
     param_names = []
 
     if language == "python":
-        param_names = analyzer._get_python_parameter_names(root_node, function_start_line)
+        param_names = get_python_parameter_names(
+            root_node, function_start_line, analyzer._get_node_text_simple
+        )
     elif language in ("typescript", "javascript"):
         param_names = analyzer._get_typescript_parameter_names(root_node, function_start_line)
     elif language == "java":
