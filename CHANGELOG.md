@@ -12,6 +12,13 @@ infrastructure together.
 <!-- Add entries here as changes merge to main. Group them under the headings
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
+### Added
+- A repository can exclude paths from analysis with a `.codekbignore` file at its
+  root. It uses the syntax of the existing exclusion patterns and adds `!` to
+  re-include a file under an excluded directory. Analysis and refresh both read it,
+  and the space status records the accepted lines and the rejected ones. See
+  [Configuration](docs/configuration.md#per-repository-exclusions-codekbignore).
+
 ### Fixed
 - Upgraded `fastapi` to 0.168.3 to address
   [GHSA-f56c-v883-vx8r](https://github.com/fastapi/fastapi/security/advisories/GHSA-f56c-v883-vx8r),
