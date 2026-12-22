@@ -24,6 +24,8 @@ from ...authz.errors import ReadDenied
 from ...authz.scope import resolve_scope
 from ...authz.startup import require_authorization
 from ...service.codekb_service import SpaceNotFoundError, agent_hopper_enabled
+from ...core.llm_settings import ModelNotAllowed, Workload
+from ...core.llm_settings import resolve as resolve_llm_settings
 from ...core.logging_utils import get_logger, format_payload
 from ...core.token_usage import pricing_url
 from ..auth import current_auth_context, require_current_user
@@ -36,6 +38,7 @@ router = APIRouter()
 def _require_agent_hopper_enabled() -> None:
     if not agent_hopper_enabled():
         raise HTTPException(status_code=403, detail="Agent Hopper is disabled on this instance.")
+
 
 _SSE_HEADERS = {
     "Cache-Control": "no-cache",
@@ -65,6 +68,14 @@ class AgentRequest(BaseModel):
         default=None,
         description="Prior conversation history (Bedrock message format). Omit for new conversation.",
     )
+    model_id: Optional[str] = Field(
+        default=None,
+        max_length=256,
+        description=(
+            "Model for this answer, from the deployment's allowed models "
+            "(GET /api/config). Omit for the chat default."
+        ),
+    )
 
 
 class AgentResponse(BaseModel):
@@ -76,6 +87,7 @@ class AgentResponse(BaseModel):
     history: List[Any]
     token_usage: Optional[dict] = None
     pricing_url: Optional[str] = None
+    model_id: Optional[str] = None
 
 
 def _no_access_history(body: AgentRequest) -> list:
@@ -84,6 +96,22 @@ def _no_access_history(body: AgentRequest) -> list:
     history.append({"role": "user", "content": body.message})
     history.append({"role": "assistant", "content": _NO_ACCESS_MESSAGE})
     return history
+
+
+def _chat_model_id(body: AgentRequest) -> str:
+    """The model that will answer: the requested one, or the chat default.
+
+    Raises HTTP 400 for a model that is not allowed, before any answer starts.
+    """
+    try:
+        return resolve_llm_settings(Workload.CHAT, body.model_id).model_id
+    except ModelNotAllowed as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+def _model_choice(body: AgentRequest) -> dict:
+    """The ``model_id`` keyword for the agent call, empty when the caller made no choice."""
+    return {} if body.model_id is None else {"model_id": body.model_id}
 
 
 async def _resolve_agent_scope(request: Request, body: AgentRequest) -> Optional[List[str]]:
@@ -112,6 +140,7 @@ async def agent_chat(body: AgentRequest, request: Request) -> dict:
     """Send a message to the CodeKB agent (full response)."""
     require_current_user(request)
     _require_agent_hopper_enabled()
+    model_id = _chat_model_id(body)
     space_ids = await _resolve_agent_scope(request, body)
     # Authz on, nothing readable → answer without running the model (and never let
     # an empty scope fall through to "all spaces").
@@ -137,6 +166,7 @@ async def agent_chat(body: AgentRequest, request: Request) -> dict:
             body.message,
             mode=body.mode,
             history=body.history,
+            **_model_choice(body),
         )
         return {
             "space_ids": space_ids,
@@ -145,6 +175,7 @@ async def agent_chat(body: AgentRequest, request: Request) -> dict:
             "history": updated_history,
             "token_usage": token_usage,
             "pricing_url": pricing_url(),
+            "model_id": model_id,
         }
     except SpaceNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
@@ -163,10 +194,11 @@ async def agent_chat_stream(body: AgentRequest, request: Request):
       - event: tool_result — tool output (data: {toolUseId, result})
       - event: reasoning   — incremental thinking text (data: {text})
       - event: text        — incremental text (data: {text})
-      - event: done        — final response + updated history (data: {response, history})
+      - event: done        — final response (data: {response, token_usage, pricing_url, model_id})
     """
     require_current_user(request)
     _require_agent_hopper_enabled()
+    _chat_model_id(body)
     # Resolve scope BEFORE the stream starts: once SSE is flowing we can't return
     # an HTTP error, so an AuthzError here must surface as a normal response.
     space_ids = await _resolve_agent_scope(request, body)
@@ -187,6 +219,7 @@ async def agent_chat_stream(body: AgentRequest, request: Request):
             body.message,
             mode=body.mode,
             history=body.history,
+            **_model_choice(body),
         ),
         media_type="text/event-stream",
         headers=_SSE_HEADERS,

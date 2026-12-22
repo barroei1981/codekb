@@ -17,7 +17,11 @@ The model-bound fields (thinking, effort, budget_tokens) only
 make sense for one model: the same value is accepted by one model and rejected
 by another. A workload that sets its own ``model_id`` therefore does not
 inherit them from ``llm.defaults``; it uses its own values or the model's
-default.
+default. A model chosen per call (a space or a chat) is treated the same way.
+
+A per-call model must be on the deployment's allowed list
+(``llm.allowed_models`` plus every workload's own model); any other id is
+refused with :class:`ModelNotAllowed`.
 
 Thinking and effort values are sent to the API unchanged and are not checked
 against a list here, so a value introduced by a new model works without a
@@ -41,6 +45,14 @@ MODEL_DEFAULT = "model_default"
 
 # Legacy extended thinking needs room for the answer above the thinking budget.
 _ENABLED_ANSWER_HEADROOM = 1024
+
+
+class ModelNotAllowed(ValueError):
+    """The requested model is not on the deployment's allowed list."""
+
+    def __init__(self, model_id: str) -> None:
+        super().__init__(f"Model '{model_id}' is not allowed in this deployment.")
+        self.model_id = model_id
 
 
 class Workload(Enum):
@@ -158,12 +170,50 @@ def _clean(value: Any) -> Any:
     return value.strip() if isinstance(value, str) else value
 
 
-def resolve(workload: Workload) -> LlmSettings:
+def allowed_models() -> list[str]:
+    """Model ids a space or a chat may choose: the configured list, then every workload's model.
+
+    ``llm.allowed_models`` empty means only the workloads' own models. A
+    workload's own model is always allowed, so the default is never refused.
+
+    Raises:
+        ConfigurationError: ``llm.allowed_models`` is not a list of ids without whitespace.
+    """
+    from .config import get_config  # lazy: config imports this module
+    from .logging_utils import ConfigurationError
+
+    configured = get_config("llm.allowed_models", None) or []
+    if not isinstance(configured, list) or any(
+        not isinstance(model_id, str) or not model_id or model_id.split() != [model_id]
+        for model_id in configured
+    ):
+        raise ConfigurationError(
+            "llm.allowed_models (CODEKB_LLM_ALLOWED_MODELS) must be a list of model ids "
+            "without whitespace"
+        )
+    workload_models = [resolve(workload).model_id for workload in Workload]
+    return list(dict.fromkeys([*configured, *workload_models]))
+
+
+def _configured_model_id(workload_cfg: Dict[str, Any], defaults_cfg: Dict[str, Any]) -> Any:
+    """The model id the configuration gives a workload, before any per-call choice."""
+    for raw in (workload_cfg.get("model_id"), defaults_cfg.get("model_id")):
+        if not _is_unset(raw):
+            return _clean(raw)
+    return None
+
+
+def resolve(workload: Workload, model_override: Optional[str] = None) -> LlmSettings:
     """Resolve the settings for ``workload`` from the loaded configuration.
+
+    ``model_override`` is a model chosen for one space or chat. It replaces the
+    configured model and, like a workload's own model, keeps the shared
+    thinking and effort out. Naming the model already in effect changes nothing.
 
     Raises:
         ConfigurationError: max_tokens or budget_tokens is not a positive int,
             or thinking is "enabled" without a budget.
+        ModelNotAllowed: ``model_override`` is not on the allowed list.
     """
     from .config import get_config  # lazy: config imports this module
     from .logging_utils import ConfigurationError
@@ -176,11 +226,22 @@ def resolve(workload: Workload) -> LlmSettings:
         )
 
     own_model = not _is_unset(workload_cfg.get("model_id"))
+    chosen_model = None if _is_unset(model_override) else _clean(model_override)
+    if chosen_model is not None and chosen_model != _configured_model_id(
+        workload_cfg, defaults_cfg
+    ):
+        if chosen_model not in allowed_models():
+            raise ModelNotAllowed(chosen_model)
+        own_model = True
+    else:
+        chosen_model = None
     values: Dict[str, Any] = {}
     sources: Dict[str, str] = {}
     for name in ("model_id", "max_tokens", *_MODEL_BOUND_FIELDS):
         layers = [(f"llm.workloads.{workload.value}.{name}", workload_cfg.get(name))]
-        if not (own_model and name in _MODEL_BOUND_FIELDS):
+        if name == "model_id" and chosen_model is not None:
+            layers = [("override", chosen_model)]
+        elif not (own_model and name in _MODEL_BOUND_FIELDS):
             layers.append((f"llm.defaults.{name}", defaults_cfg.get(name)))
         for source, raw in layers:
             if not _is_unset(raw):

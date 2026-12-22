@@ -8,7 +8,7 @@ from fastapi import APIRouter, Request
 from ...authz.deployment_permissions import permissions_for
 from ...gitcreds.providers import enabled_provider_ids
 from ...core.config import get_config, require_config
-from ...core.llm_settings import MODEL_DEFAULT, Workload
+from ...core.llm_settings import MODEL_DEFAULT, Workload, allowed_models
 from ...core.llm_settings import resolve as resolve_llm_settings
 from ...core.llm_startup_check import startup_check_status
 from ...core.logging_utils import get_logger
@@ -175,6 +175,7 @@ def _models() -> dict:
             {
                 "workload": workload.value,
                 "model_id": settings.model_id,
+                "default_model": settings.model_id,
                 # None when no thinking field is sent and the model's default applies.
                 "thinking": None if settings.thinking == MODEL_DEFAULT else settings.thinking,
                 "effort": settings.effort,
@@ -189,6 +190,7 @@ def _models() -> dict:
         )
     return {
         "defaults": defaults,
+        "allowed_models": allowed_models(),
         "workloads": workloads,
         "embedding_model_id": str(require_config("storage.s3_vectors.embedding_model")),
     }

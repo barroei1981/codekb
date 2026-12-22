@@ -13,6 +13,10 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- Agent Hopper chat requests can name a model with `model_id`, chosen from the models the
+  deployment allows: the workload models plus `CODEKB_LLM_ALLOWED_MODELS`. Any other id is refused
+  with 400. `GET /api/config` lists the allowed models and each workload's default, the chat
+  response and its `done` event name the model that answered, and startup tries each allowed model.
 - Optional AI gateway for text generation: with `CODEKB_LLM_GATEWAY_ENABLED=true`, summaries,
   business context, overviews and chat go to `CODEKB_LLM_GATEWAY_BASE_URL` (HTTPS, Bedrock
   runtime API) instead of Bedrock, with the key read from the variable named by

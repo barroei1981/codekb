@@ -25,6 +25,7 @@ from .config import get_config, require_config
 from .llm_settings import (
     LlmSettings,
     Workload,
+    allowed_models,
     anthropic_request_fields,
     legacy_setting_warnings,
     resolve,
@@ -55,10 +56,12 @@ def startup_check_status(workload: Workload) -> str:
 def validate_llm_settings() -> List[LlmSettings]:
     """Resolve every workload's settings, raising on the first invalid one.
 
-    Returns the resolved settings, in workload order, for the probe.
+    Returns the resolved settings, in workload order, for the probe, followed by
+    the chat workload's settings for every allowed model no workload uses.
 
     Raises:
-        ConfigurationError: a workload has no model, or a setting is invalid.
+        ConfigurationError: a workload has no model, a setting is invalid, or an
+            allowed model id is malformed.
     """
     resolved: List[LlmSettings] = []
     for workload in Workload:
@@ -72,6 +75,12 @@ def validate_llm_settings() -> List[LlmSettings]:
                 f"or {workload.env_var('model_id')}"
             )
         resolved.append(settings)
+    workload_models = {settings.model_id for settings in resolved}
+    resolved.extend(
+        resolve(Workload.CHAT, model_id)
+        for model_id in allowed_models()
+        if model_id not in workload_models
+    )
     for warning in legacy_setting_warnings():
         logger.warning(warning)
     return resolved
@@ -171,4 +180,5 @@ def probe_llm_settings(
 
 def _record(members: List[LlmSettings], status: str) -> None:
     for settings in members:
-        _probe_results[settings.workload] = status
+        if settings.sources.get("model_id") != "override":
+            _probe_results[settings.workload] = status
