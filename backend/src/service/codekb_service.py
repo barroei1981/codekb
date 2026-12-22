@@ -52,6 +52,7 @@ from .source_acquisition import SourceAcquisition
 from .space_catalog import SpaceCatalog, SpaceLanguageSettingsView
 from .space_context import SpaceContext
 from .space_lock import SpaceLock
+from .space_history import SpaceHistory
 from .space_ids import (  # noqa: F401  re-exported
     _slugify_to_space_id, generate_space_id, generate_space_id_from_name, generate_unique_space_id,
 )
@@ -151,6 +152,7 @@ class CodeKBService:
         self.catalog = SpaceCatalog(self)
         self.status_store = SpaceStatusStore(self)
         self.context = SpaceContext(self)
+        self.history = SpaceHistory(self.kb_manager)
 
     @cached_property
     def space_lock(self) -> SpaceLock:

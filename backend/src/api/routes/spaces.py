@@ -26,8 +26,10 @@ from ...service.codekb_service import CodeKBService
 from ..auth import current_auth_context, require_current_user
 from ..error_bodies import space_busy_response
 from ..gates import gate_read, gate_repo_read, gate_write
+from . import space_history
 
 router = APIRouter()
+router.include_router(space_history.router)
 logger = get_logger(__name__)
 
 

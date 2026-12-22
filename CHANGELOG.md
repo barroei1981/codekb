@@ -13,6 +13,12 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- Space history: every successful analysis and refresh records one size point (time,
+  commit, component counts by type and language, files, lines and call-graph entries),
+  and `GET /api/spaces/{id}/trend` returns a readable space's points oldest first.
+  Spaces analysed earlier have no points until their next successful run. The setting
+  `history.max_points` limits the points returned (see
+  [Configuration](docs/configuration.md#history)).
 - Space lock core: a per-space lease kept in the knowledge-base bucket with S3
   conditional writes, with its settings `CODEKB_LOCK_LEASE_SECONDS`,
   `CODEKB_LOCK_RENEW_SECONDS` and `CODEKB_LOCK_STOP_POLL_SECONDS` (see

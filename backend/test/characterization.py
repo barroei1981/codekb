@@ -155,6 +155,9 @@ def snapshot_bucket(s3_client: Any, bucket: str, prefix: str) -> dict[str, Any]:
     pages = s3_client.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix)
     for page in pages:
         for entry in page.get("Contents", []):
+            # A history point is named by its run's time and id, which no golden can pin.
+            if "/history/" in entry["Key"]:
+                continue
             body = s3_client.get_object(Bucket=bucket, Key=entry["Key"])["Body"].read()
             try:
                 snapshot[entry["Key"]] = json.loads(body)

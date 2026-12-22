@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+import uuid
 from typing import TYPE_CHECKING, Any
 
 from ...core.logging_utils import get_logger
@@ -194,6 +195,14 @@ def step_mark_overviews_stale(ctx: RefreshContext) -> None:
         "mark_overviews_stale",
         "completed",
         extra=final_extra,
+    )
+    ctx.codekb_service.history.append(
+        ctx.space_id,
+        "refresh",
+        uuid.uuid4().hex,
+        prior_kb,
+        current.get("statistics") or {},
+        ctx._new_commit_hash,
     )
 
 
