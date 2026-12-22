@@ -18,7 +18,8 @@ from .audit_log import AuditActor, AuditLog, safe_text
 
 logger = logging.getLogger(__name__)
 
-_FAILED_STATUSES = frozenset({"FAILED", "REFRESH_FAILED"})
+# A stopped refresh published nothing, so the change it asked for did not happen.
+_FAILED_STATUSES = frozenset({"FAILED", "REFRESH_FAILED", "STOPPED"})
 _OVERVIEW_KINDS = frozenset({"space_overview", "hyperspace_overview"})
 
 

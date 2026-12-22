@@ -171,6 +171,31 @@ def test_refresh_that_ends_in_refresh_failed_writes_a_failed_entry(svc, client, 
     assert entries[1]["detail"] == {"error": "clone of https://h/r failed"}
 
 
+def test_refresh_stopped_by_a_user_writes_a_failed_entry(svc, client, monkeypatch):
+    _seed_space(svc, "audit-refresh-stopped")
+
+    def stopped_worker(space_id, prior_status, git_env=None, control=None):
+        svc._write_status(
+            space_id,
+            {
+                **prior_status,
+                "status": "STOPPED",
+                "error": "[refresh] merge: stopped by user",
+                "stop_reason": "stopped",
+            },
+        )
+
+    monkeypatch.setattr(svc, "_run_refresh_pipeline", stopped_worker)
+
+    assert client.post("/api/spaces/audit-refresh-stopped/refresh").status_code == 202
+
+    entries = wait_for_entries(
+        svc.kb_manager.s3_client, "audit-refresh-stopped", lambda found: len(found) == 2
+    )
+    assert _outcomes(entries) == ["allowed", "failed"]
+    assert entries[1]["detail"] == {"error": "[refresh] merge: stopped by user"}
+
+
 def test_refresh_refused_for_a_busy_space_writes_a_denied_entry(svc, client, blocked_refresh):
     _seed_space(svc, "audit-refresh-busy")
     assert client.post("/api/spaces/audit-refresh-busy/refresh").status_code == 202
