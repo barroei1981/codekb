@@ -13,6 +13,16 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- Pre-analysis estimate: `POST /api/spaces/estimate` (`git_url` and `branch`, or the `estimate_id`
+  of an archive sent to the URL from `POST /api/spaces/estimate/upload-url`) starts a short job in
+  the pipeline pool and answers 202; `GET /api/spaces/estimates/{id}` returns the file count, the
+  estimated input and output tokens, the cost at configured prices, the duration and the assumptions
+  behind them, and `DELETE` cancels. The estimate parses the source with the exclusions of an
+  analysis and calls no model. New settings: `CODEKB_ESTIMATE_TOKENS_PER_DESCRIPTION`,
+  `CODEKB_ESTIMATE_DESCRIPTIONS_PER_FUNCTION`, `CODEKB_ESTIMATE_CHARS_PER_TOKEN`,
+  `CODEKB_ESTIMATE_PRICE_INPUT_USD_PER_MILLION`, `CODEKB_ESTIMATE_PRICE_OUTPUT_USD_PER_MILLION`,
+  `CODEKB_ESTIMATE_SECONDS_PER_REQUEST` and `CODEKB_ESTIMATE_TTL_HOURS`. See
+  [Configuration](docs/configuration.md#estimates).
 - CDK deployment: CloudFront forwards the provider signature, token and event headers on
   `/api/webhooks/*` only, through a dedicated behavior and origin request policy, so push webhooks
   verify behind the reference deployment. `npm test` in `infra/cdk` now checks the synthesized

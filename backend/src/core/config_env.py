@@ -114,6 +114,14 @@ ENV_OVERRIDES: Dict[str, str] = {
     # Push webhooks
     "CODEKB_WEBHOOK_MAX_BODY_BYTES": "webhooks.max_body_bytes",
     "CODEKB_WEBHOOK_SECRET_CACHE_SECONDS": "webhooks.secret_cache_seconds",
+    # Pre-analysis estimates
+    "CODEKB_ESTIMATE_TOKENS_PER_DESCRIPTION": "estimates.tokens_per_description",
+    "CODEKB_ESTIMATE_DESCRIPTIONS_PER_FUNCTION": "estimates.descriptions_per_function",
+    "CODEKB_ESTIMATE_CHARS_PER_TOKEN": "estimates.chars_per_token",
+    "CODEKB_ESTIMATE_PRICE_INPUT_USD_PER_MILLION": "estimates.price_input_usd_per_million",
+    "CODEKB_ESTIMATE_PRICE_OUTPUT_USD_PER_MILLION": "estimates.price_output_usd_per_million",
+    "CODEKB_ESTIMATE_SECONDS_PER_REQUEST": "estimates.seconds_per_request",
+    "CODEKB_ESTIMATE_TTL_HOURS": "estimates.ttl_hours",
     # Local source cache. The root is deliberately not configurable — see
     # SOURCE_CACHE_ROOT in service/source_provider.py.
     "CODEKB_SOURCE_CACHE_MAX_SIZE_GB": "source_cache.max_size_gb",
@@ -157,6 +165,8 @@ INT_ENV_VARS: set = {
     "OTEL_CLOUDWATCH_LOG_STREAM_ROTATION_MINUTES",
     "CODEKB_AUTHZ_REPO_CACHE_TTL_HOURS",
     "CODEKB_AUTHZ_REPO_CACHE_MAXSIZE",
+    "CODEKB_ESTIMATE_TOKENS_PER_DESCRIPTION",
+    "CODEKB_ESTIMATE_TTL_HOURS",
     *workload_int_env_vars(),
 }
 
@@ -177,6 +187,11 @@ EMPTY_IS_UNSET_ENV_VARS: set = {
 FLOAT_ENV_VARS: set = {
     "CODEKB_SOURCE_CACHE_MAX_SIZE_GB",
     "CODEKB_SOURCE_CACHE_REFRESH_CHECK_TTL_HOURS",
+    "CODEKB_ESTIMATE_DESCRIPTIONS_PER_FUNCTION",
+    "CODEKB_ESTIMATE_CHARS_PER_TOKEN",
+    "CODEKB_ESTIMATE_PRICE_INPUT_USD_PER_MILLION",
+    "CODEKB_ESTIMATE_PRICE_OUTPUT_USD_PER_MILLION",
+    "CODEKB_ESTIMATE_SECONDS_PER_REQUEST",
 }
 
 # Environment variables whose values must be coerced to bool

@@ -98,6 +98,26 @@ def safe_extract_zip(zf: zipfile.ZipFile, dest: Path, max_extract_bytes: int) ->
     zf.extractall(dest)
 
 
+def extract_zip_flattening_single_root(zip_path: Path, dest: Path, max_extract_bytes: int) -> None:
+    """Extract ``zip_path`` into ``dest`` through ``safe_extract_zip``; a lone root folder is flattened.
+
+    Raises:
+        zipfile.BadZipFile, ValueError: as ``safe_extract_zip`` and ``zipfile.ZipFile`` do.
+    """
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        safe_extract_zip(zf, dest, max_extract_bytes)
+    # Rename to a temp name first to avoid conflicts when a child has
+    # the same name as the root dir (e.g. Foo/Foo/...).
+    entries = list(dest.iterdir())
+    if len(entries) == 1 and entries[0].is_dir():
+        single_dir = entries[0]
+        tmp = single_dir.with_name(single_dir.name + "__tmp")
+        single_dir.rename(tmp)
+        for item in tmp.iterdir():
+            item.rename(dest / item.name)
+        tmp.rmdir()
+
+
 class UploadIntake:
     """Hands out presigned upload URLs and starts the analysis of an uploaded source zip."""
 

@@ -90,6 +90,30 @@
     ]
   ],
   [
+    "/api/spaces/estimate",
+    [
+      "POST"
+    ]
+  ],
+  [
+    "/api/spaces/estimate/upload-url",
+    [
+      "POST"
+    ]
+  ],
+  [
+    "/api/spaces/estimates/{estimate_id}",
+    [
+      "DELETE"
+    ]
+  ],
+  [
+    "/api/spaces/estimates/{estimate_id}",
+    [
+      "GET"
+    ]
+  ],
+  [
     "/api/spaces/git-branches",
     [
       "GET"

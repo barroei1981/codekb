@@ -122,14 +122,14 @@ _DESCRIPTION_PROMPT = (
 # we pack in words. A programming-language word costs roughly two tokens, and a
 # safety margin keeps us clear of the ceiling even when that estimate is light —
 # so a 1000-token budget yields floor(1000 / 2 * 0.9) = 450 words.
-_TOKENS_PER_WORD = 2
+TOKENS_PER_WORD = 2
 _TOKEN_SAFETY_MARGIN = 0.10
 
 # Words the fixed scaffolding (instruction + security rules + markers) adds to
 # every prompt, measured once with an empty data block. Subtracted from the word
 # budget so the DATA BLOCK the packer builds, plus this overhead, stays within
 # the operator's token limit.
-_INSTRUCTION_OVERHEAD_WORDS = len(build_prompt(_DESCRIPTION_PROMPT, "").split())
+INSTRUCTION_OVERHEAD_WORDS = len(build_prompt(_DESCRIPTION_PROMPT, "").split())
 
 # Outcome of one describe call — drives the adaptive retry. OK: valid JSON (may
 # still omit some ids). TRUNCATED: the model hit its output max_tokens, so the
@@ -331,7 +331,7 @@ class TopDownSummarizer:
     def _word_budget_from_tokens(self, token_budget: int) -> int:
         """Per-call data-block WORD budget derived from a TOKEN budget.
 
-        Converts tokens → words (``_TOKENS_PER_WORD`` with ``_TOKEN_SAFETY_MARGIN``
+        Converts tokens → words (``TOKENS_PER_WORD`` with ``_TOKEN_SAFETY_MARGIN``
         headroom), then subtracts the fixed prompt overhead so the data block plus
         that overhead stays under the operator's token limit. Returns 0 (unlimited)
         when the token budget is non-positive. A budget smaller than the fixed
@@ -340,16 +340,16 @@ class TopDownSummarizer:
         """
         if token_budget <= 0:
             return 0
-        total_words = int(token_budget / _TOKENS_PER_WORD * (1 - _TOKEN_SAFETY_MARGIN))
+        total_words = int(token_budget / TOKENS_PER_WORD * (1 - _TOKEN_SAFETY_MARGIN))
         # The language instruction (empty for the default language) is part of
         # the fixed prompt too.
         language_words = len(self.language_directive.description_instruction_line().split())
-        budget = total_words - _INSTRUCTION_OVERHEAD_WORDS - language_words
+        budget = total_words - INSTRUCTION_OVERHEAD_WORDS - language_words
         if budget <= 0:
             logger.warning(
                 f"summarization.input_token_budget ({token_budget}) is too small: it "
-                f"leaves no room after the fixed prompt overhead (~{_INSTRUCTION_OVERHEAD_WORDS} "
-                f"words / ~{_INSTRUCTION_OVERHEAD_WORDS * _TOKENS_PER_WORD} tokens). "
+                f"leaves no room after the fixed prompt overhead (~{INSTRUCTION_OVERHEAD_WORDS} "
+                f"words / ~{INSTRUCTION_OVERHEAD_WORDS * TOKENS_PER_WORD} tokens). "
                 f"Every function will be floored (truncated). Raise the budget."
             )
             return 1
