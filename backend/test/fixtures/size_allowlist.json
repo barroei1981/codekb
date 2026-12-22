@@ -22,7 +22,7 @@
     "backend/src/parsers/ruby_parser.py": 974,
     "frontend/src/pages/CreateSpace.tsx": 967,
     "backend/src/parsers/cpp_parser.py": 954,
-    "backend/src/core/config.py": 881,
+    "backend/src/core/config.py": 885,
     "backend/src/flow/dart_flow_support.py": 879,
     "backend/src/api/app.py": 837,
     "backend/src/agent/codekb_agent.py": 813,

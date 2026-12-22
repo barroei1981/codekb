@@ -8,11 +8,12 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from src.api.app import authz_exception_handler
-from src.api.gates import gate_read, gate_repo_read, gate_write
+from src.api.gates import gate_permission, gate_read, gate_repo_read, gate_write
 from src.authz.errors import (
     AuthorizationUnavailable,
     CredentialExpired,
     HyperspaceAccessDenied,
+    PermissionDenied,
     ReadDenied,
     RepoReadDenied,
     WriteDenied,
@@ -72,6 +73,22 @@ def test_gate_write_delegates_to_can_write():
         gs.return_value.read_status.return_value = record
         gate_write("sid", _req())
         can_write.assert_called_once_with("CTX", record)
+
+
+# ── gate_permission ─────────────────────────────────────────────────────────
+
+
+def test_gate_permission_applies_when_authorization_off():
+    # Deny by default holds for deployment permissions whatever the space switch says.
+    request = _req()
+    request.url.path = "/api/audit"
+    with (
+        patch("src.api.gates.require_authorization", return_value=False),
+        patch("src.api.gates.require_current_user", return_value=SimpleNamespace(sub="local-dev")),
+        patch("src.api.gates.has_permission", return_value=False),
+    ):
+        with pytest.raises(PermissionDenied):
+            gate_permission("audit:read")(request)
 
 
 # ── gate_repo_read (create) ─────────────────────────────────────────────────

@@ -237,6 +237,11 @@ authz:
   repo_cache_ttl_hours: 4
   # Permission cache capacity (entries).
   repo_cache_maxsize: 2000
+  # Administrators who hold the deployment permissions (read the audit log, purge
+  # saved chats): Cognito subjects and Cognito groups. Empty means nobody does.
+  # Env: CODEKB_ADMIN_SUBJECTS, CODEKB_ADMIN_GROUPS (comma-separated).
+  admin_subjects: []
+  admin_groups: []
 
 # MCP tools exposed to coding agents.
 mcp:

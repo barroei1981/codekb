@@ -32,6 +32,16 @@ class WriteDenied(AuthzError):
         super().__init__(message)
 
 
+class PermissionDenied(AuthzError):
+    """The caller does not hold the deployment permission the action needs."""
+
+    code = "permission_denied"
+    http_status = 403
+
+    def __init__(self, message: str = "You do not have the permission this action needs.") -> None:
+        super().__init__(message)
+
+
 class RepoReadDenied(AuthzError):
     """Create: can't read the git repo."""
 

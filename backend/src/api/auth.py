@@ -218,6 +218,7 @@ class UserIdentity:
     sub: str | None = None  # immutable Cognito user ID — use for authorization
     given_name: str | None = None
     family_name: str | None = None
+    groups: tuple[str, ...] = ()  # verified "cognito:groups" claim; empty when unverified
 
     @property
     def display_name(self) -> str:
@@ -240,6 +241,14 @@ def _decode_jwt_payload(token: str) -> dict:
     except Exception as e:
         logger.debug(f"Failed to decode JWT payload: {e}")
         return {}
+
+
+def _verified_groups(claims: dict, verified: bool) -> tuple[str, ...]:
+    """Group names from a verified token; anything else grants no group."""
+    groups = claims.get("cognito:groups")
+    if verified and isinstance(groups, list) and all(isinstance(name, str) for name in groups):
+        return tuple(groups)
+    return ()
 
 
 def _extract_identity(claims: dict, verified: bool = False) -> Optional[UserIdentity]:
@@ -270,6 +279,7 @@ def _extract_identity(claims: dict, verified: bool = False) -> Optional[UserIden
             sub=sub,
             given_name=claims.get("given_name"),
             family_name=claims.get("family_name"),
+            groups=_verified_groups(claims, verified),
         )
 
     # Access token path — no email claim. Use the username alias as the identity;
@@ -277,7 +287,7 @@ def _extract_identity(claims: dict, verified: bool = False) -> Optional[UserIden
     username = claims.get("username", "")
     if username:
         alias = username.split("_", 1)[-1] if "_" in username else username
-        return UserIdentity(email=alias, sub=sub)
+        return UserIdentity(email=alias, sub=sub, groups=_verified_groups(claims, verified))
 
     return None
 

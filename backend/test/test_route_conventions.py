@@ -17,7 +17,9 @@ from fastapi.routing import APIRoute, iter_route_contexts
 
 from src.api.auth import PUBLIC_PATHS, is_protected_path, is_public_path
 
-AUTHORIZATION_GATES = frozenset({"gate_read", "gate_write", "gate_repo_read"})
+AUTHORIZATION_GATES = frozenset(
+    {"gate_read", "gate_write", "gate_repo_read", "require_deployment_permission"}
+)
 IDENTITY_CALLS = ("require_current_user(", "_require_sub(")
 
 _NEW_RESOURCE = "creates a resource for the caller: no space exists yet to gate on"
@@ -77,6 +79,25 @@ def protected_api_routes(application):
         if isinstance(route.original_route, APIRoute) and is_protected_path(route.path):
             for method in sorted(route.methods):
                 yield route, method
+
+
+def test_a_permission_gate_counts_as_a_declared_gate():
+    from fastapi import APIRouter, Depends, FastAPI
+
+    from src.api.gates import gate_permission
+    from src.authz.deployment_permissions import AUDIT_READ
+
+    router = APIRouter()
+
+    @router.get("/api/probe", dependencies=[Depends(gate_permission(AUDIT_READ))])
+    def probe() -> dict:
+        return {}
+
+    probe_app = FastAPI()
+    probe_app.include_router(router)
+    ((route, method),) = list(protected_api_routes(probe_app))
+    assert (route.path, method) == ("/api/probe", "GET")
+    assert declared_gate_names(route.dependant) == {"require_deployment_permission"}
 
 
 def route_problem(route, method: str) -> str | None:

@@ -5,6 +5,7 @@ GET /api/config — effective, non-sensitive config for the UI in one payload
 
 from fastapi import APIRouter, Request
 
+from ...authz.deployment_permissions import permissions_for
 from ...gitcreds.providers import enabled_provider_ids
 from ...core.config import get_config, require_config
 from ...core.llm_settings import MODEL_DEFAULT, Workload
@@ -120,8 +121,9 @@ async def get_settings(request: Request) -> dict:
       embedded in a git URL (the UI mirrors this).
     - ``exclude_patterns``: the system-wide exclusion patterns new spaces are
       created with (``default.yaml`` plus ``CODEKB_EXCLUDE_PATTERNS_EXTRA``).
+    - ``permissions``: the deployment permissions the caller holds (empty for most users).
     """
-    require_current_user(request)
+    identity = require_current_user(request)
     return {
         "default_top_k": int(require_config("storage.s3_vectors.default_top_k")),
         "allowed_git_hosts": allowed_git_hosts(),
@@ -134,6 +136,7 @@ async def get_settings(request: Request) -> dict:
         "allow_credentials_in_git_url": git_url_credentials_allowed(),
         "exclude_patterns": list(require_config("analysis.exclude_patterns")),
         "models": _models(),
+        "permissions": permissions_for(identity),
     }
 
 
