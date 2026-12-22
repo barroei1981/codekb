@@ -292,18 +292,16 @@ def _extract_identity(claims: dict, verified: bool = False) -> Optional[UserIden
     return None
 
 
-def verify_token(token: str) -> Optional[UserIdentity]:
-    """Verify JWT signature via JWKS and return identity, or None on failure.
+def _signing_key_with_refresh(client, token: str):
+    """Signing key for ``token`` from the JWKS ``client``, or None when it cannot be resolved.
 
-    Only called when Cognito is configured.
-    If the signing key isn't found in cache, refreshes JWKS keys and retries once.
+    If the key isn't in the client's cache, refreshes the key set and retries
+    once; forced refreshes are rate-limited so an unknown kid cannot make every
+    request fetch the key set.
     """
-    import jwt as pyjwt
-
     try:
-        signing_key = _jwks_client.get_signing_key_from_jwt(token)
+        return client.get_signing_key_from_jwt(token)
     except Exception:
-        # Key not in cache — rate-limited refresh and retry
         global _last_jwks_refresh_time
         now = time.monotonic()
         if now - _last_jwks_refresh_time < _JWKS_REFRESH_INTERVAL_SECONDS:
@@ -313,12 +311,25 @@ def verify_token(token: str) -> Optional[UserIdentity]:
             return None
         try:
             _last_jwks_refresh_time = now
-            _jwks_client.fetch_data()
-            signing_key = _jwks_client.get_signing_key_from_jwt(token)
+            client.fetch_data()
+            signing_key = client.get_signing_key_from_jwt(token)
             logger.info("JWKS keys refreshed successfully — new signing key resolved")
+            return signing_key
         except Exception as e:
             logger.warning(f"JWKS key lookup failed after refresh: {e}")
             return None
+
+
+def verify_token(token: str) -> Optional[UserIdentity]:
+    """Verify JWT signature via JWKS and return identity, or None on failure.
+
+    Only called when Cognito is configured.
+    """
+    import jwt as pyjwt
+
+    signing_key = _signing_key_with_refresh(_jwks_client, token)
+    if signing_key is None:
+        return None
 
     # ── Assert signing key is an RSA public key (defense against algorithm confusion) ──
     from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
