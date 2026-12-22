@@ -168,6 +168,38 @@ def fetch_specific_sha(
         raise _git_failed(" ".join(cmd), result)
 
 
+_COMMIT_ID = re.compile(r"[0-9a-fA-F]{7,64}")
+
+
+def checkout_detached(
+    repo_dir: Path,
+    sha: str,
+    timeout_s: int = 60,
+    env: dict[str, str] | None = None,
+) -> None:
+    """Point HEAD of a clone at ``sha`` without a branch.
+
+    Runs: git -C <repo_dir> checkout --quiet --detach <sha>
+
+    The commit must already be in the clone (cloned or fetched).
+
+    Raises:
+        ValueError: If ``sha`` is not a hexadecimal commit id; it never reaches git as an option.
+        GitCommandError: If the checkout exits non-zero (commit not in the clone).
+        subprocess.TimeoutExpired: If the checkout exceeds timeout_s.
+    """
+    if not _COMMIT_ID.fullmatch(sha):
+        raise ValueError(f"not a commit id: {sha!r}")
+    cmd = ["git", "-C", str(repo_dir), "checkout", "--quiet", "--detach", sha]
+    logger.info("git_ops.checkout_detached: %s", " ".join(cmd))
+
+    result = run_git(
+        cmd, capture_output=True, text=True, timeout=timeout_s, env=_resolve_env(env)
+    )
+    if result.returncode != 0:
+        raise _git_failed(" ".join(cmd), result)
+
+
 def diff_name_status(
     repo_dir: Path,
     prior_sha: str,

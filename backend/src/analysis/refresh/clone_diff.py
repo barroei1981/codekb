@@ -127,6 +127,26 @@ def step_clone(
     )
 
 
+def clone_at_commit(
+    git_ops: Any,
+    git_url: str,
+    branch: str | None,
+    dest: Path,
+    commit: str,
+    env: dict[str, Any] | None,
+) -> str:
+    """Clone the branch and leave the working tree at ``commit``, which may be behind its head.
+
+    A resumed refresh uses the commit its first run recorded, not whatever the branch holds now.
+    """
+    head = git_ops.clone_shallow(git_url, branch, dest, env=env)
+    if head == commit:
+        return head
+    git_ops.fetch_specific_sha(dest, "origin", commit, env=env)
+    git_ops.checkout_detached(dest, commit, env=env)
+    return commit
+
+
 def step_remediate_depth(ctx: RefreshContext) -> None:
     """Fetch the last indexed commit into the shallow clone so refresh_diff can use it.
 
