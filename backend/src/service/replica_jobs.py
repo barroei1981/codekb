@@ -9,6 +9,8 @@ from datetime import date, datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Protocol
 
 from ..persistence.conditional_store import ConditionalObjectStore
+from ..core.config import require_config
+from .refresh_schedules import scheduler_tick_for
 from .run_recovery import lease_sweeper_for
 from .space_lock import current_replica_id
 
@@ -81,4 +83,7 @@ def claim_daily(store: ConditionalObjectStore, job_name: str, day: date) -> bool
 
 def periodic_jobs(service: "CodeKBService") -> list[PeriodicJob]:
     """The jobs this replica runs on a timer."""
-    return [lease_sweeper_for(service)]
+    jobs: list[PeriodicJob] = [lease_sweeper_for(service)]
+    if require_config("coordination.scheduler.enabled"):
+        jobs.append(scheduler_tick_for(service))
+    return jobs

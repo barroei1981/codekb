@@ -13,6 +13,14 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- Scheduled refresh: `PUT /api/spaces/{id}/schedule` (daily, or weekly on a weekday, at a UTC
+  time; change rights; Git-sourced spaces only) and `DELETE` to remove it. The schedule shows
+  in `GET /api/spaces/{id}/status` as `refresh_schedule`. Every replica checks the schedules
+  and exactly one starts each due refresh; a slot that finds the space busy, the pool full or
+  the space not ready is skipped, and a slot missed for more than
+  `CODEKB_SCHEDULER_CATCH_UP_SECONDS` is not run later. Scheduled refreshes are audited as
+  `system:scheduler`. New settings: `CODEKB_SCHEDULER_ENABLED`, `CODEKB_SCHEDULER_TICK_SECONDS`,
+  `CODEKB_SCHEDULER_CATCH_UP_SECONDS` and `CODEKB_SCHEDULER_SLOT_RETENTION_DAYS`.
 - A sweeper on every replica, at start-up and every `CODEKB_SWEEPER_INTERVAL_SECONDS`
   (default 60), takes over a run whose lock ran out because its container died. A run that
   wrote a checkpoint, and one handed over at shutdown, resumes on the replica that wins the

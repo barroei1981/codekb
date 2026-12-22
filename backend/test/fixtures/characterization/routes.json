@@ -168,6 +168,18 @@
     ]
   ],
   [
+    "/api/spaces/{space_id}/schedule",
+    [
+      "DELETE"
+    ]
+  ],
+  [
+    "/api/spaces/{space_id}/schedule",
+    [
+      "PUT"
+    ]
+  ],
+  [
     "/api/spaces/{space_id}/search",
     [
       "GET"

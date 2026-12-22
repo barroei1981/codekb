@@ -124,6 +124,7 @@ class AnalysisStatus(BaseModel):
     refresh_errors: list[str] | None = None
     # None when no operation holds the space.
     lock: SpaceLockView | None = None
+    refresh_schedule: dict | None = None
 
 
 @router.post("/{space_id}/refresh", status_code=202, response_model=None)

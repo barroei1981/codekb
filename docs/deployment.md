@@ -256,6 +256,13 @@ the CDK sizes tasks at 4 vCPU, 16 GB and 50 GiB.
 - Use sticky sessions. The MCP sign-in handshake is held in the memory of the
   replica that started it; the CDK uses a 10-minute load balancer cookie.
 - `CODEKB_PIPELINE_POOL_SIZE` limits background jobs per replica, not in total.
+- A space can be refreshed on a schedule (`PUT /api/spaces/{id}/schedule`, daily or weekly at a
+  UTC time, for spaces from a Git repository). Every replica checks the schedules, and the one
+  that creates a slot's record starts that refresh, so a slot never starts twice. A slot is run
+  within `CODEKB_SCHEDULER_CATCH_UP_SECONDS` of its time or not at all: a deployment scaled to
+  zero replicas runs no schedules. Each scheduled refresh uses the Git credential of the user
+  who set the schedule, counts against `CODEKB_PIPELINE_POOL_SIZE` and the Bedrock spend like any
+  refresh, and is audited as `system:scheduler`.
 - After one replica refreshes a space, another can serve its cached version for up
   to `CODEKB_SOURCE_CACHE_REFRESH_CHECK_TTL_HOURS` (4 hours by default).
 - Analysis, refresh, overview generation and delete take a lock on the space, kept
