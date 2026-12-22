@@ -1,0 +1,176 @@
+{
+  "case": "analysis_resume_uninterrupted",
+  "entry_point": "CodeKBService.start_analysis(summarize=True)+get_analysis_status",
+  "return_value": {
+    "final_status": {
+      "bedrock_model": {
+        "model_id": "us.anthropic.claude-opus-4-6-v1",
+        "region": "us-east-1"
+      },
+      "branch": "main",
+      "component_count": 52,
+      "created_at": "<time>",
+      "exclude_patterns": [
+        ".git/",
+        ".svn/",
+        ".hg/",
+        "node_modules/",
+        "__pycache__/",
+        "__MACOSX/",
+        ".pytest_cache/",
+        ".mypy_cache/",
+        "build/",
+        "dist/",
+        ".venv/",
+        "venv/",
+        ".env",
+        "*.egg-info",
+        "._*",
+        "test/",
+        "tests/",
+        "__tests__/",
+        ".claude/",
+        ".kiro/",
+        ".codex/",
+        ".opencode/",
+        ".cursor/"
+      ],
+      "git_commit_hash": "<sha>",
+      "git_url": "https://git.example.test/char-org/char-repo.git",
+      "id_scheme": "v2",
+      "languages": [
+        "python",
+        "typescript"
+      ],
+      "omit_low_business_relevance": false,
+      "pipeline_steps": [
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "clone",
+          "updated_at": "<time>"
+        },
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "analyze",
+          "updated_at": "<time>"
+        },
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "summarize",
+          "updated_at": "<time>"
+        },
+        {
+          "started_at": "<time>",
+          "status": "completed",
+          "step": "save",
+          "updated_at": "<time>"
+        }
+      ],
+      "pricing_url": "https://aws.amazon.com/bedrock/pricing/",
+      "repo_key": "git.example.test/char-org/char-repo",
+      "source_directory": "<tmp>/<space-id>",
+      "space_id": "<space-id>",
+      "statistics": {
+        "business_relevance_function_method_count": 0,
+        "business_relevance_function_method_tiers": {},
+        "business_relevance_tiers": {},
+        "call_graph_entries": 16,
+        "components_by_language": {
+          "python": 24,
+          "typescript": 28
+        },
+        "components_by_type": {
+          "class": 4,
+          "constant": 10,
+          "function": 11,
+          "interface": 1,
+          "method": 20,
+          "variable": 6
+        },
+        "directory": "<tmp>/<space-id>-analysis",
+        "files_analyzed": 2,
+        "skipped_file_count": 0,
+        "skipped_files": {},
+        "total_components": 52,
+        "total_lines": 180
+      },
+      "status": "READY",
+      "token_usage": {
+        "space_creation": {
+          "by_model": {
+            "us.anthropic.claude-opus-4-6-v1": {
+              "input": 30,
+              "output": 15
+            }
+          },
+          "generated_at": "<time>",
+          "totals": {
+            "input": 30,
+            "output": 15,
+            "total": 45
+          },
+          "workloads": [
+            {
+              "effort": null,
+              "input": 30,
+              "model_id": "us.anthropic.claude-opus-4-6-v1",
+              "output": 15,
+              "region": "us-east-1",
+              "thinking": null,
+              "total": 45,
+              "workload": "summarization"
+            }
+          ]
+        }
+      },
+      "updated_at": "<time>",
+      "vector_count": 31,
+      "version": "1.0",
+      "visibility": "public"
+    },
+    "space_keys": [
+      "spaces/<space-id>/knowledge_base.json",
+      "spaces/<space-id>/source.tar.gz",
+      "spaces/<space-id>/status.json"
+    ],
+    "vectors": {
+      "<space-id>::parser_test_python<319d5ed79e62>.Calculator.__init__": "Describes parser_test_python<319d5ed79e62>.Calculator.__init__",
+      "<space-id>::parser_test_python<319d5ed79e62>.Calculator._validate": "Describes parser_test_python<319d5ed79e62>.Calculator._validate",
+      "<space-id>::parser_test_python<319d5ed79e62>.Calculator.add": "Describes parser_test_python<319d5ed79e62>.Calculator.add",
+      "<space-id>::parser_test_python<319d5ed79e62>.Calculator.calculate": "Describes parser_test_python<319d5ed79e62>.Calculator.calculate",
+      "<space-id>::parser_test_python<319d5ed79e62>.Calculator.multiply": "Describes parser_test_python<319d5ed79e62>.Calculator.multiply",
+      "<space-id>::parser_test_python<319d5ed79e62>.Calculator.process_with_nested": "Describes parser_test_python<319d5ed79e62>.Calculator.process_with_nested",
+      "<space-id>::parser_test_python<319d5ed79e62>.Calculator.process_with_nested.filter_valid": "Describes parser_test_python<319d5ed79e62>.Calculator.process_with_nested.filter_valid",
+      "<space-id>::parser_test_python<319d5ed79e62>.DataProcessor.__init__": "Describes parser_test_python<319d5ed79e62>.DataProcessor.__init__",
+      "<space-id>::parser_test_python<319d5ed79e62>.DataProcessor.process": "Describes parser_test_python<319d5ed79e62>.DataProcessor.process",
+      "<space-id>::parser_test_python<319d5ed79e62>._private_helper": "Describes parser_test_python<319d5ed79e62>._private_helper",
+      "<space-id>::parser_test_python<319d5ed79e62>.another_helper": "Describes parser_test_python<319d5ed79e62>.another_helper",
+      "<space-id>::parser_test_python<319d5ed79e62>.helper_function": "Describes parser_test_python<319d5ed79e62>.helper_function",
+      "<space-id>::parser_test_python<319d5ed79e62>.main_function": "Describes parser_test_python<319d5ed79e62>.main_function",
+      "<space-id>::parser_test_python<319d5ed79e62>.validate_input": "Describes parser_test_python<319d5ed79e62>.validate_input",
+      "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator._validate": "Describes parser_test_typescript<8ff2182174ad>.Calculator._validate",
+      "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator.add": "Describes parser_test_typescript<8ff2182174ad>.Calculator.add",
+      "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#54de": "Describes parser_test_typescript<8ff2182174ad>.Calculator.anonymous#54de",
+      "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#dc76": "Describes parser_test_typescript<8ff2182174ad>.Calculator.anonymous#dc76",
+      "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator.calculate": "Describes parser_test_typescript<8ff2182174ad>.Calculator.calculate",
+      "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator.constructor": "Describes parser_test_typescript<8ff2182174ad>.Calculator.constructor",
+      "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator.filterValid": "Describes parser_test_typescript<8ff2182174ad>.Calculator.filterValid",
+      "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator.multiply": "Describes parser_test_typescript<8ff2182174ad>.Calculator.multiply",
+      "<space-id>::parser_test_typescript<8ff2182174ad>.Calculator.processWithNested": "Describes parser_test_typescript<8ff2182174ad>.Calculator.processWithNested",
+      "<space-id>::parser_test_typescript<8ff2182174ad>.DataProcessor.constructor": "Describes parser_test_typescript<8ff2182174ad>.DataProcessor.constructor",
+      "<space-id>::parser_test_typescript<8ff2182174ad>.DataProcessor.process": "Describes parser_test_typescript<8ff2182174ad>.DataProcessor.process",
+      "<space-id>::parser_test_typescript<8ff2182174ad>._privateHelper": "Describes parser_test_typescript<8ff2182174ad>._privateHelper",
+      "<space-id>::parser_test_typescript<8ff2182174ad>.anonymous": "Describes parser_test_typescript<8ff2182174ad>.anonymous",
+      "<space-id>::parser_test_typescript<8ff2182174ad>.anotherHelper": "Describes parser_test_typescript<8ff2182174ad>.anotherHelper",
+      "<space-id>::parser_test_typescript<8ff2182174ad>.helperFunction": "Describes parser_test_typescript<8ff2182174ad>.helperFunction",
+      "<space-id>::parser_test_typescript<8ff2182174ad>.mainFunction": "Describes parser_test_typescript<8ff2182174ad>.mainFunction",
+      "<space-id>::parser_test_typescript<8ff2182174ad>.validateInput": "Describes parser_test_typescript<8ff2182174ad>.validateInput"
+    }
+  },
+  "s3_objects": {},
+  "schema_version": 1,
+  "status_transitions": []
+}
