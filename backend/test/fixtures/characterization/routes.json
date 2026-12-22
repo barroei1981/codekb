@@ -228,6 +228,12 @@
     ]
   ],
   [
+    "/api/webhooks/{provider}/{space_id}",
+    [
+      "POST"
+    ]
+  ],
+  [
     "/favicon.ico",
     [
       "GET"

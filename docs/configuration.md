@@ -157,10 +157,13 @@ the interrupted run, or resumes it when it wrote a checkpoint.
 
 A push webhook is signed with a secret that belongs to one space. `PUT /api/spaces/{id}/webhook`
 creates or replaces it and shows it once; CodeKB keeps it sealed with the KMS key in
-`CODEKB_GIT_CREDENTIALS_KMS_KEY_ARN`, which must be set.
+`CODEKB_GIT_CREDENTIALS_KMS_KEY_ARN`, which must be set. A signed push to the tracked branch
+then starts a refresh through `POST /api/webhooks/{provider}/{space_id}`; see
+[Security → Webhooks](security.md#webhooks).
 
 | Variable | Default | Change it when |
 | --- | --- | --- |
+| `CODEKB_WEBHOOK_MAX_BODY_BYTES` | `1048576` | Your provider sends push payloads larger than 1 MB. A larger delivery is refused with 413 before its signature is checked |
 | `CODEKB_WEBHOOK_SECRET_CACHE_SECONDS` | `300` | Seconds a replica keeps an opened secret in memory, so a burst of pushes does not call KMS for each one. Lower it to keep secrets in memory for less time |
 
 ## Logs

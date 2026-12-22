@@ -8,6 +8,7 @@ leaves to you, and how to remove its data.
 - [Git credential storage](#git-credential-storage)
 - [Secrets in analyzed code](#secrets-in-analyzed-code)
 - [Network access](#network-access)
+- [Webhooks](#webhooks)
 - [Decommissioning](#decommissioning)
 
 ## Sign-in
@@ -15,7 +16,8 @@ leaves to you, and how to remove its data.
 `CODEKB_REQUIRE_AUTHENTICATION` is `true` by default. It protects application API
 routes and the MCP endpoint with tokens signed by your Amazon Cognito user pool.
 If the pool isn't configured, protected routes return 503 rather than becoming
-public. `/api/health`, OAuth discovery and callback endpoints, static UI assets,
+public. `/api/health`, OAuth discovery and callback endpoints, the push webhook
+receiver under `/api/webhooks/` (see [Webhooks](#webhooks)), static UI assets,
 SPA routes, and `OPTIONS` requests remain public by design. The
 [CDK deployment](deployment.md) sets this up; [Requirements for any
 deployment](deployment.md#sign-in) lists what it configures.
@@ -150,6 +152,32 @@ multicast, reserved and unspecified addresses are always refused.
 The app sets `X-Content-Type-Options` and `X-Frame-Options` on responses, and a
 `Content-Security-Policy` on HTML responses (`CODEKB_SECURITY_HEADERS_ENABLED`).
 HSTS is off until you set `CODEKB_SECURITY_HSTS`.
+
+## Webhooks
+
+`POST /api/webhooks/{provider}/{space_id}` takes the push webhook of GitHub, GitLab or Bitbucket.
+It has no token. The Git provider proves itself with the secret of that one space: an HMAC-SHA256
+signature of the body for GitHub (`X-Hub-Signature-256`) and Bitbucket (`X-Hub-Signature`), the
+token itself for GitLab (`X-Gitlab-Token`). CodeKB compares in constant time and verifies the
+signature on the raw body before it reads the JSON.
+
+- The secret is created by `PUT /api/spaces/{id}/webhook` (change rights), shown once, and kept in
+  the space's status sealed with the KMS key in `CODEKB_GIT_CREDENTIALS_KMS_KEY_ARN`, bound to the
+  space and provider. Putting again replaces it, and the old secret stops working at once.
+  A replica keeps an opened secret in memory for `CODEKB_WEBHOOK_SECRET_CACHE_SECONDS`.
+- A delivery for an unknown space, a space without a webhook, or another provider than the
+  space's is answered 401, the same as a wrong signature, so the route does not say which spaces
+  exist. A wrong signature on a space with a webhook is logged and written to the audit log
+  (`space.webhook.refresh`, outcome `denied`, actor `webhook:<provider>`); nothing starts.
+- A push to the branch the space tracks starts a refresh. When the space is busy, one follow-up
+  refresh runs when it is free, however many pushes arrive. Other branches, tags, branch
+  deletions and other events are acknowledged with 202 and ignored.
+- A body over `CODEKB_WEBHOOK_MAX_BODY_BYTES` (1 MB) is refused with 413 before anything is read.
+  The secret, the signature and the payload are never logged.
+- The route has no rate limit of its own; rate-limit it at the edge. Your proxy must pass the
+  provider's headers on `/api/webhooks/` (see [Deploying to AWS → Network](deployment.md#network)).
+- Set the webhook's content type to `application/json`. A repository with several spaces needs one
+  webhook per space.
 
 ## Decommissioning
 

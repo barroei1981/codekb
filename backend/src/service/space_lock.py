@@ -152,6 +152,8 @@ class SpaceLock:
         self._held: dict[str, LockLease] = {}
         self._surrendered: set[str] = set()
         self._frozen = False
+        # Called with the space id after a lock that carried a follow-up request is released.
+        self.follow_up_starter: Callable[[str], None] | None = None
 
     @classmethod
     def from_config(cls, kb_manager: KnowledgeBaseManager) -> SpaceLock:
@@ -262,25 +264,35 @@ class SpaceLock:
         return renewed
 
     def release(self, lease: LockLease) -> bool:
-        """Delete the lock if this run still holds it. False when it was already lost."""
+        """Delete the lock if this run still holds it. False when it was already lost.
+
+        A lock that carried a follow-up request hands it to ``follow_up_starter`` once deleted.
+        """
         if lease.record.run_id in self._surrendered:
             return False
-        return self._delete(lease)
+        removed = self._remove(lease)
+        if removed is not None and removed.follow_up_requested and self.follow_up_starter:
+            self.follow_up_starter(lease.space_id)
+        return removed is not None
 
     def _delete(self, lease: LockLease) -> bool:
+        return self._remove(lease) is not None
+
+    def _remove(self, lease: LockLease) -> LockRecord | None:
+        """Delete the lock if this run still holds it; the record that was deleted, else None."""
         with self._held_guard:
             self._held.pop(lease.record.run_id, None)
         try:
             for _ in range(_MAX_ATTEMPTS):
                 held = self._read(lease.space_id)
                 if held is None or held[0].run_id != lease.record.run_id:
-                    return False
+                    return None
                 if self._store.delete_if_match(_lock_key(lease.space_id), held[1]):
                     logger.info(
                         "space_lock.released space=%s run=%s", lease.space_id, lease.record.run_id
                     )
                     self._delete_marker(lease.space_id)
-                    return True
+                    return held[0]
         except ConditionalStoreError as error:
             logger.error(
                 "space_lock.release_failed space=%s run=%s error=%s; the lease expires on its own",
@@ -288,7 +300,7 @@ class SpaceLock:
                 lease.record.run_id,
                 error,
             )
-        return False
+        return None
 
     def peek(self, space_id: str) -> LockRecord | None:
         """The current lock record of a space, or None when it is free."""
