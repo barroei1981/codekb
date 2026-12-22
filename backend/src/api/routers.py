@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from .routes import (
     agent,
     analysis,
+    estimates,
     git_credentials,
     hyperspaces,
     metrics,
@@ -19,6 +20,7 @@ from .routes import config as config_routes
 
 
 def register_routers(app: FastAPI) -> None:
+    app.include_router(estimates.router, prefix="/api/spaces", tags=["estimates"])
     app.include_router(spaces.router, prefix="/api/spaces", tags=["spaces"])
     app.include_router(analysis.router, prefix="/api/spaces", tags=["analysis"])
     app.include_router(query.router, prefix="/api/spaces", tags=["query"])

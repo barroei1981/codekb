@@ -683,3 +683,37 @@ webhooks:
   # pushes does not call KMS for each one. A rotated secret is honoured at once.
   # Override: CODEKB_WEBHOOK_SECRET_CACHE_SECONDS.
   secret_cache_seconds: 300
+
+# Pre-analysis estimates
+#
+# POST /api/spaces/estimate counts the functions of a repository or an uploaded archive and
+# estimates the tokens, cost and time of its first summarization, without calling a model.
+# The figures are assumptions, not measurements: calibrate them against a real run.
+estimates:
+  # Output tokens of one function description.
+  # Override: CODEKB_ESTIMATE_TOKENS_PER_DESCRIPTION.
+  tokens_per_description: 300
+
+  # Descriptions the summarizer writes per function; raise it when retries are common.
+  # Override: CODEKB_ESTIMATE_DESCRIPTIONS_PER_FUNCTION.
+  descriptions_per_function: 1.0
+
+  # Characters per input token. Empty counts two tokens per word of source instead, the
+  # basis the summarizer packs its prompts by.
+  # Override: CODEKB_ESTIMATE_CHARS_PER_TOKEN.
+  chars_per_token: null
+
+  # USD per million input and output tokens of the summarization model. Empty leaves the
+  # estimated cost out; both must be set to estimate it.
+  # Override: CODEKB_ESTIMATE_PRICE_INPUT_USD_PER_MILLION, CODEKB_ESTIMATE_PRICE_OUTPUT_USD_PER_MILLION.
+  price_input_usd_per_million: null
+  price_output_usd_per_million: null
+
+  # Seconds one summarization request takes; the estimated duration divides the requests by
+  # summarization.concurrency.
+  # Override: CODEKB_ESTIMATE_SECONDS_PER_REQUEST.
+  seconds_per_request: 6.0
+
+  # Hours an estimate and its uploaded archive are kept before they read as gone.
+  # Override: CODEKB_ESTIMATE_TTL_HOURS.
+  ttl_hours: 24

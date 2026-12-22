@@ -37,6 +37,13 @@ USER_SCOPED_ROUTES: dict[tuple[str, str], str] = {
     ("/api/spaces/git-branches", "GET"): "lists branches of a remote checked against the host list",
     ("/api/spaces/upload-url", "POST"): _NEW_RESOURCE,
     ("/api/spaces/upload", "POST"): _NEW_RESOURCE,
+    ("/api/spaces/estimate/upload-url", "POST"): _NEW_RESOURCE,
+    (
+        "/api/spaces/estimate",
+        "POST",
+    ): "READ on the repository is checked in the handler by gate_repo_read",
+    ("/api/spaces/estimates/{estimate_id}", "GET"): _OWN_DATA,
+    ("/api/spaces/estimates/{estimate_id}", "DELETE"): _OWN_DATA,
     ("/api/metrics", "GET"): _SCOPED_RESULTS,
     ("/api/search", "GET"): _SCOPED_RESULTS,
     ("/api/agent/chat", "POST"): _SCOPED_AGENT,

@@ -14,7 +14,7 @@ from ..persistence.knowledge_base_manager import KnowledgeBaseManager
 from .errors import ServiceError
 from .git_access import _GIT_SUBPROCESS_ENV, build_git_env
 from .git_url_policy import validate_git_url
-from .upload_intake import _is_git_dir_member, safe_extract_zip
+from .upload_intake import _is_git_dir_member, extract_zip_flattening_single_root
 
 if TYPE_CHECKING:
     from .codekb_service import CodeKBService
@@ -296,8 +296,9 @@ class SourceAcquisition:
         zip_path = source_dir.parent / f"{space_id}-upload.zip"
         try:
             zip_path.write_bytes(zip_bytes)
-            with zipfile.ZipFile(zip_path, "r") as zf:
-                safe_extract_zip(zf, source_dir, self._facade._max_extract_bytes())
+            extract_zip_flattening_single_root(
+                zip_path, source_dir, self._facade._max_extract_bytes()
+            )
         except (zipfile.BadZipFile, ValueError) as e:
             logger.warning(
                 f"[worker] Rejected upload for space '{space_id}' "
@@ -313,18 +314,6 @@ class SourceAcquisition:
             return None
         finally:
             zip_path.unlink(missing_ok=True)
-
-        # If the zip contained a single root folder, flatten it.
-        # Rename to a temp name first to avoid conflicts when a child has
-        # the same name as the root dir (e.g. Foo/Foo/...).
-        entries = list(source_dir.iterdir())
-        if len(entries) == 1 and entries[0].is_dir():
-            single_dir = entries[0]
-            tmp = single_dir.with_name(single_dir.name + "__tmp")
-            single_dir.rename(tmp)
-            for item in tmp.iterdir():
-                item.rename(source_dir / item.name)
-            tmp.rmdir()
 
         self._facade._update_pipeline_status(space_id, "ANALYZING", "extract", "completed")
         logger.info(f"[worker] Extracted upload to {source_dir}")
