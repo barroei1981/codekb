@@ -10,6 +10,7 @@ import contextlib
 import threading
 import time
 from datetime import datetime, timezone
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -72,6 +73,10 @@ class RecordingControl:
         self.stop_after = stop_after
         self.safe_points: list[str] = []
         self._stop_requested = False
+        self.lease = SimpleNamespace(record=SimpleNamespace(run_id="recording-control-run"))
+
+    def mark_checkpoint(self) -> None:
+        """A real RunControl flags the lock; there is none here."""
 
     def checkpoint(self, safe_point: str) -> None:
         self.safe_points.append(safe_point)

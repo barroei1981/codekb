@@ -6,12 +6,18 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
 
-from ..analysis.errors import RunStopped
+from ..analysis.errors import LockLost, RunStopped
 from ..analysis.orchestrator import AnalysisContext
 from ..core.config import require_config
 from ..core.file_utils import discard_directory
 from ..core.logging_utils import get_logger
 from ..vector.summarizer_stop import STOPPED_REASON, end_summary_on_stop
+from .analysis_resume import (
+    AnalysisCheckpointRecorder,
+    RecordingIndexer,
+    recorder_for_run,
+    record_acquire,
+)
 from .errors import ServiceError
 
 if TYPE_CHECKING:
@@ -75,11 +81,16 @@ class AnalysisPipeline:
         # CodeKB's own cache, not total disk. Free space is not consulted. Never raises.
         self._facade.source_provider.make_room(incoming_space_id=space_id)
 
+        recorder = recorder_for_run(
+            self._facade, space_id, control, summarize, omit_low_business_relevance
+        )
+        lease_lost = False
         try:
             # Step 1: Acquire source (git clone or zip extract)
             source_metadata = acquire_source()
             if source_metadata is None:
                 return  # acquisition failed and already wrote FAILED status
+            record_acquire(recorder, self._facade, space_id, source_metadata)
             _checkpoint(control, "acquire_source")
 
             # Step 2: Parse & analyze
@@ -102,6 +113,8 @@ class AnalysisPipeline:
                     step_status,
                     extra=extra,
                 )
+                if step_status == "completed":
+                    recorder.business_context_completed()
                 if step_status != "in_progress":
                     _checkpoint(control, "business_context")
 
@@ -150,6 +163,7 @@ class AnalysisPipeline:
                     "id_scheme": getattr(ctx.knowledge_base, "id_scheme", ""),
                 },
             )
+            recorder.analyze_completed()
             logger.info(
                 f"[worker] Analysis complete: {component_count} components, languages={languages}"
             )
@@ -166,6 +180,7 @@ class AnalysisPipeline:
                     ctx,
                     omit_low_business_relevance=omit_low_business_relevance,
                     control=control,
+                    recorder=recorder,
                 )
 
             # Step 5: Save & finalize
@@ -178,9 +193,13 @@ class AnalysisPipeline:
             logger.info("[worker] Analysis stopped for %s at %s", space_id, stopped.safe_point)
             self._end_failed(space_id, STOPPED_ANALYSIS_ERROR, stop_reason=STOPPED_REASON)
         except Exception as e:
+            lease_lost = isinstance(e, LockLost)
             logger.error(f"[worker] Pipeline failed for {space_id}: {e}", exc_info=True)
             self._end_failed(space_id, str(e))
         finally:
+            # A run that lost its lease leaves the checkpoint to the replica that took it over.
+            if not lease_lost:
+                recorder.discard()
             # Return the working tree on every exit path — success, a step writing
             # FAILED and returning early, or an exception. It has no readers outside
             # this pipeline: source reads go through the provider, which hydrates the
@@ -213,6 +232,7 @@ class AnalysisPipeline:
         ctx: AnalysisContext,
         omit_low_business_relevance: bool = False,
         control: "RunControl | None" = None,
+        recorder: AnalysisCheckpointRecorder | None = None,
     ) -> dict[str, Any] | None:
         """Run the optional summarization step. Returns summary stats or None."""
         self._facade._update_pipeline_status(space_id, "SUMMARIZING", "summarize", "in_progress")
@@ -225,7 +245,15 @@ class AnalysisPipeline:
             # Throttle S3 progress writes: at most once every 15 seconds
             _last_progress_write = [0.0]
 
+            indexer = (
+                RecordingIndexer(self._facade, recorder)
+                if recorder and recorder.recording
+                else None
+            )
+
             def _on_progress(done: int, total: int) -> None:
+                if indexer is not None:
+                    indexer.flush(summarizer.token_usage)
                 now = _time.monotonic()
                 # Always write the first (0/N) and last (N/N), throttle the rest
                 if done > 0 and done < total and (now - _last_progress_write[0]) < 15.0:
@@ -247,7 +275,7 @@ class AnalysisPipeline:
             summarizer = TopDownSummarizer(
                 str(source_dir),
                 space_id,
-                codekb_service=self._facade,
+                codekb_service=indexer or self._facade,
                 on_progress=_on_progress,
                 omit_low_business_relevance=omit_low_business_relevance,
                 language_directive=self._facade._resolve_analysis_language(space_id),
