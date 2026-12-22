@@ -76,6 +76,8 @@ ENV_OVERRIDES: Dict[str, str] = {
     # name; CODEKB_REQUIRE_AUTH is a backward-compatible alias.
     "CODEKB_REQUIRE_AUTHENTICATION": "authn.require_authentication",
     "CODEKB_REQUIRE_AUTH": "authn.require_authentication",
+    # MCP sign-in relay
+    "CODEKB_OAUTH_RELAY_TTL_SECONDS": "oauth.relay_ttl_seconds",
     # Space authorization
     "CODEKB_REQUIRE_AUTHORIZATION": "authz.require_authorization",
     "CODEKB_AUTHZ_REPO_CACHE_TTL_HOURS": "authz.repo_cache_ttl_hours",

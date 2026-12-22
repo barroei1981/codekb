@@ -21,6 +21,14 @@ SPA routes, and `OPTIONS` requests remain public by design. The
 deployment](deployment.md#sign-in) lists what it configures.
 (`CODEKB_REQUIRE_AUTH` is an older name for the same setting.)
 
+While an MCP client signs in, CodeKB keeps the client's callback address in the
+knowledge-base bucket under `oauth-relay/`, for ten minutes
+(`CODEKB_OAUTH_RELAY_TTL_SECONDS`), so any replica can finish the sign-in. The
+object name is a SHA-256 hash of the OAuth `state` value, which is never stored
+or logged; the first callback removes the record, and a sweep on every replica
+removes the ones nobody used. A second sign-in with a `state` value already in
+use is refused.
+
 With `CODEKB_REQUIRE_AUTHENTICATION=false`, requests are accepted without
 verification. CodeKB takes identity from an unsigned bearer token, an unverified
 `X-User-Identity` header, or a shared `local-dev` identity when neither is present.

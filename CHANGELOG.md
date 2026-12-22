@@ -13,6 +13,13 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- MCP sign-in works without sticky sessions: the pending OAuth handshake is kept in the
+  knowledge-base bucket under `oauth-relay/` for ten minutes (`CODEKB_OAUTH_RELAY_TTL_SECONDS`),
+  so any replica can complete it, and a replica restart needs no new login. A callback is
+  honoured once; a `state` value already in use is refused with `invalid_request`; an
+  unavailable bucket answers 503 `temporarily_unavailable`. Records nobody used are removed
+  hourly by every replica. The sign-in logs carry a short hash of `state` instead of its
+  prefix, and the token proxy to Cognito has an explicit 10-second timeout.
 - Scheduled refresh: `PUT /api/spaces/{id}/schedule` (daily, or weekly on a weekday, at a UTC
   time; change rights; Git-sourced spaces only) and `DELETE` to remove it. The schedule shows
   in `GET /api/spaces/{id}/status` as `refresh_schedule`. Every replica checks the schedules

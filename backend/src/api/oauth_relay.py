@@ -5,10 +5,11 @@ MCP clients expect the authorization server to support Dynamic Client Registrati
 proxies authorize and token requests to Cognito, injecting the pre-registered MCP client_id.
 """
 
+import asyncio
 import logging
 import os
 import re
-from collections import OrderedDict
+from functools import cache
 from urllib.parse import parse_qs, urlencode
 from urllib.parse import urlparse as _urlparse
 
@@ -16,12 +17,14 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 
+from ..persistence.conditional_store import ConditionalStoreError
+from ..persistence.oauth_relay_store import OAuthRelayStore, relay_ref
+from ..service.codekb_service import CodeKBService
 from .auth import get_cognito_config
 
 logger = logging.getLogger("codekb.api")
 
-# Cap on the OAuth pending-redirect map so it can't grow without bound
-_PENDING_REDIRECT_MAX_ENTRIES = 10_000
+_TOKEN_PROXY_TIMEOUT_SECONDS = 10.0
 
 # Only loopback callbacks are permitted. Supporting a remote (non-loopback) MCP client
 # would need a host allowlist (e.g. from CODEKB_OAUTH_ALLOWED_REDIRECT_HOSTS) rather than
@@ -79,7 +82,14 @@ def _safe_base_url(request: Request, public_base: str | None) -> str:
     return "https://localhost"
 
 
-def register_oauth_relay(app: FastAPI) -> None:
+@cache
+def _service_relay_store() -> OAuthRelayStore:
+    return OAuthRelayStore.from_config(CodeKBService.instance().kb_manager)
+
+
+def register_oauth_relay(app: FastAPI, relay_store: OAuthRelayStore | None = None) -> None:
+    """Add the relay endpoints to ``app``. Pending sign-ins live in ``relay_store``, by default
+    the one on the service's knowledge-base bucket."""
     _oauth_cfg = get_cognito_config()
     _cognito_domain = _oauth_cfg["domain_url"]
     _mcp_client_id = _oauth_cfg["mcp_client_id"]
@@ -88,14 +98,16 @@ def register_oauth_relay(app: FastAPI) -> None:
     _cognito_pool_id = _oauth_cfg["user_pool_id"]
     _idp_name = _oauth_cfg["idp_name"]
 
-    # In-memory store: state → original redirect_uri from MCP client.
-    # When the authorize proxy receives a request, it saves the MCP client's
-    # redirect_uri keyed by the OAuth state parameter, rewrites redirect_uri
-    # to our own /oauth2/callback, and forwards to Cognito. When Cognito
-    # redirects back to /oauth2/callback, we look up the original redirect_uri
-    # and relay the auth code there. This avoids the redirect_mismatch problem
-    # since Cognito only ever sees our single known callback URL.
-    _pending_redirects: "OrderedDict[str, str]" = OrderedDict()
+    # The authorize proxy saves the MCP client's redirect_uri under the OAuth state, rewrites
+    # redirect_uri to our own /oauth2/callback, and forwards to Cognito. When Cognito redirects
+    # back to /oauth2/callback, we look up the original redirect_uri and relay the auth code
+    # there. This avoids the redirect_mismatch problem since Cognito only ever sees our single
+    # known callback URL. The record is in the KB bucket, so any replica can take it.
+    def pending_sign_ins() -> OAuthRelayStore:
+        return relay_store or _service_relay_store()
+
+    def store_unavailable() -> JSONResponse:
+        return JSONResponse(status_code=503, content={"error": "temporarily_unavailable"})
 
     @app.get("/.well-known/oauth-protected-resource", include_in_schema=False)
     async def oauth_protected_resource(request: Request):
@@ -151,7 +163,7 @@ def register_oauth_relay(app: FastAPI) -> None:
         original_redirect = params.get("redirect_uri", "")
         state = params.get("state", "")
         logger.warning(
-            f"MCP OAuth authorize — redirect_uri={original_redirect}, state={state[:16]}..."
+            f"MCP OAuth authorize — redirect_uri={original_redirect}, relay_ref={relay_ref(state)}"
         )
 
         # Validate redirect_uri before accepting it
@@ -170,12 +182,22 @@ def register_oauth_relay(app: FastAPI) -> None:
             )
 
         # Save the MCP client's original redirect_uri so /oauth2/callback can relay.
-        # Evict oldest entries past the cap so the map can't grow without bound.
-        if state and original_redirect:
-            _pending_redirects[state] = original_redirect
-            _pending_redirects.move_to_end(state)
-            while len(_pending_redirects) > _PENDING_REDIRECT_MAX_ENTRIES:
-                _pending_redirects.popitem(last=False)
+        if state:
+            try:
+                saved = await asyncio.to_thread(
+                    pending_sign_ins().create, state, original_redirect, params.get("client_id", "")
+                )
+            except ConditionalStoreError:
+                logger.error("MCP OAuth authorize — relay store unavailable", exc_info=True)
+                return store_unavailable()
+            if not saved:
+                return JSONResponse(
+                    status_code=400,
+                    content={
+                        "error": "invalid_request",
+                        "error_description": "state is already in use",
+                    },
+                )
 
         # Rewrite redirect_uri to our own callback endpoint
         base_url = _safe_base_url(request, _public_base)
@@ -201,13 +223,19 @@ def register_oauth_relay(app: FastAPI) -> None:
         error = params.get("error", "")
 
         logger.warning(
-            f"MCP OAuth callback — state={state[:16]}..., code={'present' if code else 'MISSING'}, error={error or 'none'}"
+            f"MCP OAuth callback — relay_ref={relay_ref(state)}, code={'present' if code else 'MISSING'}, error={error or 'none'}"
         )
 
         # Look up the original redirect_uri
-        original_redirect = _pending_redirects.pop(state, None)
-        if not original_redirect:
-            logger.error(f"MCP OAuth callback — no pending redirect for state={state[:16]}...")
+        try:
+            pending = await asyncio.to_thread(pending_sign_ins().take, state) if state else None
+        except ConditionalStoreError:
+            logger.error("MCP OAuth callback — relay store unavailable", exc_info=True)
+            return store_unavailable()
+        if pending is None:
+            logger.error(
+                f"MCP OAuth callback — no pending redirect for relay_ref={relay_ref(state)}"
+            )
             return JSONResponse(
                 status_code=400,
                 content={
@@ -217,6 +245,7 @@ def register_oauth_relay(app: FastAPI) -> None:
             )
 
         # Relay all query params (code, state, error, etc.) to the MCP client's redirect_uri
+        original_redirect = pending.redirect_uri
         relay_qs = urlencode(params)
         separator = "&" if "?" in original_redirect else "?"
         relay_url = f"{original_redirect}{separator}{relay_qs}"
@@ -247,7 +276,7 @@ def register_oauth_relay(app: FastAPI) -> None:
             f"MCP OAuth token — proxying to Cognito (redirect_uri={params['redirect_uri']})"
         )
 
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=_TOKEN_PROXY_TIMEOUT_SECONDS) as client:
             resp = await client.post(
                 f"{_cognito_domain}/oauth2/token",
                 content=form_body,
