@@ -25,17 +25,7 @@ from opentelemetry.semconv.attributes.http_attributes import (
 )
 from opentelemetry.semconv.attributes.url_attributes import URL_PATH
 
-from .routes import (
-    spaces,
-    analysis,
-    query,
-    metrics,
-    agent,
-    search,
-    hyperspaces,
-    config as config_routes,
-    git_credentials,
-)
+from .routers import register_routers
 from ..mcp.server import get_mcp_app, get_mcp_session_manager
 from ..service.codekb_service import CodeKBService
 from ..service.errors import PipelineCapacityError
@@ -63,6 +53,7 @@ from .auth import (
     is_mcp_oauth_configured,
     is_mcp_path,
     is_protected_path,
+    is_public_path,
     get_cognito_config,
 )
 
@@ -358,13 +349,7 @@ if is_auth_enforced():
         mcp_request = is_mcp_path(path)
 
         # Skip auth for health check, OAuth metadata/endpoints, static assets, SPA routes, and OPTIONS
-        if (
-            request.method == "OPTIONS"
-            or path == "/api/health"
-            or path.startswith("/.well-known/")
-            or path.startswith("/oauth2/")
-            or not is_protected_path(path)
-        ):
+        if request.method == "OPTIONS" or is_public_path(path) or not is_protected_path(path):
             return await call_next(request)
 
         # Check for valid authentication (verified JWT only)
@@ -458,18 +443,7 @@ if _sec_headers_cfg.get("enabled", True):
     )
 
 
-# Register API route modules
-app.include_router(spaces.router, prefix="/api/spaces", tags=["spaces"])
-app.include_router(analysis.router, prefix="/api/spaces", tags=["analysis"])
-app.include_router(query.router, prefix="/api/spaces", tags=["query"])
-app.include_router(metrics.router, prefix="/api/metrics", tags=["metrics"])
-app.include_router(search.router, prefix="/api/search", tags=["search"])
-app.include_router(agent.router, prefix="/api/agent", tags=["agent"])
-app.include_router(hyperspaces.router, prefix="/api/hyperspaces", tags=["hyperspaces"])
-app.include_router(config_routes.router, prefix="/api/config", tags=["config"])
-app.include_router(
-    git_credentials.router, prefix="/api/user-profile/gitcreds", tags=["gitcreds"]
-)
+register_routers(app)
 
 # Mount MCP server (streamable HTTP transport) at /mcp — protected by auth middleware above
 app.mount("/mcp", get_mcp_app())
