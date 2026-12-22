@@ -13,6 +13,11 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- Push webhook secret: `PUT /api/spaces/{id}/webhook` (change rights; Git-sourced spaces on
+  GitHub, GitLab or Bitbucket only; needs `CODEKB_GIT_CREDENTIALS_KMS_KEY_ARN`) creates or
+  replaces the secret that signs the space's push webhooks. The response shows the secret once,
+  with the public webhook URL; only a KMS-sealed copy is stored, and it never appears in the
+  status response, the audit log or the logs. New setting: `CODEKB_WEBHOOK_SECRET_CACHE_SECONDS`.
 - `codekb` command-line client in `clients/cli` (a separate Python project, not in the container
   image): `codekb login` signs in through the OAuth relay with PKCE and a loopback redirect
   (optionally with a Client ID Metadata Document), `codekb spaces list` and

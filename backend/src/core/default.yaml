@@ -667,3 +667,14 @@ coordination:
     # 5 seconds above it.
     # Override: CODEKB_SHUTDOWN_DEADLINE_SECONDS.
     deadline_seconds: 20
+
+# Push webhooks
+#
+# A Git provider's push webhook starts a refresh of the space it names. The secret that
+# signs it is created per space with PUT /api/spaces/{id}/webhook and kept sealed with the
+# KMS key from CODEKB_GIT_CREDENTIALS_KMS_KEY_ARN.
+webhooks:
+  # How long (seconds) a replica keeps an opened webhook secret in memory, so a burst of
+  # pushes does not call KMS for each one. A rotated secret is honoured at once.
+  # Override: CODEKB_WEBHOOK_SECRET_CACHE_SECONDS.
+  secret_cache_seconds: 300

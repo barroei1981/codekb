@@ -16,9 +16,12 @@ import json
 import os
 from typing import Any
 
+import boto3
 from botocore.exceptions import ClientError
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+from ..core.config import get_config
 
 SEALED_FIELDS = ("wrapped_key", "nonce", "ciphertext")
 _NONCE_BYTES = 12
@@ -26,6 +29,11 @@ _NONCE_BYTES = 12
 
 class EnvelopeError(Exception):
     """The sealed value could not be opened: KMS refused, or the content failed authentication."""
+
+
+def kms_client() -> Any:
+    region = get_config("storage.s3.region") or None
+    return boto3.client("kms", region_name=region) if region else boto3.client("kms")
 
 
 def canonical_aad(context: dict[str, str]) -> bytes:

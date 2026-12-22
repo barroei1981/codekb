@@ -13,6 +13,7 @@ your shell instead.
 - [Models](#models)
 - [Thinking, effort and per-workload models](#thinking-effort-and-per-workload-models)
 - [Coordination](#coordination)
+- [Webhooks](#webhooks)
 - [Logs](#logs)
 
 ## Required settings
@@ -151,6 +152,16 @@ the interrupted run, or resumes it when it wrote a checkpoint.
 | `CODEKB_SHUTDOWN_DEADLINE_SECONDS` | `20` | Seconds a replica that received `SIGTERM` spends recording its running analyses and refreshes as failed (reason `shutdown`) before it exits. Give the container at least 5 seconds more between `SIGTERM` and `SIGKILL` |
 | `CODEKB_REFRESH_RESUME_ENABLED` | `true` | You want a refresh interrupted by a shutdown, a restart or a killed container to end `REFRESH_FAILED` instead of continuing from its last completed phase on another replica |
 | `CODEKB_ANALYSIS_RESUME_ENABLED` | `true` | You want an interrupted first analysis (restart, deployment, killed container) to end `FAILED` as before instead of continuing from its last completed phase on another replica |
+
+## Webhooks
+
+A push webhook is signed with a secret that belongs to one space. `PUT /api/spaces/{id}/webhook`
+creates or replaces it and shows it once; CodeKB keeps it sealed with the KMS key in
+`CODEKB_GIT_CREDENTIALS_KMS_KEY_ARN`, which must be set.
+
+| Variable | Default | Change it when |
+| --- | --- | --- |
+| `CODEKB_WEBHOOK_SECRET_CACHE_SECONDS` | `300` | Seconds a replica keeps an opened secret in memory, so a burst of pushes does not call KMS for each one. Lower it to keep secrets in memory for less time |
 
 ## Logs
 
