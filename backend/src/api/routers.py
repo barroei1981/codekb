@@ -25,6 +25,7 @@ def register_routers(app: FastAPI) -> None:
     app.include_router(run_control.router, prefix="/api/spaces", tags=["run-control"])
     app.include_router(schedules.router, prefix="/api/spaces", tags=["schedules"])
     app.include_router(webhooks.router, prefix="/api/spaces", tags=["webhooks"])
+    app.include_router(webhooks.receiver_router, prefix="/api/webhooks", tags=["webhooks"])
     app.include_router(metrics.router, prefix="/api/metrics", tags=["metrics"])
     app.include_router(search.router, prefix="/api/search", tags=["search"])
     app.include_router(agent.router, prefix="/api/agent", tags=["agent"])

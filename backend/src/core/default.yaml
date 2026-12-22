@@ -674,6 +674,11 @@ coordination:
 # signs it is created per space with PUT /api/spaces/{id}/webhook and kept sealed with the
 # KMS key from CODEKB_GIT_CREDENTIALS_KMS_KEY_ARN.
 webhooks:
+  # Largest push delivery (bytes) the receiver reads; a larger one is refused with 413 before
+  # its signature is checked. Ordinary push payloads are far smaller.
+  # Override: CODEKB_WEBHOOK_MAX_BODY_BYTES.
+  max_body_bytes: 1048576
+
   # How long (seconds) a replica keeps an opened webhook secret in memory, so a burst of
   # pushes does not call KMS for each one. A rotated secret is honoured at once.
   # Override: CODEKB_WEBHOOK_SECRET_CACHE_SECONDS.

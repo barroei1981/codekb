@@ -249,6 +249,12 @@ deployment keeps this mode off.
   timeout to 150 seconds. A longer run returns 504, so use
   `/api/agent/chat/stream` for long questions, as the Web UI does.
 - Rate-limit at the edge, as the WAF stack does.
+- Let `POST /api/webhooks/{provider}/{space_id}` through without a sign-in and pass the headers
+  `X-Hub-Signature-256`, `X-Hub-Signature`, `X-Gitlab-Token`, `X-GitHub-Event`,
+  `X-Gitlab-Event` and `X-Event-Key` to CodeKB. The provider signs the request with the space's
+  webhook secret; see [Security → Webhooks](security.md#webhooks). The CDK deployment's
+  CloudFront does not forward these headers yet, so deliveries do not verify behind it until its
+  origin request policy lists them.
 - Under a path prefix, set `CODEKB_ROOT_PATH=/codekb` and build with
   `VITE_BASE=/codekb/`, and include the prefix in the callback URLs.
 - Outbound access: see [Security → Network access](security.md#network-access).

@@ -1,14 +1,15 @@
-"""Push webhooks: the per-space secret, kept sealed in the space's status.json."""
+"""Push webhooks: the per-space secret, and the receiver that turns a signed push into one refresh."""
 
 from __future__ import annotations
 
+import json
 import logging
 import secrets
 import threading
 import time
-from collections.abc import Callable
-from functools import cache
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from functools import cache
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
@@ -17,7 +18,18 @@ from botocore.exceptions import BotoCoreError, ClientError
 from ..core.config import get_config, get_positive_int
 from ..gitcreds import envelope
 from ..gitcreds.providers import get_provider
-from .errors import ServiceError, SpaceNotFoundError
+from ..persistence.conditional_store import ConditionalStoreError
+from .audit_completion import AuditedChange, activated
+from .audit_log import AuditActor, current_request_id, safe_text
+from .errors import (
+    AuditUnavailableError,
+    PipelineCapacityError,
+    ServiceError,
+    SpaceBusyError,
+    SpaceLockUnavailableError,
+    SpaceNotFoundError,
+)
+from .webhook_events import parse_push, verify_signature
 
 if TYPE_CHECKING:
     from .codekb_service import CodeKBService
@@ -26,6 +38,9 @@ logger = logging.getLogger(__name__)
 
 SUPPORTED_PROVIDERS = ("github", "gitlab", "bitbucket")
 SECRET_PURPOSE = "codekb-webhook-secret"
+AUDIT_ACTION = "space.webhook.refresh"
+_MAX_START_ATTEMPTS = 3
+_SEALED_FIELDS = frozenset(envelope.SEALED_FIELDS)
 
 
 def space_provider(status: dict[str, Any]) -> str | None:
@@ -112,6 +127,16 @@ class WebhookSecretStore:
 
 
 @dataclass(frozen=True)
+class WebhookResult:
+    status_code: int
+    body: dict[str, str]
+
+
+_REJECTED = WebhookResult(401, {"detail": "Signature verification failed."})
+_UNAVAILABLE = WebhookResult(503, {"detail": "Webhooks are unavailable; retry later."})
+
+
+@dataclass(frozen=True)
 class RotatedWebhook:
     provider: str
     secret: str
@@ -119,7 +144,7 @@ class RotatedWebhook:
 
 
 class WebhookService:
-    """Creates and rotates a space's webhook secret."""
+    """Rotates a space's webhook secret and answers the push deliveries signed with it."""
 
     def __init__(self, facade: "CodeKBService", secret_store: WebhookSecretStore) -> None:
         self._facade = facade
@@ -166,6 +191,151 @@ class WebhookService:
             )
         logger.info("webhook.rotated space=%s provider=%s", space_id, provider)
         return RotatedWebhook(provider, new_secret, created_at)
+
+    def handle(
+        self, provider: str, space_id: str, headers: Mapping[str, str], raw_body: bytes
+    ) -> WebhookResult:
+        """Answer one delivery. Nothing is parsed or started before the signature has been verified."""
+        try:
+            status = self._facade.status_store.read_status_strictly(space_id)
+            hook = (status or {}).get("webhook")
+            if not _is_usable(hook) or hook["provider"] != provider:
+                logger.warning("webhook.rejected provider=%s reason=no_webhook", provider)
+                return _REJECTED
+            secret = self._secrets.secret_for(space_id, provider, hook["secret_envelope"])
+        except WebhookUnavailableError:
+            return _UNAVAILABLE
+        except Exception:
+            logger.error("webhook.status_unreadable provider=%s", provider, exc_info=True)
+            return _UNAVAILABLE
+        if not verify_signature(provider, headers, raw_body, secret):
+            logger.warning(
+                "webhook.rejected provider=%s space=%s reason=bad_signature", provider, space_id
+            )
+            self._facade.audit.record_completion(
+                _actor(provider),
+                AUDIT_ACTION,
+                "space",
+                space_id,
+                "denied",
+                {"reason": "bad_signature"},
+                request_id=current_request_id(),
+            )
+            return _REJECTED
+        return self._accept(provider, space_id, status, headers, raw_body)
+
+    def _accept(
+        self,
+        provider: str,
+        space_id: str,
+        status: dict[str, Any],
+        headers: Mapping[str, str],
+        raw_body: bytes,
+    ) -> WebhookResult:
+        try:
+            payload = json.loads(raw_body)
+        except ValueError:
+            payload = None
+        if not isinstance(payload, dict):
+            return WebhookResult(400, {"detail": "The payload is not a JSON object."})
+        event = parse_push(provider, headers, payload)
+        if not event.is_push:
+            return self._answered(provider, space_id, "ignored", None, reason="event")
+        tracked_branch = status.get("branch") or event.default_branch
+        if tracked_branch not in event.branches:
+            return self._answered(provider, space_id, "ignored", tracked_branch, reason="branch")
+        try:
+            outcome = self._start_refresh(provider, space_id, status, {"branch": tracked_branch})
+        except AuditUnavailableError:
+            return _UNAVAILABLE
+        except PipelineCapacityError:
+            return WebhookResult(503, {"detail": "Refresh capacity is full; retry later."})
+        except (SpaceLockUnavailableError, ConditionalStoreError):
+            return _UNAVAILABLE
+        except ServiceError as error:
+            logger.warning(
+                "webhook.not_started space=%s reason=%s", space_id, safe_text(str(error))
+            )
+            return self._answered(provider, space_id, "ignored", tracked_branch, reason="not_ready")
+        return self._answered(provider, space_id, outcome, tracked_branch)
+
+    def start_follow_up(self, space_id: str) -> None:
+        """Start the one refresh a push asked for while the space was busy; never raises.
+
+        When it cannot start the request is dropped: the next push starts a refresh again.
+        """
+        try:
+            status = self._facade.status_store.read_status_strictly(space_id)
+            if status is None:
+                logger.info("webhook.follow_up_skipped space=%s reason=space_gone", space_id)
+                return
+            provider = (status.get("webhook") or {}).get("provider", "unknown")
+            outcome = self._start_refresh(provider, space_id, status, {"follow_up": True})
+        except Exception as error:
+            logger.warning(
+                "webhook.follow_up_dropped space=%s reason=%s", space_id, type(error).__name__
+            )
+            return
+        logger.info("webhook.follow_up space=%s result=%s", space_id, outcome)
+
+    def _start_refresh(
+        self, provider: str, space_id: str, status: dict[str, Any], detail: dict[str, Any]
+    ) -> str:
+        """``started`` when a refresh began, ``queued`` when the space is busy and will run one after."""
+        lock = self._facade.space_lock
+        change = AuditedChange(
+            self._facade.audit,
+            _actor(provider),
+            AUDIT_ACTION,
+            "space",
+            space_id,
+            current_request_id(),
+            lambda kind, target: self._facade.read_status(target),
+        )
+        change.start({"provider": provider, **detail})
+        with activated(change):
+            try:
+                for _ in range(_MAX_START_ATTEMPTS):
+                    try:
+                        self._facade.refresh_space(
+                            space_id, actor="webhook", actor_sub=status.get("created_by_sub")
+                        )
+                        return "started"
+                    except SpaceBusyError:
+                        if lock.request_follow_up(space_id):
+                            change.finish("succeeded", {"queued": True})
+                            return "queued"
+                raise SpaceLockUnavailableError()
+            except Exception as error:
+                if not change.claimed_by_job:
+                    change.finish("failed", {"error": safe_text(str(error))})
+                raise
+
+    @staticmethod
+    def _answered(
+        provider: str, space_id: str, result: str, branch: str | None, *, reason: str | None = None
+    ) -> WebhookResult:
+        logger.info(
+            "webhook.accepted provider=%s space=%s result=%s branch=%s",
+            provider,
+            space_id,
+            result,
+            branch,
+        )
+        return WebhookResult(202, {"result": result, **({"reason": reason} if reason else {})})
+
+
+def _actor(provider: str) -> AuditActor:
+    return AuditActor(subject=f"webhook:{provider}", auth_mode="webhook_signature")
+
+
+def _is_usable(hook: Any) -> bool:
+    return (
+        isinstance(hook, dict)
+        and isinstance(hook.get("provider"), str)
+        and isinstance(hook.get("secret_envelope"), dict)
+        and _SEALED_FIELDS <= hook["secret_envelope"].keys()
+    )
 
 
 @cache

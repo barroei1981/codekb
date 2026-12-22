@@ -153,21 +153,31 @@ class SpaceStatusStore:
         """Read status.json plus its S3 ETag, for a conditional claim write."""
         bucket_name = self._facade.kb_manager._get_s3_bucket()
         key = f"spaces/{space_id}/status.json"
-        logger.debug(f"s3.get_object status: s3://{bucket_name}/{key}")
         try:
-            resp = self._facade.kb_manager.s3_client.get_object(Bucket=bucket_name, Key=key)
-            status = json.loads(resp["Body"].read().decode("utf-8"))
-            logger.debug(
-                f"s3.get_object status ok: s3://{bucket_name}/{key} "
-                f"status={status.get('status', '?')}"
-            )
-            return status, resp.get("ETag")
-        except self._facade.kb_manager.s3_client.exceptions.NoSuchKey:
-            logger.debug(f"s3.get_object status NoSuchKey: s3://{bucket_name}/{key}")
-            return None, None
+            return self._get_status_object(bucket_name, key)
         except Exception as e:
             logger.warning(f"s3.get_object status failed for s3://{bucket_name}/{key}: {e}")
             return None, None
+
+    def read_status_strictly(self, space_id: str) -> dict[str, Any] | None:
+        """The status record, None when the space has none; a failed read raises instead of reading as None."""
+        bucket_name = self._facade.kb_manager._get_s3_bucket()
+        return self._get_status_object(bucket_name, f"spaces/{space_id}/status.json")[0]
+
+    def _get_status_object(
+        self, bucket_name: str, key: str
+    ) -> tuple[dict[str, Any] | None, str | None]:
+        logger.debug(f"s3.get_object status: s3://{bucket_name}/{key}")
+        try:
+            resp = self._facade.kb_manager.s3_client.get_object(Bucket=bucket_name, Key=key)
+        except self._facade.kb_manager.s3_client.exceptions.NoSuchKey:
+            logger.debug(f"s3.get_object status NoSuchKey: s3://{bucket_name}/{key}")
+            return None, None
+        status = json.loads(resp["Body"].read().decode("utf-8"))
+        logger.debug(
+            f"s3.get_object status ok: s3://{bucket_name}/{key} status={status.get('status', '?')}"
+        )
+        return status, resp.get("ETag")
 
     def change_status(
         self, space_id: str, change: Callable[[dict[str, Any]], dict[str, Any]]

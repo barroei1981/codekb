@@ -13,11 +13,20 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
-- Push webhook secret: `PUT /api/spaces/{id}/webhook` (change rights; Git-sourced spaces on
-  GitHub, GitLab or Bitbucket only; needs `CODEKB_GIT_CREDENTIALS_KMS_KEY_ARN`) creates or
-  replaces the secret that signs the space's push webhooks. The response shows the secret once,
-  with the public webhook URL; only a KMS-sealed copy is stored, and it never appears in the
-  status response, the audit log or the logs. New setting: `CODEKB_WEBHOOK_SECRET_CACHE_SECONDS`.
+- Push webhooks: a push to the branch a space tracks starts a refresh. `PUT
+  /api/spaces/{id}/webhook` (change rights; Git-sourced spaces on GitHub, GitLab or Bitbucket;
+  needs `CODEKB_GIT_CREDENTIALS_KMS_KEY_ARN`) creates or replaces the space's webhook secret and
+  shows it once with the webhook URL; only a KMS-sealed copy is stored. `POST
+  /api/webhooks/{provider}/{space_id}` is a public route that accepts a delivery only with the
+  provider's signature or token (HMAC-SHA256 for GitHub and Bitbucket, the token for GitLab). A
+  wrong signature is refused with 401, logged and audited, and starts nothing. Other branches and
+  events are acknowledged and ignored, a body over `CODEKB_WEBHOOK_MAX_BODY_BYTES` is refused
+  with 413, and pushes that arrive while the space is busy start one follow-up refresh when it
+  is free. Refreshes started this way are audited as `webhook:<provider>`. The secret, the
+  signature and the payload never reach the logs, the status response or the audit log. New
+  settings: `CODEKB_WEBHOOK_MAX_BODY_BYTES` and `CODEKB_WEBHOOK_SECRET_CACHE_SECONDS`. The CDK
+  deployment's CloudFront does not forward the provider headers yet, so deliveries need a proxy
+  that does.
 - `codekb` command-line client in `clients/cli` (a separate Python project, not in the container
   image): `codekb login` signs in through the OAuth relay with PKCE and a loopback redirect
   (optionally with a Client ID Metadata Document), `codekb spaces list` and

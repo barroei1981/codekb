@@ -141,6 +141,7 @@ def test_public_paths_are_exactly_listed():
         ("/api/health", True),
         ("/.well-known/", False),
         ("/oauth2/", False),
+        ("/api/webhooks/", False),
     ]
     assert all(entry.reason for entry in PUBLIC_PATHS)
 
@@ -155,6 +156,9 @@ def test_public_paths_are_exactly_listed():
         ("/.well-known", False),
         ("/oauth2/token", True),
         ("/oauth2x", False),
+        ("/api/webhooks/github/space-1", True),
+        ("/api/webhooks", False),
+        ("/api/webhookz/github/space-1", False),
         ("/api/spaces", False),
         ("/mcp", False),
         ("/", False),

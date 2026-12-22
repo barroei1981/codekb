@@ -134,6 +134,18 @@ async def pipeline_capacity_exception_handler(request: Request, exc: PipelineCap
     )
 
 
+# Request headers that carry credentials; masked in the DEBUG request dump.
+_SECRET_HEADERS = frozenset(
+    {
+        "authorization",
+        "cookie",
+        "x-api-key",
+        "x-gitlab-token",
+        "x-hub-signature",
+        "x-hub-signature-256",
+    }
+)
+
 # Query parameters that carry OAuth codes or tokens; masked in the request log.
 _SENSITIVE_QUERY_PARAMS = frozenset({"code", "state", "token", "access_token", "id_token"})
 
@@ -160,7 +172,10 @@ async def log_requests(request: Request, call_next):
     """
     dump_bodies = logger.isEnabledFor(logging.DEBUG)
     start = time.time()
-    body = await request.body()
+    # A webhook delivery is read by its route, which stops at its size cap; buffering it
+    # here first would hold a body of any size in memory.
+    is_webhook = request.url.path.startswith("/api/webhooks/")
+    body = b"" if is_webhook else await request.body()
 
     # Paths whose request/response bodies carry credentials (OAuth tokens, auth
     # codes). Never log their bodies, whatever the level.
@@ -169,7 +184,7 @@ async def log_requests(request: Request, call_next):
     if dump_bodies:
         # Headers are safe to dump at DEBUG, but redact obvious auth material.
         safe_headers = {
-            k: ("<redacted>" if k.lower() in {"authorization", "cookie", "x-api-key"} else v)
+            k: ("<redacted>" if k.lower() in _SECRET_HEADERS else v)
             for k, v in request.headers.items()
         }
         logger.debug(
