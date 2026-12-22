@@ -11,6 +11,7 @@ from .llm_settings import (
 # Mapping of environment variables to config dot-paths
 ENV_OVERRIDES: Dict[str, str] = {
     "CODEKB_EXCLUDE_PATTERNS_EXTRA": "analysis.exclude_patterns",
+    "CODEKB_ANALYSIS_RESUME_ENABLED": "analysis.resume.enabled",
     "CODEKB_STORAGE_BACKEND": "storage.backend",
     "CODEKB_S3_BUCKET": "storage.s3.bucket_name",
     "CODEKB_S3_REGION": "storage.s3.region",
@@ -164,6 +165,7 @@ BOOL_ENV_VARS: set = {
     "CODEKB_BUSINESS_RELEVANCE_ENABLED",
     "CODEKB_AGENT_HOPPER_ENABLED",
     "CODEKB_REQUIRE_AUTHORIZATION",
+    "CODEKB_ANALYSIS_RESUME_ENABLED",
 }
 
 # Environment variables that EXTEND a list-valued config key instead of

@@ -67,6 +67,20 @@ infrastructure together.
   discarded and the refresh starts again from HEAD. Nothing starts a resume yet: the
   sweeper for expired locks follows separately.
 
+- First-analysis resume from a checkpoint: a git or zip upload analysis that holds the space
+  lock records `spaces/{id}/analysis-checkpoint.json` in the knowledge-base bucket before it
+  acquires its source and after the acquire, business context and analyze phases, with the
+  ETag of the stored source archive, and each summarization batch with the components stored
+  and the tokens spent. It deletes them when the run ends. A replica that takes over the
+  expired lock of such an analysis can continue it from its last completed phase: it restores
+  the source from the stored archive (fetching the recorded commit only when the archive is
+  gone), reuses the exported knowledge base and the recorded business context, and describes
+  only the components not yet described, so the result equals an uninterrupted run. When the
+  source can no longer be restored the analysis ends `FAILED` with `failure_reason`
+  `resume_source_unavailable` and no model call. The new setting `analysis.resume.enabled`
+  (`CODEKB_ANALYSIS_RESUME_ENABLED`, default `true`) switches the resume off. Nothing starts a
+  resume yet: the sweeper for expired locks follows separately.
+
 ### Fixed
 - Upgraded `fastapi` to 0.168.3 to address
   [GHSA-f56c-v883-vx8r](https://github.com/fastapi/fastapi/security/advisories/GHSA-f56c-v883-vx8r),

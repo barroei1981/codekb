@@ -270,6 +270,11 @@ the CDK sizes tasks at 4 vCPU, 16 GB and 50 GiB.
   completed phase and per summarization batch. It deletes them when the run ends. They
   hold repository metadata and component descriptions, no more than the space's own
   objects, and the user subject that the resumed run needs to rebuild the Git credential.
+- A first analysis, from a Git repository or a zip upload, writes the same kind of checkpoint under
+  `spaces/{id}/analysis-checkpoint.json` and `spaces/{id}/runs/{run_id}/summarize/` and deletes
+  it when the run ends. It holds the requested branch, the run settings, the commit and the
+  ETag of the stored source archive, the component ids of each summarization batch, and the
+  user subject that the resumed run needs to rebuild the Git credential.
 - A replica that stops mid-analysis leaves that space in progress. On the first
   detailed status check after 12 hours without progress, CodeKB marks it failed.
   Drain replicas before upgrades where you can.

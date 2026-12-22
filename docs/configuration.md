@@ -131,6 +131,7 @@ its replica dies, the space is free again once the lock expires.
 | `CODEKB_LOCK_LEASE_SECONDS` | `120` | Seconds a lock stays valid without renewal, so the longest a crashed replica keeps a space busy. Must be more than twice `CODEKB_LOCK_RENEW_SECONDS`, or startup fails. Raise it if replica clocks differ by more than a few seconds |
 | `CODEKB_LOCK_RENEW_SECONDS` | `30` | Seconds between lock renewals by a running operation |
 | `CODEKB_LOCK_STOP_POLL_SECONDS` | `5` | Seconds between a running operation's checks for a stop request |
+| `CODEKB_ANALYSIS_RESUME_ENABLED` | `true` | You want an interrupted first analysis (restart, deployment, killed container) to end `FAILED` as before instead of continuing from its last completed phase on another replica |
 
 ## Logs
 

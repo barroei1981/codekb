@@ -20,6 +20,7 @@ from ..core.logging_utils import get_logger
 from ..gitcreds.providers import get_provider
 from ..persistence.conditional_store import ConditionalStoreError
 from ..persistence.knowledge_base_manager import KnowledgeBaseManager
+from .analysis_resume import resume_analysis
 from .errors import (
     PipelineCapacityError,
     ServiceError,
@@ -370,6 +371,10 @@ class SpaceRuns:
         except PipelineCapacityError:
             logger.warning("resume.deferred_pool_full space=%s", space_id)
             lock.expire(lease)
+
+    def resume_analysis(self, space_id: str, lease: LockLease) -> None:
+        """Continue the interrupted first analysis of a space whose expired lease this replica took over."""
+        resume_analysis(self._facade, space_id, lease)
 
     def _discard_checkpoint(self, space_id: str, state: ResumeState | None) -> None:
         if state is None:

@@ -182,6 +182,13 @@ analysis:
   # and refresh), refresh's stale-caller walk, and the MCP get_call_graph_with_source default.
   call_graph_depth: 10
 
+  resume:
+    # Whether a replica continues a first analysis interrupted by a restart, a deployment or
+    # a killed container from its last completed phase. When false, an interrupted first
+    # analysis ends FAILED as before.
+    # Override: CODEKB_ANALYSIS_RESUME_ENABLED.
+    enabled: true
+
 # Storage — S3 and S3 Vectors backends
 storage:
   backend: s3_vectors

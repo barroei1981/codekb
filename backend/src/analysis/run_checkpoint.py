@@ -178,6 +178,16 @@ class ResumeState:
     next_batch_seq: int = 0
 
 
+@dataclass
+class AnalysisResumeState:
+    """What a resuming first analysis restores: the checkpoint and the components already described."""
+
+    checkpoint: AnalysisCheckpoint
+    summarized_ids: set[str]
+    usage: TokenUsage
+    next_batch_seq: int
+
+
 class CheckpointWriter:
     """Records the checkpoint, phase outputs and summarization batches of one run."""
 
@@ -363,3 +373,36 @@ class CheckpointLoader:
                 next_batch_seq = int(key.removeprefix(prefix).removesuffix(".json")) + 1
             last_key = keys[-1]
         return summarized, usage, next_batch_seq
+
+    def load_analysis(self) -> AnalysisResumeState | None:
+        """The resume state of a first analysis, or None when the space has no analysis checkpoint.
+
+        Raises ConditionalStoreError when the bucket cannot be read or a stored object is
+        unreadable.
+        """
+        stored = self._store.read_json(_checkpoint_key(self._space_id, ANALYSIS_KIND))
+        if stored is None:
+            return None
+        try:
+            checkpoint = AnalysisCheckpoint.from_json(stored[0])
+        except (KeyError, TypeError) as error:
+            raise ConditionalStoreError(
+                f"unreadable checkpoint of space '{self._space_id}': {error}"
+            ) from error
+        summarized_ids: set[str] = set()
+        usage = TokenUsage()
+        next_batch_seq = 0
+        prefix = _batch_prefix(self._space_id, checkpoint.run_id)
+        last_key: str | None = None
+        while keys := self._store.list_keys(prefix, start_after=last_key):
+            for key in keys:
+                record = self._store.read_json(key)
+                if record is None:
+                    continue
+                summarized_ids.update(record[0]["component_ids"])
+                usage.merge(TokenUsage.from_dict(record[0]["token_usage"]))
+                next_batch_seq = max(
+                    next_batch_seq, int(key.removeprefix(prefix).removesuffix(".json")) + 1
+                )
+            last_key = keys[-1]
+        return AnalysisResumeState(checkpoint, summarized_ids, usage, next_batch_seq)

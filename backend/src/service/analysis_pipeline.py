@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, Callable
 
 from ..analysis.errors import LockLost, RunStopped
 from ..analysis.orchestrator import AnalysisContext
+from ..analysis.run_checkpoint import AnalysisResumeState
 from ..core.config import require_config
 from ..core.file_utils import discard_directory
 from ..core.logging_utils import get_logger
@@ -15,8 +16,10 @@ from ..vector.summarizer_stop import STOPPED_REASON, end_summary_on_stop
 from .analysis_resume import (
     AnalysisCheckpointRecorder,
     RecordingIndexer,
+    count_earlier_batches,
     recorder_for_run,
     record_acquire,
+    restore_earlier_summaries,
 )
 from .errors import ServiceError
 
@@ -49,6 +52,7 @@ class AnalysisPipeline:
         omit_low_business_relevance: bool,
         acquire_source: Callable[[], dict[str, Any] | None],
         control: "RunControl | None" = None,
+        resume: AnalysisResumeState | None = None,
     ) -> None:
         """Background worker: acquire source, analyze, summarize, finalize.
 
@@ -82,91 +86,36 @@ class AnalysisPipeline:
         self._facade.source_provider.make_room(incoming_space_id=space_id)
 
         recorder = recorder_for_run(
-            self._facade, space_id, control, summarize, omit_low_business_relevance
+            self._facade, space_id, control, summarize, omit_low_business_relevance, resume
         )
+        # The phases an interrupted run of this analysis completed; its outputs are reused.
+        completed_phases = resume.checkpoint.completed_phases if resume is not None else []
         lease_lost = False
         try:
             # Step 1: Acquire source (git clone or zip extract)
             source_metadata = acquire_source()
             if source_metadata is None:
                 return  # acquisition failed and already wrote FAILED status
-            record_acquire(recorder, self._facade, space_id, source_metadata)
+            if "acquire" not in completed_phases:
+                record_acquire(recorder, self._facade, space_id, source_metadata)
             _checkpoint(control, "acquire_source")
 
             # Step 2: Parse & analyze
-            self._facade._update_pipeline_status(space_id, "ANALYZING", "analyze", "in_progress")
-            self._facade.invalidate_context(space_id)
-            logger.info(f"[worker] Analyzing {source_dir} as space '{space_id}'...")
-
-            def _on_business_context_status(
-                step_status: str, business_context: dict[str, Any] | None
-            ) -> None:
-                if step_status == "in_progress":
-                    self._facade._update_pipeline_status(
-                        space_id, "ANALYZING", "analyze", "completed"
-                    )
-                extra = {"business_context": business_context} if business_context else None
-                self._facade._update_pipeline_status(
+            if "analyze" in completed_phases:
+                ctx = self._load_analyzed_context(space_id)
+            else:
+                ctx = self._analyze_source(
                     space_id,
-                    "ANALYZING",
-                    "business_context",
-                    step_status,
-                    extra=extra,
+                    source_dir,
+                    omit_low_business_relevance,
+                    control,
+                    recorder,
+                    prior_business_context=(
+                        (self._facade._read_status(space_id) or {}).get("business_context")
+                        if "business_context" in completed_phases
+                        else None
+                    ),
                 )
-                if step_status == "completed":
-                    recorder.business_context_completed()
-                if step_status != "in_progress":
-                    _checkpoint(control, "business_context")
-
-            ctx = self._facade.orchestrator.analyze_space(
-                source_dir,
-                space_id,
-                business_behavior_enabled=omit_low_business_relevance,
-                on_business_context_status=_on_business_context_status,
-                persisted_source_root=self._facade.source_provider.cache_path(space_id),
-            )
-            _checkpoint(control, "analyze")
-            component_count = ctx.knowledge_base.get_component_count()
-            languages = sorted({c.language for c in ctx.knowledge_base.components})
-
-            # No components means none of the files matched a supported
-            # language parser (a repository written entirely in a language
-            # CodeKB has no parser for). Fail with a clear, actionable message
-            # rather than producing an empty space.
-            if component_count == 0:
-                supported = ", ".join(sorted(self._facade.orchestrator.get_supported_languages()))
-                raise ServiceError(
-                    "No analyzable source code was found in this repository. "
-                    "CodeKB analyzed the cloned source but did not find any files "
-                    "written in a supported programming language, so there was "
-                    "nothing to index.\n\n"
-                    f"Supported languages: {supported}.\n\n"
-                    "If this repository is written in a language that isn't in "
-                    "that list, it can't be analyzed yet. Otherwise, double-check "
-                    "that you pointed CodeKB at the correct repository and branch, "
-                    "and check the exclusion patterns on the Settings page: files "
-                    "matching them are not analyzed."
-                )
-
-            self._facade._update_pipeline_status(
-                space_id,
-                "ANALYZING",
-                "analyze",
-                "completed",
-                extra={
-                    "component_count": component_count,
-                    "languages": languages,
-                    "statistics": ctx.statistics,
-                    # Record the id scheme this space was indexed under so the
-                    # catalog can tell new (V2 path-hashed) spaces from legacy
-                    # (V1 stem) ones without importing the full KB.
-                    "id_scheme": getattr(ctx.knowledge_base, "id_scheme", ""),
-                },
-            )
-            recorder.analyze_completed()
-            logger.info(
-                f"[worker] Analysis complete: {component_count} components, languages={languages}"
-            )
 
             # Step 3: Space Overview — skipped during pipeline; user triggers it
             # on-demand via POST /spaces/{id}/generate-overview.
@@ -181,6 +130,7 @@ class AnalysisPipeline:
                     omit_low_business_relevance=omit_low_business_relevance,
                     control=control,
                     recorder=recorder,
+                    resume=resume,
                 )
 
             # Step 5: Save & finalize
@@ -210,6 +160,96 @@ class AnalysisPipeline:
             # space could use.
             discard_directory(source_dir)
 
+    def _analyze_source(
+        self,
+        space_id: str,
+        source_dir: Path,
+        omit_low_business_relevance: bool,
+        control: "RunControl | None",
+        recorder: AnalysisCheckpointRecorder,
+        prior_business_context: dict[str, Any] | None,
+    ) -> AnalysisContext:
+        """Parse the acquired source, export the knowledge base and record the analyze status."""
+        self._facade._update_pipeline_status(space_id, "ANALYZING", "analyze", "in_progress")
+        self._facade.invalidate_context(space_id)
+        logger.info(f"[worker] Analyzing {source_dir} as space '{space_id}'...")
+
+        def _on_business_context_status(
+            step_status: str, business_context: dict[str, Any] | None
+        ) -> None:
+            if step_status == "in_progress":
+                self._facade._update_pipeline_status(space_id, "ANALYZING", "analyze", "completed")
+            extra = {"business_context": business_context} if business_context else None
+            self._facade._update_pipeline_status(
+                space_id,
+                "ANALYZING",
+                "business_context",
+                step_status,
+                extra=extra,
+            )
+            if step_status == "completed":
+                recorder.business_context_completed()
+            if step_status != "in_progress":
+                _checkpoint(control, "business_context")
+
+        ctx = self._facade.orchestrator.analyze_space(
+            source_dir,
+            space_id,
+            business_behavior_enabled=omit_low_business_relevance,
+            on_business_context_status=_on_business_context_status,
+            persisted_source_root=self._facade.source_provider.cache_path(space_id),
+            prior_business_context=prior_business_context,
+        )
+        _checkpoint(control, "analyze")
+        component_count = ctx.knowledge_base.get_component_count()
+        languages = sorted({c.language for c in ctx.knowledge_base.components})
+
+        # No components means none of the files matched a supported
+        # language parser (a repository written entirely in a language
+        # CodeKB has no parser for). Fail with a clear, actionable message
+        # rather than producing an empty space.
+        if component_count == 0:
+            supported = ", ".join(sorted(self._facade.orchestrator.get_supported_languages()))
+            raise ServiceError(
+                "No analyzable source code was found in this repository. "
+                "CodeKB analyzed the cloned source but did not find any files "
+                "written in a supported programming language, so there was "
+                "nothing to index.\n\n"
+                f"Supported languages: {supported}.\n\n"
+                "If this repository is written in a language that isn't in "
+                "that list, it can't be analyzed yet. Otherwise, double-check "
+                "that you pointed CodeKB at the correct repository and branch, "
+                "and check the exclusion patterns on the Settings page: files "
+                "matching them are not analyzed."
+            )
+
+        self._facade._update_pipeline_status(
+            space_id,
+            "ANALYZING",
+            "analyze",
+            "completed",
+            extra={
+                "component_count": component_count,
+                "languages": languages,
+                "statistics": ctx.statistics,
+                # Record the id scheme this space was indexed under so the
+                # catalog can tell new (V2 path-hashed) spaces from legacy
+                # (V1 stem) ones without importing the full KB.
+                "id_scheme": getattr(ctx.knowledge_base, "id_scheme", ""),
+            },
+        )
+        recorder.analyze_completed()
+        logger.info(
+            f"[worker] Analysis complete: {component_count} components, languages={languages}"
+        )
+        return ctx
+
+    def _load_analyzed_context(self, space_id: str) -> AnalysisContext:
+        """The context of an analysis whose knowledge base was exported, with its recorded statistics."""
+        ctx = self._facade.orchestrator.load_space(space_id)
+        ctx.statistics = (self._facade._read_status(space_id) or {})["statistics"]
+        return ctx
+
     def _end_failed(self, space_id: str, error: str, **extra_fields: str) -> None:
         """Write the terminal FAILED status, keeping what the space already recorded."""
         existing = self._facade._read_status(space_id) or {}
@@ -233,6 +273,7 @@ class AnalysisPipeline:
         omit_low_business_relevance: bool = False,
         control: "RunControl | None" = None,
         recorder: AnalysisCheckpointRecorder | None = None,
+        resume: AnalysisResumeState | None = None,
     ) -> dict[str, Any] | None:
         """Run the optional summarization step. Returns summary stats or None."""
         self._facade._update_pipeline_status(space_id, "SUMMARIZING", "summarize", "in_progress")
@@ -281,7 +322,11 @@ class AnalysisPipeline:
                 language_directive=self._facade._resolve_analysis_language(space_id),
             )
             end_summary_on_stop(summarizer, control)
-            summary_stats = asyncio.run(summarizer.summarize_all())
+            summary_stats = asyncio.run(
+                summarizer.summarize_all(**restore_earlier_summaries(summarizer, space_id, resume))
+            )
+            if resume is not None:
+                count_earlier_batches(summary_stats, resume)
             stopped_early = summary_stats.get("stopped_early")
             if stopped_early == STOPPED_REASON:
                 raise RunStopped("summarize")
