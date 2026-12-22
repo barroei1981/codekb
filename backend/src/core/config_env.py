@@ -32,6 +32,7 @@ ENV_OVERRIDES: Dict[str, str] = {
     **defaults_env_overrides(),
     **workload_env_overrides(),
     "CODEKB_LLM_STARTUP_CHECK": "llm.startup_check",
+    "CODEKB_LLM_ALLOWED_MODELS": "llm.allowed_models",
     # Legacy web chat extended thinking
     "CODEKB_BEDROCK_REASONING": "llm.workloads.chat.reasoning",
     "CODEKB_BEDROCK_REASONING_BUDGET_TOKENS": "llm.workloads.chat.reasoning_budget_tokens",
@@ -211,6 +212,7 @@ BOOL_ENV_VARS: set = {
 # stripped, empties dropped, duplicates ignored (first-seen order preserved).
 LIST_EXTEND_ENV_VARS: set = {
     "CODEKB_EXCLUDE_PATTERNS_EXTRA",
+    "CODEKB_LLM_ALLOWED_MODELS",
     "CODEKB_ADMIN_SUBJECTS",
     "CODEKB_ADMIN_GROUPS",
 }

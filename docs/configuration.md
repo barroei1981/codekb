@@ -131,6 +131,23 @@ throttling or an outage only log a warning. Set `CODEKB_LLM_STARTUP_CHECK=false`
 to skip the requests. The **Settings** page shows each workload's effective
 settings.
 
+### Choosing a model for a chat
+
+`CODEKB_LLM_ALLOWED_MODELS` (default empty) lists the model ids an Agent Hopper
+chat request can name in `model_id`, separated by commas or newlines, with no
+whitespace inside an id. The model each workload uses is always allowed, so an
+empty list allows only those. Any other id is refused with HTTP 400. A model
+chosen this way, like a workload with its own model, doesn't inherit the shared
+thinking and effort; it uses the workload's own values or the model's default.
+`GET /api/config` returns the allowed list and each workload's default model,
+and the chat's done event names the model that answered.
+
+At startup CodeKB also sends one short request to each allowed model, with the
+chat workload's settings, and refuses to start if Bedrock rejects one. In the
+CDK deployment every allowed id must be covered by the task role's Bedrock
+grant (Anthropic Claude foundation models and this account's inference
+profiles); an id outside it is reported at startup as an access error.
+
 ## AI gateway
 
 A deployment can send text-generation calls (summaries, business context, overviews

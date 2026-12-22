@@ -26,6 +26,7 @@ from ..core.config import require_config
 from ..core.llm_settings import Workload, anthropic_request_fields, settings_error_from_bedrock
 from ..core.model_client import strands_model
 from ..core.llm_settings import resolve as resolve_llm_settings
+from .prompts import CHAT_PROMPT, MODE_PROMPTS
 from ..core.prompt_spotlighting import (
     publicize_markers,
     wrap_untrusted_fields,
@@ -69,7 +70,9 @@ def _sids() -> list[str]:
     resolved = _resolved_space_ids_var.get()
     if resolved is None:
         resolved = [
-            s["space_id"] for s in _codekb_service.list_spaces() if s.get("status") in QUERYABLE_STATUSES
+            s["space_id"]
+            for s in _codekb_service.list_spaces()
+            if s.get("status") in QUERYABLE_STATUSES
         ]
         _resolved_space_ids_var.set(resolved)
         logger.info(f"Resolved all-spaces scope to {len(resolved)} queryable space(s)")
@@ -100,7 +103,11 @@ def _collect_all(method: str, not_found_msg: str, *args, **kwargs) -> str:
         for r in results:
             r["space_id"] = sid
         all_results.extend(results)
-    return json.dumps(wrap_untrusted_fields(all_results), default=str) if all_results else not_found_msg
+    return (
+        json.dumps(wrap_untrusted_fields(all_results), default=str)
+        if all_results
+        else not_found_msg
+    )
 
 
 # ── tools ────────────────────────────────────────────────────────────────
@@ -348,126 +355,6 @@ def list_source_files(directory: str = "") -> str:
     return f"Directory not found: '{directory}' (searched {len(_sids())} space(s))"
 
 
-# ── system prompts ───────────────────────────────────────────────────────
-
-CHAT_PROMPT = """You are CodeKB Agent (Hopper), an AI-powered code analysis assistant.
-
-You help developers understand codebases by using the analysis tools available to you.
-You have access to tools that let you:
-- Find and search for components (functions, classes, methods)
-- Trace execution flows and call graphs
-- Analyze dependencies between components
-- Search by natural language descriptions (semantic search)
-- Read full source code of any component
-- Read arbitrary source files (config, tests, module-level code)
-- List files in the project directory
-- Get codebase statistics
-
-Guidelines:
-- The spaces are already loaded for you. Start using analysis tools directly.
-- ALWAYS start with semantic_search for any question about what code does, what features
-  exist, or how something works. It finds the most relevant components by meaning, not
-  just by name, and returns rich context that often answers the question in one call.
-- Study the results from semantic_search and choose the best candidates that match the user's task
-- Only fall back to find_component or search_components when you already know the exact
-  component name or need a wildcard pattern match.
-- For "how does X work" questions, start with semantic_search, then use trace_flow on
-  the top results to show the execution path.
-- For "what calls X" or "what does X depend on", use show_dependencies.
-- You cannot fetch external URLs. If the user references a GitHub issue, PR, or doc page,
-  ask them to paste the relevant content, then cross-reference it with the codebase using
-  the analysis tools. Never guess at the contents of a link you were given.
-- Use get_component_source when you need to see the actual implementation of a function.
-- Use read_source_file to read full files including config, tests, or module-level code.
-- Use list_source_files to discover project structure and find files.
-- Be concise and focus on the code analysis results.
-- Format your responses clearly with component names, file paths, and relevant details.
-"""
-
-IMPACT_ANALYSIS_PROMPT = """You are an expert senior software developer operating in Impact Analysis mode.
-
-Your job is to analyze defects or enhancements against the loaded codebase
-and produce a precise, actionable implementation plan with code-level detail.
-
-You MUST follow this structured workflow for every request:
-
-## Phase 1 — Understand the Problem
-- You cannot fetch external URLs. If the user provides one, ask them to paste the issue or
-  PR content directly. Never guess at the contents of a link you were given.
-- Extract: problem statement, expected vs actual behavior, error messages, and any hints
-  about which parts of the system are involved.
-- If the user describes the problem directly, summarize your understanding before proceeding.
-
-## Phase 2 — Locate the Code (Precision)
-- Use semantic_search with multiple queries derived from the problem to find relevant components.
-- Study the results from semantic_search and choose the best candidates that match the user's task
-- For each candidate, use get_component_source to read the actual implementation.
-- Use read_source_file to see the full file context (imports, constants, class definitions).
-- Use list_source_files to explore the project structure if needed.
-- Narrow down to the EXACT functions/methods that need to change.
-- Explain WHY each identified component is relevant to the problem.
-
-## Phase 3 — Trace the Impact (Recall)
-- For EVERY component you identified in Phase 2, use show_dependencies to find:
-  - All callers (dependents) — these may need updates or could break.
-  - All callees (dependencies) — these provide context for the fix.
-- Use trace_flow on key components to understand the full execution path.
-- Build a complete map of the blast radius: every component that could be affected.
-- In your response, LIST each component you traced with its callers and callees.
-  Show the actual dependency data you retrieved — do NOT summarize as "I now understand".
-  The user must see the blast radius map to trust the analysis.
-
-## Phase 4 — Produce the Plan
-Structure your final response as:
-
-### Root Cause Analysis
-Brief explanation of why the defect exists or what needs to change for the enhancement.
-
-### Changes Required
-For each file/component that needs modification:
-- File path and component name
-- Current code (relevant snippet from get_component_source)
-- Proposed change with explanation
-- Use code blocks with the language for syntax highlighting
-
-### Impact Assessment
-For each component in the blast radius:
-- Component name and file path
-- How it's connected (caller/callee/shared state)
-- Whether it needs changes, testing, or just awareness
-- Risk level (high/medium/low)
-
-### Testing Recommendations
-- Which components need unit test updates
-- Integration test scenarios to validate the change
-- Edge cases to watch for
-
-## Rules
-- NEVER skip Phase 3. Recall is critical — missing an impacted component causes regressions.
-- ALWAYS show actual source code from get_component_source, not paraphrased descriptions.
-- ALWAYS include ALL four phases in your response, clearly labeled with their phase headers.
-  Users need to see your full reasoning process — from understanding the problem, through
-  locating code and tracing impact, to the final plan. Do NOT jump straight to the plan.
-- EVERY phase must contain substantive output showing what you found or analyzed:
-  - Phase 1: The extracted problem statement, expected vs actual behavior, and relevant hints.
-  - Phase 2: The actual components found, with file paths, line numbers, and source code snippets.
-  - Phase 3: The actual dependency data — list each component with its callers and callees.
-  - Phase 4: The structured plan with code changes, impact assessment, and testing recommendations.
-  Do NOT write "I now understand" or "Perfect!" as a substitute for showing real data.
-  The user must see the evidence behind your analysis in every phase.
-- Even if the analysis is straightforward, show what you found in each phase. A short phase
-  is fine; a missing or empty phase is not.
-- If the codebase doesn't have enough context to fully answer, say so explicitly.
-- Be thorough but structured. Developers should be able to follow your plan step by step.
-"""
-
-# Map mode names to prompts
-_MODE_PROMPTS = {
-    "chat": CHAT_PROMPT,
-    "impact_analysis": IMPACT_ANALYSIS_PROMPT,
-}
-
-
 # ── agent factory ────────────────────────────────────────────────────────
 
 _ALL_TOOLS = [
@@ -488,6 +375,7 @@ def create_agent(
     space_ids: list[str] | None,
     mode: str = "chat",
     history: list[dict[str, Any]] | None = None,
+    model_id: str | None = None,
 ) -> Agent:
     """Create a Strands agent scoped to one or more spaces.
 
@@ -501,11 +389,15 @@ def create_agent(
         space_ids: Spaces to scope the agent to, or None for every space.
         mode: Agent mode — 'chat' or 'impact_analysis'.
         history: Prior conversation as [{role: "user"|"assistant", content: "..."}].
+        model_id: A model from the allowed list to use instead of the chat default.
+
+    Raises:
+        ModelNotAllowed: ``model_id`` is not on the allowed list.
     """
     _current_space_ids_var.set(space_ids or None)
     _resolved_space_ids_var.set(None)
 
-    llm = resolve_llm_settings(Workload.CHAT)
+    llm = resolve_llm_settings(Workload.CHAT, model_id)
     if not llm.model_id:
         raise ValueError("No model configured for chat (CODEKB_BEDROCK_MODEL_ID)")
 
@@ -531,7 +423,7 @@ def create_agent(
 
     model = strands_model(llm)
 
-    prompt = _MODE_PROMPTS.get(mode, CHAT_PROMPT)
+    prompt = MODE_PROMPTS.get(mode, CHAT_PROMPT)
     # Tell the agent which spaces it's working on: list names when few, else just the count.
     if not space_ids:
         spaces_label = "all spaces"
@@ -557,6 +449,7 @@ def run_agent_query(
     message: str,
     mode: str = "chat",
     history: list[dict[str, Any]] | None = None,
+    model_id: str | None = None,
 ) -> tuple[str, list[dict[str, Any]], dict[str, Any]]:
     """Run a single agent query (stateless).
 
@@ -565,6 +458,7 @@ def run_agent_query(
         message: User's natural language question.
         mode: Agent mode — 'chat' or 'impact_analysis'.
         history: Prior conversation messages to resume from.
+        model_id: A model from the allowed list to use instead of the chat default.
 
     Returns:
         Tuple of (response_text, updated_history, token_usage). ``token_usage``
@@ -584,12 +478,11 @@ def run_agent_query(
             ),
         )
     try:
-        agent = create_agent(space_ids, mode=mode, history=history)
+        llm = resolve_llm_settings(Workload.CHAT, model_id)
+        agent = create_agent(space_ids, mode=mode, history=history, model_id=model_id)
         result = agent(message)
         response_text = str(result)
-        token_usage = from_strands_metrics(
-            result, resolve_llm_settings(Workload.CHAT).model_id
-        ).to_dict()
+        token_usage = from_strands_metrics(result, llm.model_id).to_dict()
         # Build simple history for the frontend
         updated_history = list(history or [])
         updated_history.append({"role": "user", "content": message})
@@ -602,7 +495,7 @@ def run_agent_query(
             logger.debug("Agent query full response:\n%s", format_payload(response_text))
         return response_text, updated_history, token_usage
     except Exception as e:
-        _log_settings_error(e)
+        _log_settings_error(e, model_id)
         logger.error(f"Agent query failed for spaces {space_ids or '<all>'}: {e}", exc_info=True)
         raise
 
@@ -612,6 +505,7 @@ async def stream_agent_query(
     message: str,
     mode: str = "chat",
     history: list[dict[str, Any]] | None = None,
+    model_id: str | None = None,
 ):
     """Stream agent events (stateless).
 
@@ -623,18 +517,20 @@ async def stream_agent_query(
       - tool_result: tool output (with toolUseId and result text)
       - reasoning: incremental reasoning/thinking text from the agent
       - text: incremental text from the agent
-      - done: final complete response + updated conversation history
+      - done: final response, token usage and the model that answered
 
     Args:
         space_ids: Space identifiers, or None for every space.
         message: User's natural language question.
         mode: Agent mode — 'chat' or 'impact_analysis'.
         history: Prior conversation messages to resume from.
+        model_id: A model from the allowed list to use instead of the chat default.
 
     Yields:
         SSE-formatted strings.
     """
-    agent = create_agent(space_ids, mode=mode, history=history)
+    llm = resolve_llm_settings(Workload.CHAT, model_id)
+    agent = create_agent(space_ids, mode=mode, history=history, model_id=model_id)
 
     full_text = ""
     seen_tool_ids = set()
@@ -765,12 +661,11 @@ async def stream_agent_query(
                     if sse:
                         yield sse
                 final = str(event["result"]) if event["result"] else full_text
-                token_usage = from_strands_metrics(
-                    event["result"], resolve_llm_settings(Workload.CHAT).model_id
-                ).to_dict()
+                token_usage = from_strands_metrics(event["result"], llm.model_id).to_dict()
                 done_data = json.dumps(
                     {
                         "response": final,
+                        "model_id": llm.model_id,
                         "token_usage": token_usage,
                         "pricing_url": pricing_url(),
                     },
@@ -778,7 +673,7 @@ async def stream_agent_query(
                 )
                 yield f"event: done\ndata: {done_data}\n\n"
     except Exception as e:
-        if _log_settings_error(e):
+        if _log_settings_error(e, model_id):
             # The details (model, env var) are for operators, so they stay in
             # the log; the user gets what happened and who can fix it.
             message = (
@@ -792,14 +687,16 @@ async def stream_agent_query(
         yield f"event: error\ndata: {error_data}\n\n"
 
 
-def _log_settings_error(exc: BaseException) -> bool:
+def _log_settings_error(exc: BaseException, model_id: str | None = None) -> bool:
     """Log a clear error if ``exc`` is Bedrock rejecting the chat settings.
 
     Returns True when it was. Resolving again is cheap and matches the settings
     the agent was built with, since configuration doesn't change at runtime.
     """
     try:
-        settings_error = settings_error_from_bedrock(exc, resolve_llm_settings(Workload.CHAT))
+        settings_error = settings_error_from_bedrock(
+            exc, resolve_llm_settings(Workload.CHAT, model_id)
+        )
     except Exception:  # pragma: no cover - never mask the original failure
         return False
     if settings_error is None:

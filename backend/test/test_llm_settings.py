@@ -12,7 +12,9 @@ from src.core.config import ConfigurationManager
 from src.core.llm_settings import (
     MODEL_DEFAULT,
     LlmSettings,
+    ModelNotAllowed,
     Workload,
+    allowed_models,
     anthropic_request_fields,
     max_tokens_error,
     resolve,
@@ -661,8 +663,25 @@ class TestSettingsPageModels:
             "effort",
             "overrides",
             "startup_check",
+            "default_model",
         }
         assert set(models["defaults"]) == {"model_id", "thinking", "effort"}
+
+    def test_config_lists_allowed_models_and_defaults(self, load):
+        from src.api.routes.config import _models
+
+        load(CODEKB_LLM_ALLOWED_MODELS=HAIKU_55, CODEKB_CHAT_MODEL_ID=SONNET_55)
+        models = _models()
+
+        assert models["allowed_models"] == [HAIKU_55, OPUS_46, SONNET_55]
+        default_models = {m["workload"]: m["default_model"] for m in models["workloads"]}
+        assert default_models == {
+            "summarization": OPUS_46,
+            "business_context": OPUS_46,
+            "overview": OPUS_46,
+            "chat": SONNET_55,
+        }
+        assert all(m["default_model"] == m["model_id"] for m in models["workloads"])
 
     def test_defaults_and_overrides(self, load):
         from src.api.routes.config import _models
@@ -891,3 +910,155 @@ class TestOperationTokenRecords:
         record = CodeKBService._creation_usage(stats, SimpleNamespace(analysis_metadata={}))
 
         assert [w["workload"] for w in record["workloads"]] == ["summarization"]
+
+
+class TestModelOverride:
+    """FR-22: a per-call model chosen from the deployment's allowed list."""
+
+    def test_override_replaces_model_and_drops_inherited_bound_fields(self, load):
+        load(
+            CODEKB_LLM_THINKING="between_tools",
+            CODEKB_LLM_EFFORT="medium",
+            CODEKB_LLM_ALLOWED_MODELS=HAIKU_55,
+        )
+
+        settings = resolve(Workload.SUMMARIZATION, HAIKU_55)
+
+        assert settings.model_id == HAIKU_55
+        assert settings.sources["model_id"] == "override"
+        assert settings.thinking == MODEL_DEFAULT
+        assert settings.effort is None
+        assert settings.max_tokens == 128000
+        # The same workload without an override still inherits the shared values.
+        assert resolve(Workload.SUMMARIZATION).thinking == "between_tools"
+
+    def test_override_keeps_the_workloads_own_bound_values(self, load):
+        load(
+            CODEKB_LLM_ALLOWED_MODELS=HAIKU_55,
+            CODEKB_SUMMARIZATION_THINKING="disabled",
+        )
+
+        assert resolve(Workload.SUMMARIZATION, HAIKU_55).thinking == "disabled"
+
+    def test_override_equal_to_the_default_changes_nothing(self, load):
+        load(CODEKB_LLM_THINKING="between_tools")
+
+        settings = resolve(Workload.SUMMARIZATION, OPUS_46)
+
+        assert settings == resolve(Workload.SUMMARIZATION)
+        assert settings.thinking == "between_tools"
+
+    @pytest.mark.parametrize("blank", [None, "", "   "])
+    def test_blank_override_means_the_default(self, load, blank):
+        load()
+
+        assert resolve(Workload.CHAT, blank) == resolve(Workload.CHAT)
+
+    def test_override_not_in_list_raises_model_not_allowed(self, load):
+        load(CODEKB_LLM_ALLOWED_MODELS=HAIKU_55)
+
+        with pytest.raises(ModelNotAllowed) as refused:
+            resolve(Workload.CHAT, SONNET_55)
+
+        assert refused.value.model_id == SONNET_55
+        assert str(refused.value) == f"Model '{SONNET_55}' is not allowed in this deployment."
+
+    def test_empty_allowed_list_means_workload_defaults(self, load):
+        load(CODEKB_CHAT_MODEL_ID=SONNET_55)
+
+        assert allowed_models() == [OPUS_46, SONNET_55]
+        with pytest.raises(ModelNotAllowed):
+            resolve(Workload.SUMMARIZATION, HAIKU_55)
+        assert resolve(Workload.SUMMARIZATION, SONNET_55).model_id == SONNET_55
+
+    def test_every_workload_default_stays_allowed(self, load):
+        load(CODEKB_LLM_ALLOWED_MODELS=HAIKU_55, CODEKB_CHAT_MODEL_ID=SONNET_55)
+
+        assert allowed_models() == [HAIKU_55, OPUS_46, SONNET_55]
+
+    def test_env_allowed_models_parsed(self, load):
+        load(CODEKB_LLM_ALLOWED_MODELS=f" {HAIKU_55},{SONNET_55}\n{HAIKU_55},,")
+
+        assert allowed_models() == [HAIKU_55, SONNET_55, OPUS_46]
+
+    @pytest.mark.parametrize("bad_entry", ["has space", "tab\tinside"])
+    def test_an_id_with_whitespace_is_a_configuration_error(self, load, bad_entry):
+        load(CODEKB_LLM_ALLOWED_MODELS=f"{HAIKU_55},{bad_entry}")
+
+        with pytest.raises(ConfigurationError, match="llm.allowed_models"):
+            allowed_models()
+
+    def test_a_non_list_value_is_a_configuration_error(self, load, monkeypatch):
+        load()
+        real_get_config = config_module.get_config
+        monkeypatch.setattr(
+            config_module,
+            "get_config",
+            lambda key, default=None: (
+                "a-model" if key == "llm.allowed_models" else real_get_config(key, default)
+            ),
+        )
+
+        with pytest.raises(ConfigurationError, match="llm.allowed_models"):
+            allowed_models()
+
+
+class TestAllowedModelsStartup:
+    def test_validation_rejects_a_malformed_allowed_id(self, load):
+        from src.core.llm_startup_check import validate_llm_settings
+
+        load(CODEKB_LLM_ALLOWED_MODELS="bad id")
+
+        with pytest.raises(ConfigurationError, match="llm.allowed_models"):
+            validate_llm_settings()
+
+    def test_each_allowed_id_is_probed_once_with_the_chat_fields(self, load):
+        load(
+            CODEKB_LLM_STARTUP_CHECK="true",
+            CODEKB_LLM_ALLOWED_MODELS=f"{HAIKU_55},{SONNET_55}",
+            CODEKB_LLM_EFFORT="medium",
+        )
+        client = _RecordingClient()
+
+        TestStartupProbe()._probe(client)
+
+        assert client.model_ids.count(HAIKU_55) == 1
+        assert client.model_ids.count(SONNET_55) == 1
+        haiku_body = client.bodies[client.model_ids.index(HAIKU_55)]
+        assert haiku_body["max_tokens"] == 16000
+        assert "output_config" not in haiku_body
+
+    def test_probing_allowed_ids_leaves_the_chat_status_alone(self, load):
+        from src.api.routes.config import _models
+        from src.core.llm_startup_check import probe_llm_settings, validate_llm_settings
+        from test.bedrock_fakes import RejectingBedrockClient
+
+        load(CODEKB_LLM_STARTUP_CHECK="true", CODEKB_LLM_ALLOWED_MODELS=HAIKU_55)
+        settings_list = validate_llm_settings()
+        throttled_on_haiku = RejectingBedrockClient("Rate exceeded", code="ThrottlingException")
+
+        class _OnlyHaikuThrottled(_RecordingClient):
+            def invoke_model(self, **kwargs):
+                if kwargs["modelId"] == HAIKU_55:
+                    return throttled_on_haiku.invoke_model(**kwargs)
+                return super().invoke_model(**kwargs)
+
+        probe_llm_settings(settings_list, client_factory=lambda: _OnlyHaikuThrottled())
+
+        assert {m["startup_check"] for m in _models()["workloads"]} == {"verified"}
+
+    def test_a_setting_refused_for_an_allowed_id_fails_startup(self, load):
+        from src.core.llm_startup_check import probe_llm_settings, validate_llm_settings
+        from test.bedrock_fakes import RejectingBedrockClient
+
+        load(CODEKB_LLM_STARTUP_CHECK="true", CODEKB_LLM_ALLOWED_MODELS=HAIKU_55)
+        rejecting = RejectingBedrockClient('"thinking.type" is not supported')
+
+        class _RejectsHaiku(_RecordingClient):
+            def invoke_model(self, **kwargs):
+                if kwargs["modelId"] == HAIKU_55:
+                    return rejecting.invoke_model(**kwargs)
+                return super().invoke_model(**kwargs)
+
+        with pytest.raises(ConfigurationError, match=HAIKU_55):
+            probe_llm_settings(validate_llm_settings(), client_factory=lambda: _RejectsHaiku())
