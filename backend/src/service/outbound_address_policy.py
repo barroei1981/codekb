@@ -108,6 +108,37 @@ def _resolve_host_addresses(hostname: str) -> list[_IpAddress]:
     return addresses
 
 
+class OutboundAddressError(Exception):
+    """A destination was refused; category names why (a blocked range, or "unresolved")."""
+
+    def __init__(self, category: str) -> None:
+        super().__init__(category)
+        self.category = category
+
+
+def resolve_public_addresses(hostname: str) -> list[_IpAddress]:
+    """Resolve hostname and return its addresses, all of which must be public.
+
+    Unlike the Git guard no opt-in applies: private and loopback addresses are
+    refused here as well as the always-blocked ranges. An IP literal is
+    classified without resolving. Raises OutboundAddressError(category) when the
+    name does not resolve or any address is blocked.
+    """
+    literal = _as_ip_address(hostname)
+    if literal is not None:
+        candidates = [literal]
+    else:
+        try:
+            candidates = _resolve_host_addresses(hostname)
+        except ServiceError:
+            raise OutboundAddressError("unresolved") from None
+    for ip in candidates:
+        category = _blocked_address_category(ip, allow_private=False)
+        if category is not None:
+            raise OutboundAddressError(category)
+    return candidates
+
+
 def _assert_git_host_resolves_safely(hostname: str, allowlist: frozenset[str]) -> None:
     """Post-resolution SSRF guard: reject a host that lands on an internal address.
 
