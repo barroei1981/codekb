@@ -64,7 +64,12 @@ def _normalise(value: Any, key: str | None, tmp_root: Path | None) -> Any:
 
 
 def _normalise_text(text: str, tmp_root: Path | None) -> str:
-    for root in (str(tmp_root) if tmp_root else None, _SYSTEM_TEMP_PATH):
+    # The suite points the source cache at a per-test directory, so the live root is
+    # what a recorded path contains; the production default is kept for old goldens.
+    from src.service import source_provider
+
+    live_cache_root = str(source_provider.SOURCE_CACHE_ROOT)
+    for root in (str(tmp_root) if tmp_root else None, live_cache_root, _SYSTEM_TEMP_PATH):
         if root:
             text = re.sub(re.escape(root) + r"(?=/|$)", "<tmp>", text)
     text = _ISO_TIME.sub("<time>", text)
