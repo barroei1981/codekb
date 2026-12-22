@@ -18,7 +18,7 @@ from src.service.audit_log import (
     AuditEntry,
     AuditLog,
     current_request_id,
-    error_summary,
+    safe_text,
 )
 from src.service.errors import AuditUnavailableError, ServiceError
 from test.audit_support import BUCKET, entries_for
@@ -112,14 +112,14 @@ def test_record_completion_keeps_the_request_id_it_is_given(audit_log, mock_s3, 
 def test_detail_redacts_git_userinfo():
     message = "clone of https://user:s3cret-token@github.com/o/r.git failed"
 
-    summary = error_summary(message)
+    summary = safe_text(message)
 
     assert "s3cret" not in summary and "user:" not in summary
     assert "https://github.com/o/r.git" in summary
 
 
-def test_error_summary_keeps_only_the_first_200_characters():
-    assert len(error_summary("x" * 500)) == 200
+def test_safe_text_keeps_only_the_first_200_characters():
+    assert len(safe_text("x" * 500)) == 200
 
 
 def test_audit_unavailable_when_the_store_raises():

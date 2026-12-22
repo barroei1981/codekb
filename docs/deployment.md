@@ -269,6 +269,18 @@ the CDK sizes tasks at 4 vCPU, 16 GB and 50 GiB.
   detailed status check after 12 hours without progress, CodeKB marks it failed.
   Drain replicas before upgrades where you can.
 
+### Audit log
+
+Changes to spaces write audit entries to the knowledge-base bucket under the `audit/`
+prefix, one object per entry, created once and never replaced. The product has no
+endpoint or code path that updates or deletes an entry, and the permissions of the
+application role on the bucket are unchanged. If an entry cannot be written before a
+change, the change is refused with `503`.
+
+Versioning keeps the previous versions of deleted objects for the bucket's noncurrent
+version retention (90 days by default), so an entry deleted outside the product stays
+readable as a noncurrent version until then.
+
 ## Tear down
 
 Run `cdk destroy` from `infra/cdk/` with the settings you deployed with.

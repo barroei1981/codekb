@@ -29,6 +29,7 @@ OBJECT_TYPES: Final = frozenset({"space", "hyperspace", "settings"})
 OUTCOMES: Final = frozenset({"allowed", "denied", "succeeded", "failed"})
 ACTIONS: Final = frozenset(
     {
+        "space.change",
         "space.create",
         "space.upload_create",
         "space.refresh",
@@ -67,8 +68,8 @@ def current_request_id() -> str | None:
     return format(span_context.trace_id, "032x") if span_context.is_valid else None
 
 
-def error_summary(message: str) -> str:
-    """The start of an error message with any credentials embedded in a URL removed."""
+def safe_text(message: str) -> str:
+    """The first 200 characters of ``message`` with any credentials embedded in a URL removed."""
     return _URL_USERINFO.sub(r"\1", message)[:MAX_ERROR_CHARS]
 
 

@@ -4,6 +4,7 @@ The route table is pinned by a golden so that moving the router registration out
 ``app.py`` cannot add, drop or re-prefix a route unnoticed.
 """
 
+import ast
 import inspect
 import json
 import os
@@ -213,3 +214,70 @@ def test_unauthenticated_requests_still_refused_after_router_move():
         "GET /api/config": 401,
         "GET /api/health": 200,
     }
+
+
+MUTATING_METHODS = frozenset({"PUT", "PATCH", "DELETE"})
+MODULES_ALLOWED_TO_NAME_THE_AUDIT_PREFIX = frozenset(
+    {"persistence/audit_store.py", "service/retention.py"}
+)
+
+
+def audit_mutation_routes(application) -> list[tuple[str, str]]:
+    return [
+        (route.path, method)
+        for route, method in protected_api_routes(application)
+        if route.path.startswith("/api/audit") and method in MUTATING_METHODS
+    ]
+
+
+def names_the_audit_prefix(source: str) -> bool:
+    """Whether the module spells out the audit key prefix or uses its constant."""
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            if node.value.startswith("audit/"):
+                return True
+        if isinstance(node, ast.Name) and node.id == "AUDIT_PREFIX":
+            return True
+        if isinstance(node, ast.alias) and node.name == "AUDIT_PREFIX":
+            return True
+        if isinstance(node, ast.Attribute) and node.attr == "AUDIT_PREFIX":
+            return True
+    return False
+
+
+def test_no_route_updates_or_deletes_audit():
+    from src.api.app import app
+
+    assert audit_mutation_routes(app.app) == []
+
+
+def test_the_route_scan_finds_a_delete_under_the_audit_path():
+    from fastapi import FastAPI
+
+    probe_app = FastAPI()
+
+    @probe_app.delete("/api/audit/{entry_id}")
+    def delete_entry(entry_id: str) -> dict:
+        return {}
+
+    assert audit_mutation_routes(probe_app) == [("/api/audit/{entry_id}", "DELETE")]
+
+
+def test_only_the_audit_store_names_the_audit_prefix():
+    source_root = BACKEND_DIR / "src"
+    naming = {
+        path.relative_to(source_root).as_posix()
+        for path in source_root.rglob("*.py")
+        if names_the_audit_prefix(path.read_text(encoding="utf-8"))
+    }
+
+    assert naming <= MODULES_ALLOWED_TO_NAME_THE_AUDIT_PREFIX
+    assert "persistence/audit_store.py" in naming
+
+
+@pytest.mark.parametrize(
+    "source",
+    ['KEY = "audit/2031/01/01/x.json"', "from x import AUDIT_PREFIX", "store.AUDIT_PREFIX"],
+)
+def test_the_prefix_scan_recognises_each_way_of_naming_it(source):
+    assert names_the_audit_prefix(source)

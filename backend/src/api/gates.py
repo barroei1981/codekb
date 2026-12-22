@@ -9,18 +9,48 @@ from fastapi import Request
 
 from ..authz import repo_access
 from ..authz.deployment_permissions import ALL_PERMISSIONS, has_permission
-from ..authz.errors import PermissionDenied, ReadDenied, RepoReadDenied
+from ..authz.errors import AuthzError, PermissionDenied, ReadDenied, RepoReadDenied, WriteDenied
 from ..authz.repo_key import repo_key
 from ..authz.startup import require_authorization
 from ..gitcreds.providers import get_provider
+from ..service.audit_log import current_request_id
 from ..service.codekb_service import (
     CodeKBService,
     lookup_repo_visibility,
     validate_git_url,
 )
+from .audit_changes import actor_from_request
 from .auth import current_auth_context, require_current_user
 
 logger = logging.getLogger("codekb.api.gates")
+
+# Audit action of every route guarded by gate_write, by route name. A test fails for a
+# route without an entry; the fallback only keeps an unmapped denial audited.
+UNMAPPED_ROUTE_ACTION = "space.change"
+ROUTE_ACTIONS: dict[str, str] = {
+    "refresh_space": "space.refresh",
+    "delete_space": "space.delete",
+    "generate_overview": "space.overview",
+}
+
+
+def audit_denied(
+    request: Request, action: str, object_type: str, object_id: str, exc: AuthzError
+) -> None:
+    """Write the ``denied`` entry for a refused change; the caller re-raises the refusal."""
+    try:
+        CodeKBService.instance().audit.record_completion(
+            actor_from_request(request),
+            action,
+            object_type,
+            object_id,
+            "denied",
+            {"reason": exc.code},
+            request_id=current_request_id(),
+        )
+    except Exception:
+        # The caller is told it was refused whatever happens to the entry about it.
+        logger.exception("audit of a refused change failed")
 
 
 def gate_read(space_id: str, request: Request) -> None:
@@ -35,14 +65,19 @@ def gate_read(space_id: str, request: Request) -> None:
 
 
 def gate_write(space_id: str, request: Request) -> None:
-    """Require WRITE (checks READ first)."""
+    """Require WRITE (checks READ first). A refusal is audited."""
     if not require_authorization():
         return
-    ctx = current_auth_context(request)
-    record = CodeKBService.instance().read_status(space_id)
-    if record is None:
-        raise ReadDenied()
-    repo_access.can_write(ctx, record)
+    try:
+        ctx = current_auth_context(request)
+        record = CodeKBService.instance().read_status(space_id)
+        if record is None:
+            raise ReadDenied()
+        repo_access.can_write(ctx, record)
+    except (ReadDenied, WriteDenied) as error:
+        action = ROUTE_ACTIONS.get(request.scope["route"].name, UNMAPPED_ROUTE_ACTION)
+        audit_denied(request, action, "space", space_id, error)
+        raise
 
 
 def gate_repo_read(request: Request, git_url: str) -> str | None:
