@@ -22,7 +22,7 @@ from ..core.config import ConfigError, get_config, require_config
 from ..core.language_directive import LanguageDirective
 from ..gitcreds.providers import get_visibility  # noqa: F401  re-exported
 from ..gitcreds.resolver import resolve_repo_credential  # noqa: F401  re-exported
-from . import job_start, space_status_store
+from . import audit_log, job_start, space_status_store
 from .analysis_pipeline import AnalysisPipeline
 from .component_queries import ComponentQueries
 from .errors import (
@@ -156,6 +156,8 @@ class CodeKBService:
     def space_lock(self) -> SpaceLock:
         """Built on first use: the bucket it needs is not configured in every unit-test service."""
         return SpaceLock.from_config(self.kb_manager)
+
+    audit = cached_property(lambda self: audit_log.AuditLog.from_config(self.kb_manager))
 
     def _load_context(self, space_id: str) -> AnalysisContext:
         return self.context._load_context(space_id)

@@ -69,6 +69,15 @@ class SpaceLockUnavailableError(ServiceError):
         )
 
 
+class AuditUnavailableError(ServiceError):
+    """Raised when a change cannot be audited before it starts, so it is not started."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "The audit log is unavailable; the change was not started.", status_code=503
+        )
+
+
 class OverviewInProgressError(ServiceError):
     """Raised when overview generation is triggered while a run is already active.
 
