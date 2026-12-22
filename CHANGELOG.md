@@ -55,6 +55,18 @@ infrastructure together.
   change or delete them. If an entry cannot be written before a change, the request
   answers `503` and starts nothing. Reading the log and retention follow separately.
 
+- Refresh resume from a checkpoint: a refresh that holds the space lock records a checkpoint
+  in the knowledge-base bucket after its clone and after each later phase, with the outputs
+  the following phases need and every summarization batch with the tokens spent so far, and
+  deletes it when the run ends. The lock record shows that a checkpoint exists. A replica
+  that takes over the expired lock of such a refresh can continue it: it clones again at the
+  commit the first run recorded, restores the parsing, merge and call graph outputs, describes
+  only the components not yet described and continues with the vector deletes and the
+  knowledge base swap, so the result equals an uninterrupted run. The status of a continued
+  run carries `resumed` and `resumed_at`. A checkpoint written by other backend code is
+  discarded and the refresh starts again from HEAD. Nothing starts a resume yet: the
+  sweeper for expired locks follows separately.
+
 ### Fixed
 - Upgraded `fastapi` to 0.168.3 to address
   [GHSA-f56c-v883-vx8r](https://github.com/fastapi/fastapi/security/advisories/GHSA-f56c-v883-vx8r),

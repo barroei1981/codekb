@@ -127,6 +127,7 @@ class ResumeState:
     outputs: dict[str, dict[str, Any]]
     summarized: dict[str, str]
     usage: TokenUsage
+    next_batch_seq: int = 0
 
 
 class CheckpointWriter:
@@ -156,18 +157,30 @@ class CheckpointWriter:
         """Continue a checkpoint read back by a resuming run; it is already stored."""
         self._checkpoint = checkpoint
 
-    def phase_completed(self, phase: str, outputs: dict[str, Any] | None = None) -> None:
-        """Store the phase's outputs, then add it to the completed phases.
+    def store_outputs(self, phase: str, outputs: dict[str, Any]) -> bool:
+        """Store what a running phase has produced so far; ``phase_completed`` replaces it.
 
         Once an output could not be stored no later phase is recorded: the checkpoint must never
         name a phase whose output a resume would need and not find.
         """
         if self._checkpoint is None or not self._outputs_complete:
-            return
-        if outputs is not None and not self._put(
-            _phase_key(self._space_id, self._run_id, phase), outputs
-        ):
+            return False
+        if not self._put(_phase_key(self._space_id, self._run_id, phase), outputs):
             self._outputs_complete = False
+        return self._outputs_complete
+
+    def phase_completed(self, phase: str, outputs: dict[str, Any] | None = None) -> None:
+        """Store the phase's outputs, then add it to the completed phases.
+
+        A phase the checkpoint already names, one a resumed run runs again, is left as it was.
+        """
+        if (
+            self._checkpoint is None
+            or phase in self._checkpoint.completed_phases
+            or not self._outputs_complete
+        ):
+            return
+        if outputs is not None and not self.store_outputs(phase, outputs):
             return
         updated = replace(
             self._checkpoint,
@@ -245,20 +258,26 @@ class CheckpointLoader:
             raise ConditionalStoreError(
                 f"unreadable checkpoint of space '{self._space_id}': {error}"
             ) from error
-        outputs: dict[str, dict[str, Any]] = {}
-        for phase in checkpoint.completed_phases:
-            phase_output = self._store.read_json(
-                _phase_key(self._space_id, checkpoint.run_id, phase)
-            )
-            if phase_output is not None:
-                outputs[phase] = phase_output[0]
-        summarized, usage = self._read_batches(checkpoint.run_id)
-        return ResumeState(checkpoint, outputs, summarized, usage)
+        outputs = self._read_phase_outputs(checkpoint.run_id)
+        summarized, usage, next_batch_seq = self._read_batches(checkpoint.run_id)
+        return ResumeState(checkpoint, outputs, summarized, usage, next_batch_seq)
 
-    def _read_batches(self, run_id: str) -> tuple[dict[str, str], TokenUsage]:
-        """The descriptions of every batch, and the usage the last batch had accumulated."""
+    def _read_phase_outputs(self, run_id: str) -> dict[str, dict[str, Any]]:
+        """Every phase output stored for the run, those of a phase still running included."""
+        prefix = _run_prefix(self._space_id, run_id)
+        outputs: dict[str, dict[str, Any]] = {}
+        for key in self._store.list_keys(prefix):
+            name = key.removeprefix(prefix)
+            stored = self._store.read_json(key) if "/" not in name else None
+            if stored is not None:
+                outputs[name.removesuffix(".json")] = stored[0]
+        return outputs
+
+    def _read_batches(self, run_id: str) -> tuple[dict[str, str], TokenUsage, int]:
+        """The descriptions of every batch, the usage the last one had accumulated, the next seq."""
         summarized: dict[str, str] = {}
         usage = TokenUsage()
+        next_batch_seq = 0
         prefix = _batch_prefix(self._space_id, run_id)
         last_key: str | None = None
         while keys := self._store.list_keys(prefix, start_after=last_key):
@@ -268,5 +287,6 @@ class CheckpointLoader:
                     continue
                 summarized.update(batch[0]["descriptions"])
                 usage = TokenUsage.from_dict(batch[0]["token_usage"])
+                next_batch_seq = int(key.removeprefix(prefix).removesuffix(".json")) + 1
             last_key = keys[-1]
-        return summarized, usage
+        return summarized, usage, next_batch_seq

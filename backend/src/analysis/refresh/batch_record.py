@@ -10,7 +10,8 @@ from ...core.token_usage import TokenUsage
 
 if TYPE_CHECKING:
     from ...service.codekb_service import CodeKBService
-    from ..run_checkpoint import CheckpointWriter
+    from ...vector.topdown_summarizer import TopDownSummarizer
+    from ..run_checkpoint import CheckpointWriter, ResumeState
 
 logger = logging.getLogger(__name__)
 
@@ -23,13 +24,19 @@ class BatchRecorder:
     summarization carries on.
     """
 
-    def __init__(self, service: "CodeKBService", writer: CheckpointWriter, space_id: str) -> None:
+    def __init__(
+        self,
+        service: "CodeKBService",
+        writer: CheckpointWriter,
+        space_id: str,
+        next_batch_seq: int = 0,
+    ) -> None:
         self._service = service
         self._writer = writer
         self._space_id = space_id
         self._lock = threading.Lock()
         self._stored_since_flush: dict[str, str] = {}
-        self._next_batch_seq = 0
+        self._next_batch_seq = next_batch_seq
 
     def index_component_description(self, space_id: str, component_id: str, description: str) -> str:
         result = self._service.index_component_description(space_id, component_id, description)
@@ -57,3 +64,10 @@ class BatchRecorder:
                 "refresh.checkpoint.batch_failed",
                 extra={"space_id": self._space_id, "error": str(error)},
             )
+
+
+def restore_summarized(summarizer: "TopDownSummarizer", resume: ResumeState) -> None:
+    """Count what an interrupted run already described as done, and the tokens it spent as spent."""
+    summarizer._indexed_cache.update(resume.summarized)
+    summarizer._description_cache.update(resume.summarized)
+    summarizer.token_usage.merge(resume.usage)

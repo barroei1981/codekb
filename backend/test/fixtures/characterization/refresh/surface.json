@@ -3,7 +3,7 @@
     "LANGUAGE_SET_FIELD": "analysable_language_set",
     "LANGUAGE_SET_RECORDED_AT_FIELD": "analysable_language_set_recorded_at"
   },
-  "constructor": "(self, space_id: str, prior_status: dict[str, Any], *, kb_manager: 'KnowledgeBaseManager', vectors_client: 'S3VectorsClient', codekb_service: 'CodeKBService', git_ops: 'git_ops_module | None' = None, git_env: dict[str, Any] | None = None, control: RunControl | None = None, checkpoint: CheckpointWriter | None = None, refresh_actor_sub: str | None = None) -> None",
+  "constructor": "(self, space_id: str, prior_status: dict[str, Any], *, kb_manager: 'KnowledgeBaseManager', vectors_client: 'S3VectorsClient', codekb_service: 'CodeKBService', git_ops: 'git_ops_module | None' = None, git_env: dict[str, Any] | None = None, control: RunControl | None = None, checkpoint: CheckpointWriter | None = None, refresh_actor_sub: str | None = None, resume: ResumeState | None = None) -> None",
   "git_ops_functions": {
     "clone_shallow": "(git_url: str, branch: str | None, dest: Path, timeout_s: int = 300, env: dict[str, str] | None = None) -> str",
     "diff_name_status": "(repo_dir: Path, prior_sha: str, new_sha: str, timeout_s: int = 60) -> list[FileChange]",
@@ -45,6 +45,7 @@
     "_refresh_region: NoneType",
     "_refresh_token_usage: NoneType",
     "_removed_callables: frozenset",
+    "_resume: NoneType",
     "_stale_candidates: frozenset",
     "_started_at: float",
     "_summarization_skipped: bool",

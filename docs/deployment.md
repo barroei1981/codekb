@@ -265,6 +265,11 @@ the CDK sizes tasks at 4 vCPU, 16 GB and 50 GiB.
   mid-operation frees the space once its lock expires; see
   [Coordination](configuration.md#coordination). If the bucket cannot be reached the
   operation is refused with `503` and does not start.
+- A refresh writes a checkpoint under `spaces/{id}/refresh-checkpoint.json` and
+  `spaces/{id}/runs/{run_id}/` in the knowledge-base bucket while it runs: one object per
+  completed phase and per summarization batch. It deletes them when the run ends. They
+  hold repository metadata and component descriptions, no more than the space's own
+  objects, and the user subject that the resumed run needs to rebuild the Git credential.
 - A replica that stops mid-analysis leaves that space in progress. On the first
   detailed status check after 12 hours without progress, CodeKB marks it failed.
   Drain replicas before upgrades where you can.

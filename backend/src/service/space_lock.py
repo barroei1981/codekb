@@ -273,6 +273,14 @@ class SpaceLock:
             raise LockLost(f"lease on space '{lease.space_id}' is no longer held")
         return marked
 
+    def expire(self, lease: LockLease) -> None:
+        """Let the lease run out at once, so the next sweep takes the run over again."""
+        self._update(
+            lease.space_id,
+            lambda record: replace(record, expires_at=self._clock()),
+            run_id=lease.record.run_id,
+        )
+
     @contextmanager
     def hold(self, space_id: str, operation: str, run_id: str | None = None) -> Iterator[LockLease]:
         """Hold the lock for the duration of the block, keeping the lease renewed."""

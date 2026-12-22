@@ -11,7 +11,7 @@ from ...core.models import KnowledgeBase, RefreshPlan
 from ...core.token_usage import operation_usage, workload_record
 from ...vector.summarizer_stop import STOPPED_REASON, end_summary_on_stop
 from ..errors import RefreshFailed, RunStopped
-from .batch_record import BatchRecorder
+from .batch_record import BatchRecorder, restore_summarized
 from .merge import rebase_merged_paths
 
 if TYPE_CHECKING:
@@ -68,7 +68,8 @@ def step_summarize_changed(ctx: RefreshContext) -> None:
         )
         return
 
-    plan = ctx._add_undescribed_promoted(plan)
+    continued_plan = resumed_plan(ctx)
+    plan = continued_plan if continued_plan is not None else ctx._add_undescribed_promoted(plan)
     target_ids = plan.components_to_summarize()
     if not target_ids:
         ctx.codekb_service._update_pipeline_status(
@@ -84,6 +85,8 @@ def step_summarize_changed(ctx: RefreshContext) -> None:
         )
         return
 
+    if ctx._checkpoint_writer is not None:
+        ctx._checkpoint_writer.store_outputs("summarize_changed", {"refresh_plan": plan.to_dict()})
     ctx.codekb_service._update_pipeline_status(
         ctx.space_id,
         "REFRESHING",
@@ -144,7 +147,12 @@ def step_summarize_changed(ctx: RefreshContext) -> None:
 
     writer = ctx._checkpoint_writer
     recorder = (
-        BatchRecorder(ctx.codekb_service, writer, ctx.space_id)
+        BatchRecorder(
+            ctx.codekb_service,
+            writer,
+            ctx.space_id,
+            next_batch_seq=ctx._resume.next_batch_seq if ctx._resume is not None else 0,
+        )
         if writer is not None and writer.started
         else None
     )
@@ -157,6 +165,8 @@ def step_summarize_changed(ctx: RefreshContext) -> None:
         language_directive=ctx.codekb_service._resolve_analysis_language(ctx.space_id),
     )
     end_summary_on_stop(summarizer, ctx._control)
+    if ctx._resume is not None:
+        restore_summarized(summarizer, ctx._resume)
 
     # Point the service context at the MERGED knowledge base (rebuilt call
     # graph + freshly parsed components) for the duration of summarization.
@@ -251,6 +261,15 @@ def step_summarize_changed(ctx: RefreshContext) -> None:
             "descriptions_indexed": len(ctx._summarized_descriptions),
         },
     )
+
+
+def resumed_plan(ctx: RefreshContext) -> RefreshPlan | None:
+    """The plan an interrupted run summarized under, when this run continues it."""
+    if ctx._resume is None or "summarize_changed" not in ctx._resume.outputs:
+        return None
+    plan = RefreshPlan.from_dict(ctx._resume.outputs["summarize_changed"]["refresh_plan"])
+    ctx._refresh_plan = plan
+    return plan
 
 
 def creation_summarized(ctx: RefreshContext) -> bool:
