@@ -38,6 +38,18 @@ grants nothing more: the redirect URI must still be a loopback address. Refusals
 are returned to the client as `invalid_client` and never redirected. Dynamic
 client registration and the registered client id work as before.
 
+With `CODEKB_AUTHN_MODE=proxy_jwt`, CodeKB takes identity only from a JWT that your
+own proxy puts in `CODEKB_AUTHN_PROXY_HEADER`. The token must be signed with a key
+from `CODEKB_AUTHN_PROXY_JWKS_URL` using an allowed asymmetric algorithm, name
+`CODEKB_AUTHN_PROXY_ISSUER` and `CODEKB_AUTHN_PROXY_AUDIENCE`, and not be expired.
+A request without a valid token is refused with 401; bearer tokens and
+`X-User-Identity` are not read. Per-space and per-hyperspace permissions apply to
+that identity as for any other. This is only as strong as the network: the proxy
+must remove any copy of the header a client sends and be the only route to port
+8000, because CodeKB cannot check either. The mode is off by default, the header is
+ignored while it is off, and startup fails without its settings. Rejections are
+logged with a reason (`proxy_identity.rejected reason=...`), never the token.
+
 With `CODEKB_REQUIRE_AUTHENTICATION=false`, requests are accepted without
 verification. CodeKB takes identity from an unsigned bearer token, an unverified
 `X-User-Identity` header, or a shared `local-dev` identity when neither is present.

@@ -76,6 +76,16 @@ ENV_OVERRIDES: Dict[str, str] = {
     # name; CODEKB_REQUIRE_AUTH is a backward-compatible alias.
     "CODEKB_REQUIRE_AUTHENTICATION": "authn.require_authentication",
     "CODEKB_REQUIRE_AUTH": "authn.require_authentication",
+    # Identity from a signed JWT set by the deployment's own proxy
+    "CODEKB_AUTHN_MODE": "authn.mode",
+    "CODEKB_AUTHN_PROXY_HEADER": "authn.proxy.header",
+    "CODEKB_AUTHN_PROXY_JWKS_URL": "authn.proxy.jwks_url",
+    "CODEKB_AUTHN_PROXY_ISSUER": "authn.proxy.issuer",
+    "CODEKB_AUTHN_PROXY_AUDIENCE": "authn.proxy.audience",
+    "CODEKB_AUTHN_PROXY_SUBJECT_CLAIM": "authn.proxy.subject_claim",
+    "CODEKB_AUTHN_PROXY_EMAIL_CLAIM": "authn.proxy.email_claim",
+    "CODEKB_AUTHN_PROXY_GROUPS_CLAIM": "authn.proxy.groups_claim",
+    "CODEKB_AUTHN_PROXY_ALGORITHMS": "authn.proxy.algorithms",
     # MCP sign-in relay
     "CODEKB_OAUTH_RELAY_TTL_SECONDS": "oauth.relay_ttl_seconds",
     "CODEKB_OAUTH_CIMD_ENABLED": "oauth.cimd.enabled",

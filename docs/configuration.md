@@ -43,6 +43,12 @@ For sign-in settings, see [Deploying to AWS → Sign-in](deployment.md#sign-in).
 | Variable | Default | Change it when |
 | --- | --- | --- |
 | `CODEKB_REQUIRE_AUTHENTICATION` | `true` | Only `false` for a [local setup](local.md). See [Security](security.md#sign-in) |
+| `CODEKB_AUTHN_MODE` | `cognito` | Your own proxy authenticates users: set `proxy_jwt`. CodeKB then takes identity only from a signed JWT in `CODEKB_AUTHN_PROXY_HEADER`, verified against the key set, issuer and audience below. The header is ignored in `cognito` mode. Startup fails without the three required settings or with `CODEKB_REQUIRE_AUTHENTICATION=false`. See [Deploying to AWS → Sign-in](deployment.md#sign-in) and [Security](security.md#sign-in) |
+| `CODEKB_AUTHN_PROXY_JWKS_URL` | unset | Required with `proxy_jwt`. An `https` URL of the proxy's signing keys (JWKS) |
+| `CODEKB_AUTHN_PROXY_ISSUER`, `CODEKB_AUTHN_PROXY_AUDIENCE` | unset | Required with `proxy_jwt`. The `iss` and `aud` a token must carry |
+| `CODEKB_AUTHN_PROXY_HEADER` | `X-CodeKB-Identity` | Your proxy uses another header name. It cannot be `X-User-Identity` |
+| `CODEKB_AUTHN_PROXY_SUBJECT_CLAIM`, `CODEKB_AUTHN_PROXY_EMAIL_CLAIM`, `CODEKB_AUTHN_PROXY_GROUPS_CLAIM` | `sub`, `email`, `groups` | Your proxy names the claims differently. The user id claim is required; the email falls back to it; groups is a list of names or absent |
+| `CODEKB_AUTHN_PROXY_ALGORITHMS` | `RS256,ES256` | Narrow or widen the accepted signature algorithms. Comma-separated, replaces the default; only RS*, PS* and ES* are allowed |
 | `CODEKB_REQUIRE_AUTHORIZATION` | `true` | `false` lets every signed-in user open every space. See [Security](security.md#space-authorization) |
 | `CODEKB_ADMIN_SUBJECTS`, `CODEKB_ADMIN_GROUPS` | unset | You want named people to read the audit log and purge saved chats. Comma-separated Cognito user IDs (`sub`) and Cognito group names; `GET /api/config` lists the permissions the caller holds in `permissions`. Empty means nobody can read the audit log or purge saved chats (fail closed) |
 | `CODEKB_OAUTH_RELAY_TTL_SECONDS` | `600` | A person needs more than ten minutes to sign in to an MCP client. The pending sign-in is kept in the knowledge-base bucket under `oauth-relay/` for this long. See [Security](security.md#sign-in) |

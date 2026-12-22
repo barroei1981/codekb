@@ -223,8 +223,18 @@ these items leaves a security gap, not just a broken deploy.
 
 If the pool ID or the client IDs are missing, protected `/api` routes and the
 MCP endpoint return 503. Never turn sign-in off behind an authenticating proxy
-instead: CodeKB ignores the proxy's identity headers and, with sign-in off,
-trusts whatever identity the caller sends.
+instead: with sign-in off, CodeKB trusts whatever identity the caller sends.
+
+By default CodeKB ignores identity headers set by a proxy. To let your proxy
+authenticate users, set `CODEKB_AUTHN_MODE=proxy_jwt` and the
+`CODEKB_AUTHN_PROXY_*` settings (see [Configuration](configuration.md)). The proxy
+must put a signed JWT in the configured header, strip any copy of that header sent
+by a client, and be the only route to port 8000. Requests without a valid token are
+refused, and CodeKB does not start if `CODEKB_AUTHN_PROXY_JWKS_URL` (https),
+`CODEKB_AUTHN_PROXY_ISSUER` or `CODEKB_AUTHN_PROXY_AUDIENCE` is missing, or if
+`CODEKB_REQUIRE_AUTHENTICATION` is `false`. In this mode Cognito sign-in and the MCP
+sign-in handshake are off, so MCP clients authenticate through the proxy. The CDK
+deployment keeps this mode off.
 
 ### Network
 
