@@ -19,7 +19,6 @@ from __future__ import annotations
 import json
 from typing import Any, Optional
 
-import boto3
 from botocore.exceptions import ClientError
 
 from ..core.config import get_config
@@ -58,10 +57,7 @@ class GitCredentialStore:
     @property
     def kms(self) -> Any:
         if self._kms_client is None:
-            region = get_config("storage.s3.region") or None
-            self._kms_client = (
-                boto3.client("kms", region_name=region) if region else boto3.client("kms")
-            )
+            self._kms_client = envelope.kms_client()
         return self._kms_client
 
     def _kms_key_arn(self) -> str:

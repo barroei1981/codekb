@@ -111,6 +111,8 @@ ENV_OVERRIDES: Dict[str, str] = {
     "CODEKB_SCHEDULER_CATCH_UP_SECONDS": "coordination.scheduler.catch_up_seconds",
     "CODEKB_SCHEDULER_SLOT_RETENTION_DAYS": "coordination.scheduler.slot_retention_days",
     "CODEKB_SHUTDOWN_DEADLINE_SECONDS": "coordination.shutdown.deadline_seconds",
+    # Push webhooks
+    "CODEKB_WEBHOOK_SECRET_CACHE_SECONDS": "webhooks.secret_cache_seconds",
     # Local source cache. The root is deliberately not configurable — see
     # SOURCE_CACHE_ROOT in service/source_provider.py.
     "CODEKB_SOURCE_CACHE_MAX_SIZE_GB": "source_cache.max_size_gb",
