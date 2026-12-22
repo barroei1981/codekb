@@ -29,6 +29,15 @@ or logged; the first callback removes the record, and a sweep on every replica
 removes the ones nobody used. A second sign-in with a `state` value already in
 use is refused.
 
+An MCP client may present an HTTPS URL as its client id
+(`CODEKB_OAUTH_CIMD_ENABLED`). CodeKB then fetches the document at that URL once,
+without following redirects, within 5 seconds and 64 KB by default, connecting to the address
+it checked and verifying the certificate for the host name. The document must name
+the same URL, list the requested redirect URI and describe a public client. It
+grants nothing more: the redirect URI must still be a loopback address. Refusals
+are returned to the client as `invalid_client` and never redirected. Dynamic
+client registration and the registered client id work as before.
+
 With `CODEKB_REQUIRE_AUTHENTICATION=false`, requests are accepted without
 verification. CodeKB takes identity from an unsigned bearer token, an unverified
 `X-User-Identity` header, or a shared `local-dev` identity when neither is present.
@@ -117,6 +126,9 @@ calls to:
   your `CODEKB_*_CUSTOM_HOST`), to check repository visibility and permissions and
   to validate saved tokens.
 - An OTLP endpoint, if you configure one.
+- The HTTPS URL an MCP client presents as its client id, to read its Client ID Metadata
+  Document. The host must resolve to public addresses only; private, loopback,
+  link-local and metadata addresses are always refused, whatever the Git settings.
 
 A hostname that resolves to a private or loopback address needs
 `CODEKB_ALLOW_PRIVATE_GIT_ADDRESSES=true`. An exact private IP literal explicitly

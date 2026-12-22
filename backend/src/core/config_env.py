@@ -78,6 +78,10 @@ ENV_OVERRIDES: Dict[str, str] = {
     "CODEKB_REQUIRE_AUTH": "authn.require_authentication",
     # MCP sign-in relay
     "CODEKB_OAUTH_RELAY_TTL_SECONDS": "oauth.relay_ttl_seconds",
+    "CODEKB_OAUTH_CIMD_ENABLED": "oauth.cimd.enabled",
+    "CODEKB_OAUTH_CIMD_TIMEOUT_SECONDS": "oauth.cimd.timeout_seconds",
+    "CODEKB_OAUTH_CIMD_MAX_BYTES": "oauth.cimd.max_bytes",
+    "CODEKB_OAUTH_CIMD_CACHE_SECONDS": "oauth.cimd.cache_seconds",
     # Space authorization
     "CODEKB_REQUIRE_AUTHORIZATION": "authz.require_authorization",
     "CODEKB_AUTHZ_REPO_CACHE_TTL_HOURS": "authz.repo_cache_ttl_hours",
@@ -134,6 +138,9 @@ INT_ENV_VARS: set = {
     "CODEKB_SUMMARIZATION_FAIL_AFTER_STALE_S",
     "CODEKB_MAX_CACHED_SPACES",
     "CODEKB_PIPELINE_POOL_SIZE",
+    "CODEKB_OAUTH_CIMD_TIMEOUT_SECONDS",
+    "CODEKB_OAUTH_CIMD_MAX_BYTES",
+    "CODEKB_OAUTH_CIMD_CACHE_SECONDS",
     "OTEL_CLOUDWATCH_LOG_STREAM_ROTATION_MINUTES",
     "CODEKB_AUTHZ_REPO_CACHE_TTL_HOURS",
     "CODEKB_AUTHZ_REPO_CACHE_MAXSIZE",
@@ -177,6 +184,7 @@ BOOL_ENV_VARS: set = {
     "CODEKB_ANALYSIS_RESUME_ENABLED",
     "CODEKB_REFRESH_RESUME_ENABLED",
     "CODEKB_SCHEDULER_ENABLED",
+    "CODEKB_OAUTH_CIMD_ENABLED",
 }
 
 # Environment variables that EXTEND a list-valued config key instead of

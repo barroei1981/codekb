@@ -21,6 +21,15 @@ from ..persistence.conditional_store import ConditionalStoreError
 from ..persistence.oauth_relay_store import OAuthRelayStore, relay_ref
 from ..service.codekb_service import CodeKBService
 from .auth import get_cognito_config
+from .client_metadata import (
+    REASON_NOT_ACCEPTED,
+    REASON_NOT_HTTPS,
+    CimdSettings,
+    ClientMetadataCache,
+    ClientMetadataError,
+    load_client_metadata,
+    names_a_url,
+)
 
 logger = logging.getLogger("codekb.api")
 
@@ -97,6 +106,8 @@ def register_oauth_relay(app: FastAPI, relay_store: OAuthRelayStore | None = Non
     _cognito_region = _oauth_cfg["region"]
     _cognito_pool_id = _oauth_cfg["user_pool_id"]
     _idp_name = _oauth_cfg["idp_name"]
+    cimd_settings = CimdSettings.from_config()
+    cimd_cache = ClientMetadataCache(cimd_settings.cache_seconds)
 
     # The authorize proxy saves the MCP client's redirect_uri under the OAuth state, rewrites
     # redirect_uri to our own /oauth2/callback, and forwards to Cognito. When Cognito redirects
@@ -105,6 +116,12 @@ def register_oauth_relay(app: FastAPI, relay_store: OAuthRelayStore | None = Non
     # known callback URL. The record is in the KB bucket, so any replica can take it.
     def pending_sign_ins() -> OAuthRelayStore:
         return relay_store or _service_relay_store()
+
+    def invalid_client(reason: str) -> JSONResponse:
+        # Returned, never redirected: the redirect_uri is not yet trusted.
+        return JSONResponse(
+            status_code=400, content={"error": "invalid_client", "error_description": reason}
+        )
 
     def store_unavailable() -> JSONResponse:
         return JSONResponse(status_code=503, content={"error": "temporarily_unavailable"})
@@ -126,20 +143,21 @@ def register_oauth_relay(app: FastAPI, relay_store: OAuthRelayStore | None = Non
     async def oauth_authorization_server(request: Request):
         """OAuth 2.0 Authorization Server Metadata (RFC 8414)."""
         base_url = _safe_base_url(request, _public_base)
-        return JSONResponse(
-            {
-                "issuer": base_url,
-                "authorization_endpoint": f"{base_url}/oauth2/authorize",
-                "token_endpoint": f"{base_url}/oauth2/token",
-                "registration_endpoint": f"{base_url}/oauth2/register",
-                "jwks_uri": f"https://cognito-idp.{_cognito_region}.amazonaws.com/{_cognito_pool_id}/.well-known/jwks.json",
-                "scopes_supported": ["openid", "email", "profile"],
-                "response_types_supported": ["code"],
-                "grant_types_supported": ["authorization_code", "refresh_token"],
-                "code_challenge_methods_supported": ["S256"],
-                "token_endpoint_auth_methods_supported": ["none"],
-            }
-        )
+        metadata = {
+            "issuer": base_url,
+            "authorization_endpoint": f"{base_url}/oauth2/authorize",
+            "token_endpoint": f"{base_url}/oauth2/token",
+            "registration_endpoint": f"{base_url}/oauth2/register",
+            "jwks_uri": f"https://cognito-idp.{_cognito_region}.amazonaws.com/{_cognito_pool_id}/.well-known/jwks.json",
+            "scopes_supported": ["openid", "email", "profile"],
+            "response_types_supported": ["code"],
+            "grant_types_supported": ["authorization_code", "refresh_token"],
+            "code_challenge_methods_supported": ["S256"],
+            "token_endpoint_auth_methods_supported": ["none"],
+        }
+        if cimd_settings.enabled:
+            metadata["client_id_metadata_document_supported"] = True
+        return JSONResponse(metadata)
 
     @app.post("/oauth2/register", include_in_schema=False)
     async def oauth2_register(request: Request):
@@ -181,11 +199,22 @@ def register_oauth_relay(app: FastAPI, relay_store: OAuthRelayStore | None = Non
                 },
             )
 
+        client_id = params.get("client_id", "")
+        if names_a_url(client_id):
+            if not client_id.startswith("https://"):
+                return invalid_client(REASON_NOT_HTTPS)
+            if not cimd_settings.enabled:
+                return invalid_client(REASON_NOT_ACCEPTED)
+            try:
+                await load_client_metadata(client_id, original_redirect, cimd_cache, cimd_settings)
+            except ClientMetadataError as refused:
+                return invalid_client(refused.reason)
+
         # Save the MCP client's original redirect_uri so /oauth2/callback can relay.
         if state:
             try:
                 saved = await asyncio.to_thread(
-                    pending_sign_ins().create, state, original_redirect, params.get("client_id", "")
+                    pending_sign_ins().create, state, original_redirect, client_id
                 )
             except ConditionalStoreError:
                 logger.error("MCP OAuth authorize — relay store unavailable", exc_info=True)
