@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Protocol
 
 from ..persistence.conditional_store import ConditionalObjectStore
+from ..persistence.oauth_relay_store import OAuthRelayCleanup, OAuthRelayStore
 from ..core.config import require_config
 from .refresh_schedules import scheduler_tick_for
 from .run_recovery import lease_sweeper_for
@@ -86,4 +87,5 @@ def periodic_jobs(service: "CodeKBService") -> list[PeriodicJob]:
     jobs: list[PeriodicJob] = [lease_sweeper_for(service)]
     if require_config("coordination.scheduler.enabled"):
         jobs.append(scheduler_tick_for(service))
+    jobs.append(OAuthRelayCleanup(OAuthRelayStore.from_config(service.kb_manager)))
     return jobs

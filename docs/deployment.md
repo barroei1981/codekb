@@ -253,8 +253,9 @@ the CDK sizes tasks at 4 vCPU, 16 GB and 50 GiB.
 
 ### Replicas
 
-- Use sticky sessions. The MCP sign-in handshake is held in the memory of the
-  replica that started it; the CDK uses a 10-minute load balancer cookie.
+- Sticky sessions are not required. The MCP sign-in handshake is stored in the
+  knowledge-base bucket for ten minutes, so any replica can complete it. The CDK load
+  balancer cookie may stay as an optimisation.
 - `CODEKB_PIPELINE_POOL_SIZE` limits background jobs per replica, not in total.
 - A space can be refreshed on a schedule (`PUT /api/spaces/{id}/schedule`, daily or weekly at a
   UTC time, for spaces from a Git repository). Every replica checks the schedules, and the one

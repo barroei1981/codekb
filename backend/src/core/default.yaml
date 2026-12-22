@@ -244,6 +244,12 @@ gitcreds:
 authn:
   require_authentication: true
 
+# MCP sign-in relay: the pending sign-ins that let the callback land on any replica.
+oauth:
+  # Seconds a sign-in may take between the authorize request and its callback.
+  # Override: CODEKB_OAUTH_RELAY_TTL_SECONDS.
+  relay_ttl_seconds: 600
+
 # Space authorization: access follows the caller's git permission. On by default.
 authz:
   # Main switch (env CODEKB_REQUIRE_AUTHORIZATION). Needs authentication on
