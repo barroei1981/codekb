@@ -131,6 +131,39 @@ throttling or an outage only log a warning. Set `CODEKB_LLM_STARTUP_CHECK=false`
 to skip the requests. The **Settings** page shows each workload's effective
 settings.
 
+## AI gateway
+
+A deployment can send text-generation calls (summaries, business context, overviews
+and Agent Hopper chat) through an AI gateway it runs, instead of to Bedrock. The
+gateway must accept the Bedrock runtime API (`bedrock_compatible`) over HTTPS. CodeKB
+signs the request with its AWS credentials as usual and adds the gateway key in a
+header. Embeddings and the startup model check still call Bedrock directly.
+
+| Variable | Default | Change it when |
+| --- | --- | --- |
+| `CODEKB_LLM_GATEWAY_ENABLED` | `false` | You run a gateway and want generation calls to go through it |
+| `CODEKB_LLM_GATEWAY_BASE_URL` | unset | Required with the gateway. An `https` URL with a host. Startup fails otherwise |
+| `CODEKB_LLM_GATEWAY_API_KEY_ENV` | unset | Required with the gateway. The *name* of the environment variable that holds the gateway key, never the key. Startup fails when that variable is not set |
+| `CODEKB_LLM_GATEWAY_API_KEY_HEADER` | `x-api-key` | Your gateway reads the key from another header |
+| `CODEKB_LLM_GATEWAY_PROTOCOL` | `bedrock_compatible` | Only `bedrock_compatible` is supported; any other value stops startup |
+
+The guardrail stays on. A gateway signs the onward call with its own credentials, so
+Bedrock does not evaluate the guardrail for it and the IAM policy of the CDK
+deployment does not apply. CodeKB therefore calls `ApplyGuardrail` on the text it
+sends and on the text it receives, and sends and uses the masked text when the
+guardrail only anonymized. It refuses the call only when the guardrail blocks, with
+the error "The request was blocked by the content guardrail." or "The answer was
+blocked by the content guardrail.". Startup fails when the guardrail is on and a
+workload's model path would not apply it. With `CODEKB_BEDROCK_GUARDRAIL_ENABLED=false`
+the gateway starts with the same warning as the direct path, and text is not masked.
+
+Chat text is held until each answer block is complete and checked, so it arrives in
+blocks instead of word by word. Timeouts and retries are the ones each call already
+uses. While the gateway is down, a call fails with "The AI gateway could not be
+reached." after those retries; after 5 consecutive failures every generation call fails
+at once, and one call per minute is let through to find out whether the gateway is
+back. The CDK task role already allows `bedrock:ApplyGuardrail` on the guardrail.
+
 ## Coordination
 
 Replicas coordinate only through the knowledge-base bucket. Each space has a lock

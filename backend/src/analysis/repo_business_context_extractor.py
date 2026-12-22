@@ -324,6 +324,7 @@ Rules:
                 ClientPurpose.GENERATION,
                 self._bedrock_region,
                 RuntimeClientOptions(read_timeout=self._bedrock_read_timeout),
+                Workload.BUSINESS_CONTEXT,
             )
         return self._bedrock_client
 

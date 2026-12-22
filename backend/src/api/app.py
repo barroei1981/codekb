@@ -38,6 +38,7 @@ from ..core.logging_utils import (
 from ..core.config import load_config, get_config
 from ..core.bedrock_guardrail import validate_guardrail_config
 from ..core.llm_startup_check import validate_llm_settings
+from ..core.model_client import validate_gateway_config
 from ..gitcreds.providers import validate_provider_config
 from ..authz.errors import (
     AuthorizationUnavailable,
@@ -71,6 +72,10 @@ validate_guardrail_config()
 # Refuse to boot on LLM settings CodeKB can tell are invalid (no model, a bad
 # max_tokens). Whether the model accepts them is probed in lifespan.
 _LLM_SETTINGS = validate_llm_settings()
+
+# Refuse to boot when an AI gateway is configured but would carry text without the
+# guardrail, or its URL, protocol or key variable is unusable. No-op when it is off.
+validate_gateway_config()
 
 # Refuse an unsafe authorization config. No-op when the switch is off.
 from ..authz.startup import validate_authz_startup  # noqa: E402
