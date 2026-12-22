@@ -36,7 +36,9 @@ infrastructure together.
   repository or an upload) checks after acquiring the source, after analyzing, after the
   business context, between summarization batches and before finalizing; it ends `FAILED`
   with the error "Analysis stopped by user." and `stop_reason` `stopped`, because a new
-  space has no previous knowledge base to keep. Each request is audited as `space.stop`.
+  space has no previous knowledge base to keep. A `STOPPED` space can be searched, queried by
+  the agent and added to a hyperspace like one whose refresh failed. Each request is audited as
+  `space.stop`.
 - Deployment permissions: the settings `CODEKB_ADMIN_SUBJECTS` and
   `CODEKB_ADMIN_GROUPS` name the Cognito users and groups that hold the permissions
   `audit:read` and `users:purge`, and `GET /api/config` returns the ones the caller
