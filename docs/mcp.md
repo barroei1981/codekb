@@ -40,6 +40,13 @@ with sign-in on.
 What you can see over MCP follows [space authorization](security.md#space-authorization),
 the same as in the Web UI.
 
+## Command-line client
+
+[`clients/cli`](../clients/cli/README.md) holds `codekb`, a command-line client that signs in
+with the same OAuth flow, runs these tools from a terminal or CI, and prints text or JSON. It is
+not part of the container image. A packaged skill file describes its commands to an AI coding
+assistant.
+
 ## Tools
 
 | Tool | What it does |
