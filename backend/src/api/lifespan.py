@@ -2,7 +2,9 @@
 
 import asyncio
 import logging
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
 from fastapi import FastAPI
 
@@ -10,18 +12,39 @@ from ..core.llm_startup_check import probe_llm_settings
 from ..mcp.server import get_mcp_session_manager
 from ..service.codekb_service import CodeKBService
 from ..service.pipeline_pool import pipeline_pool
+from ..service.replica_jobs import PeriodicJob, ReplicaJobRunner, periodic_jobs
 from ..service.run_recovery import mark_runs_interrupted
 from ..service.source_provider import sweep_source_cache_scratch
 
 logger = logging.getLogger("codekb.api")
 
+_JOB_RUNNER_STOP_TIMEOUT_SECONDS = 2
+
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def _replica_jobs_running(jobs: Sequence[PeriodicJob]) -> AsyncIterator[None]:
+    """Run the periodic jobs in the background for the block; stop them, waiting briefly, after it."""
+    if not jobs:
+        yield
+        return
+    runner = ReplicaJobRunner(jobs, clock=lambda: datetime.now(timezone.utc))
+    task = asyncio.create_task(runner.run_forever())
+    try:
+        yield
+    finally:
+        runner.stop()
+        try:
+            await asyncio.wait_for(task, timeout=_JOB_RUNNER_STOP_TIMEOUT_SECONDS)
+        except asyncio.TimeoutError:
+            logger.warning("replica_jobs.stop_timeout")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Build the shared CodeKBService while the process is still single-threaded,
     # so the first concurrent requests can't race its lazy construction (and any
     # config error surfaces here at startup rather than on the first request).
-    CodeKBService.instance()
+    service = CodeKBService.instance()
 
     # Start the pipeline pool here too, so a bad CODEKB_PIPELINE_POOL_SIZE fails
     # startup rather than every job-starting request.
@@ -44,12 +67,13 @@ async def lifespan(app: FastAPI):
     from ..core.observability import shutdown_logging_provider
 
     try:
-        async with session_manager.run():
-            logger.info("MCP session manager started")
-            yield
-        logger.info("MCP session manager stopped")
+        async with _replica_jobs_running(periodic_jobs(service)):
+            async with session_manager.run():
+                logger.info("MCP session manager started")
+                yield
+            logger.info("MCP session manager stopped")
         # Pipeline threads are daemons: the process does not wait for them, so what they
         # were doing has to be recorded before it exits.
-        await asyncio.to_thread(mark_runs_interrupted, CodeKBService.instance())
+        await asyncio.to_thread(mark_runs_interrupted, service)
     finally:
         shutdown_logging_provider()
