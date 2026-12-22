@@ -19,13 +19,17 @@ from ...service.codekb_service import (
     business_relevance_enabled,
     zip_upload_enabled,
 )
+from ...analysis.git_ops import redact_git_url
+from ...authz.errors import RepoReadDenied
 from ...core.logging_utils import get_logger
 from ...core.language_directive import MAX_LANGUAGE_SETTING_LENGTH
 from ...authz.startup import require_authorization
+from ...service.audit_log import safe_text
 from ...service.codekb_service import CodeKBService
+from ..audit_changes import NEW_OBJECT_ID, audited_change
 from ..auth import current_auth_context, require_current_user
 from ..error_bodies import space_busy_response
-from ..gates import gate_read, gate_repo_read, gate_write
+from ..gates import audit_denied, gate_read, gate_repo_read, gate_write
 
 router = APIRouter()
 logger = get_logger(__name__)
@@ -206,21 +210,37 @@ async def create_space(body: CreateSpaceRequest, request: Request) -> dict:
     try:
         # Off the event loop (both make blocking provider + S3 calls). The gate
         # classifies visibility and passes it on, so the repo is probed once.
-        visibility = await asyncio.to_thread(gate_repo_read, request, body.git_url)
-        result = await asyncio.to_thread(
-            codekb_service.start_analysis,
-            git_url=body.git_url,
-            branch=body.branch,
-            summarize=body.summarize,
-            omit_low_business_relevance=body.omit_low_business_relevance,
-            space_name=body.space_name,
-            created_by=user.email,
-            actor_sub=user.sub,
-            visibility=visibility,
-            overview_language=body.overview_language,
-            analysis_language=body.analysis_language,
-        )
-        return result
+        try:
+            visibility = await asyncio.to_thread(gate_repo_read, request, body.git_url)
+        except RepoReadDenied as error:
+            await asyncio.to_thread(
+                audit_denied, request, "space.create", "space", NEW_OBJECT_ID, error
+            )
+            raise
+        async with audited_change(
+            request,
+            "space.create",
+            "space",
+            NEW_OBJECT_ID,
+            detail={
+                "git_url": safe_text(redact_git_url(body.git_url)),
+                "branch": safe_text(body.branch or ""),
+            },
+            completes_on_exit=False,
+        ):
+            return await asyncio.to_thread(
+                codekb_service.start_analysis,
+                git_url=body.git_url,
+                branch=body.branch,
+                summarize=body.summarize,
+                omit_low_business_relevance=body.omit_low_business_relevance,
+                space_name=body.space_name,
+                created_by=user.email,
+                actor_sub=user.sub,
+                visibility=visibility,
+                overview_language=body.overview_language,
+                analysis_language=body.analysis_language,
+            )
     except ServiceError as e:
         raise HTTPException(status_code=e.status_code, detail=str(e))
 
@@ -234,13 +254,18 @@ async def generate_upload_url(body: UploadUrlRequest, request: Request) -> dict:
     _require_business_relevance_allowed(body.omit_low_business_relevance)
     codekb_service = CodeKBService.instance()
     try:
-        return codekb_service.generate_upload_url(
-            space_name=body.space_name,
-            summarize=body.summarize,
-            omit_low_business_relevance=body.omit_low_business_relevance,
-            created_by=user.email,
-            actor_sub=user.sub,
-        )
+        async with audited_change(
+            request, "space.upload_create", "space", NEW_OBJECT_ID, detail={"step": "upload_url"}
+        ) as change:
+            upload = codekb_service.generate_upload_url(
+                space_name=body.space_name,
+                summarize=body.summarize,
+                omit_low_business_relevance=body.omit_low_business_relevance,
+                created_by=user.email,
+                actor_sub=user.sub,
+            )
+            change.object_id = upload["space_id"]
+            return upload
     except ServiceError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -256,17 +281,24 @@ async def start_upload_analysis(
     _require_business_relevance_allowed(body.omit_low_business_relevance)
     codekb_service = CodeKBService.instance()
     try:
-        result = codekb_service.start_upload_analysis(
-            space_id=body.space_id,
-            space_name=body.space_name,
-            summarize=body.summarize,
-            omit_low_business_relevance=body.omit_low_business_relevance,
-            created_by=user.email,
-            actor_sub=user.sub,
-            overview_language=body.overview_language,
-            analysis_language=body.analysis_language,
-        )
-        return result
+        async with audited_change(
+            request,
+            "space.upload_create",
+            "space",
+            body.space_id,
+            detail={"step": "analysis"},
+            completes_on_exit=False,
+        ):
+            return codekb_service.start_upload_analysis(
+                space_id=body.space_id,
+                space_name=body.space_name,
+                summarize=body.summarize,
+                omit_low_business_relevance=body.omit_low_business_relevance,
+                created_by=user.email,
+                actor_sub=user.sub,
+                overview_language=body.overview_language,
+                analysis_language=body.analysis_language,
+            )
     except SpaceBusyError as e:
         return space_busy_response(e)
     except ServiceError as e:
@@ -299,7 +331,10 @@ async def delete_space(
     # Mark space as DELETING atomically (raises 404 if space doesn't exist,
     # 409 if the space is being indexed and must not be deleted mid-flight)
     try:
-        codekb_service.mark_space_deleting(space_id)
+        async with audited_change(
+            request, "space.delete", "space", space_id, completes_on_exit=False
+        ) as change:
+            codekb_service.mark_space_deleting(space_id)
     except SpaceNotFoundError:
         raise HTTPException(status_code=404, detail=f"Space not found: {space_id}")
     except SpaceBusyError as e:
@@ -318,6 +353,9 @@ async def delete_space(
             await codekb_service.delete_space(space_id)
         except Exception as e:
             logger.error(f"Background deletion failed for '{space_id}': {e}", exc_info=True)
+            await asyncio.to_thread(change.finish, "failed", {"error": safe_text(str(e))})
+        else:
+            await asyncio.to_thread(change.finish, "succeeded")
 
     task = asyncio.create_task(_delete_with_logging())
 

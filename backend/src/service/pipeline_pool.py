@@ -60,6 +60,7 @@ from contextlib import contextmanager
 from typing import Any, Callable, Iterator
 
 from ..core.config import ConfigError, require_config
+from .audit_completion import report_completion_of
 from .errors import PipelineCapacityError
 
 logger = logging.getLogger(__name__)
@@ -85,6 +86,7 @@ class PipelineSlot:
             raise RuntimeError("pipeline slot already submitted")
         if self.closed:
             raise RuntimeError("pipeline slot used after its reserve() block ended")
+        fn = report_completion_of(fn, self.kind, self.target)
         if self._pool.enabled:
             target, target_args = self._pool._run, (self.kind, self.target, fn, args, kwargs)
             target_kwargs: dict[str, Any] = {}

@@ -75,6 +75,65 @@ def test_gate_write_delegates_to_can_write():
         can_write.assert_called_once_with("CTX", record)
 
 
+def test_gate_write_denial_calls_audit_when_on():
+    request = SimpleNamespace(scope={"route": SimpleNamespace(name="refresh_space")})
+    with (
+        patch("src.api.gates.require_authorization", return_value=True),
+        patch("src.api.gates.current_auth_context", return_value="CTX"),
+        patch("src.api.gates.actor_from_request", return_value="ACTOR"),
+        patch("src.service.codekb_service.CodeKBService.instance") as gs,
+        patch("src.api.gates.repo_access.can_write", side_effect=WriteDenied()),
+    ):
+        gs.return_value.read_status.return_value = {"space_id": "sid"}
+        with pytest.raises(WriteDenied):
+            gate_write("sid", request)
+
+    gs.return_value.audit.record_completion.assert_called_once_with(
+        "ACTOR", "space.refresh", "space", "sid", "denied", {"reason": "write_denied"},
+        request_id=None,
+    )
+
+
+def test_gate_write_missing_space_is_audited_as_read_denied():
+    request = SimpleNamespace(scope={"route": SimpleNamespace(name="delete_space")})
+    with (
+        patch("src.api.gates.require_authorization", return_value=True),
+        patch("src.api.gates.current_auth_context", return_value="CTX"),
+        patch("src.api.gates.actor_from_request", return_value="ACTOR"),
+        patch("src.service.codekb_service.CodeKBService.instance") as gs,
+    ):
+        gs.return_value.read_status.return_value = None
+        with pytest.raises(ReadDenied):
+            gate_write("gone", request)
+
+    assert gs.return_value.audit.record_completion.call_args.args[1:5] == (
+        "space.delete", "space", "gone", "denied",
+    )
+
+
+def test_gate_write_off_writes_nothing():
+    with (
+        patch("src.api.gates.require_authorization", return_value=False),
+        patch("src.service.codekb_service.CodeKBService.instance") as gs,
+    ):
+        gate_write("sid", _req())
+
+    gs.return_value.audit.record_completion.assert_not_called()
+
+
+def test_gate_write_allow_writes_no_denied_entry():
+    with (
+        patch("src.api.gates.require_authorization", return_value=True),
+        patch("src.api.gates.current_auth_context", return_value="CTX"),
+        patch("src.service.codekb_service.CodeKBService.instance") as gs,
+        patch("src.api.gates.repo_access.can_write"),
+    ):
+        gs.return_value.read_status.return_value = {"space_id": "sid"}
+        gate_write("sid", _req())
+
+    gs.return_value.audit.record_completion.assert_not_called()
+
+
 # ── gate_permission ─────────────────────────────────────────────────────────
 
 

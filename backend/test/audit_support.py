@@ -12,11 +12,11 @@ WAIT_SECONDS = 15.0
 
 
 def entries_for(s3_client, object_id: str) -> list[dict[str, Any]]:
-    """Every stored entry about ``object_id``, oldest first."""
+    """Every stored entry about ``object_id``, oldest first (other tests store bare bodies too)."""
     store = ConditionalObjectStore(s3_client, BUCKET)
     bodies = [store.read_json(key)[0] for key in store.list_keys(AUDIT_PREFIX)]
     return sorted(
-        (body for body in bodies if body["object"]["id"] == object_id),
+        (body for body in bodies if body.get("object", {}).get("id") == object_id),
         key=lambda body: body["time"],
     )
 

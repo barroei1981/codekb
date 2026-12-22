@@ -19,6 +19,7 @@ from ...service.codekb_service import (
 )
 from ...core.language_directive import MAX_LANGUAGE_SETTING_LENGTH
 from ...service.errors import SpaceLockUnavailableError
+from ..audit_changes import audited_change
 from ..auth import get_current_user, require_current_user
 from ..error_bodies import space_busy_response
 from ..gates import gate_read, gate_write
@@ -133,7 +134,12 @@ async def refresh_space(
     user = require_current_user(request)
     codekb_service = CodeKBService.instance()
     try:
-        return codekb_service.refresh_space(space_id=space_id, actor=user.email, actor_sub=user.sub)
+        async with audited_change(
+            request, "space.refresh", "space", space_id, completes_on_exit=False
+        ):
+            return codekb_service.refresh_space(
+                space_id=space_id, actor=user.email, actor_sub=user.sub
+            )
     except SpaceNotFoundError:
         raise HTTPException(status_code=404, detail=f"Space not found: {space_id}")
     except SpaceBusyError as e:
@@ -215,9 +221,12 @@ async def generate_overview(
         )
     codekb_service = CodeKBService.instance()
     try:
-        return codekb_service.start_overview_generation(
-            space_id, overview_language=body.overview_language if body else None
-        )
+        async with audited_change(
+            request, "space.overview", "space", space_id, completes_on_exit=False
+        ):
+            return codekb_service.start_overview_generation(
+                space_id, overview_language=body.overview_language if body else None
+            )
     except SpaceNotFoundError:
         raise HTTPException(status_code=404, detail=f"Space not found: {space_id}")
     except SpaceBusyError as e:
