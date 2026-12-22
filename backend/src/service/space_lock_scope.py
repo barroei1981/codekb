@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from typing import Any
 
 from .pipeline_pool import PipelineSlot
-from .space_lock import LeaseKeeper, LockLease, SpaceLock
+from .space_lock import LeaseKeeper, LockLease, RunControl, SpaceLock
 
 
 @contextmanager
@@ -29,19 +29,23 @@ def run_locked(
     slot: PipelineSlot,
     job: Callable[..., None],
     *args: Any,
+    stoppable: bool = False,
     **kwargs: Any,
 ) -> None:
     """Submit ``job`` on the pool slot; the lease is kept renewed while it runs and released after.
 
+    A ``stoppable`` job receives the run's ``RunControl`` as its ``control`` keyword.
+
     If the thread cannot start, ``submit`` raises and the lease stays with the caller's
     ``lock_held_until_submitted`` block, which releases it.
     """
-    slot.submit(_run_holding_lease, lock, lease, job, args, kwargs)
+    slot.submit(_run_holding_lease, lock, lease, stoppable, job, args, kwargs)
 
 
 def _run_holding_lease(
     lock: SpaceLock,
     lease: LockLease,
+    stoppable: bool,
     job: Callable[..., None],
     args: tuple[Any, ...],
     kwargs: dict[str, Any],
@@ -49,6 +53,8 @@ def _run_holding_lease(
     keeper = LeaseKeeper(lock, lease)
     keeper.start()
     try:
+        if stoppable:
+            kwargs["control"] = RunControl(lock, lease, keeper, poll_seconds=lock.stop_poll_seconds)
         job(*args, **kwargs)
     finally:
         keeper.stop()

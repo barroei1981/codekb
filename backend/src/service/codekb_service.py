@@ -51,7 +51,7 @@ from .pipeline_pool import pipeline_pool  # noqa: F401  re-exported
 from .source_acquisition import SourceAcquisition
 from .space_catalog import SpaceCatalog, SpaceLanguageSettingsView
 from .space_context import SpaceContext
-from .space_lock import SpaceLock
+from .space_lock import RunControl, SpaceLock
 from .space_ids import (  # noqa: F401  re-exported
     _slugify_to_space_id, generate_space_id, generate_space_id_from_name, generate_unique_space_id,
 )
@@ -369,8 +369,9 @@ class CodeKBService:
         space_id: str,
         prior_status: dict[str, Any],
         git_env: dict[str, str] | None = None,
+        control: RunControl | None = None,
     ) -> None:
-        self.space_runs._run_refresh_pipeline(space_id, prior_status, git_env)
+        self.space_runs._run_refresh_pipeline(space_id, prior_status, git_env, control)
 
     def _fail_in_progress_refresh_steps(self, status: dict[str, Any], now_iso: str) -> None:
         self.space_runs._fail_in_progress_refresh_steps(status, now_iso)
@@ -581,12 +582,9 @@ class CodeKBService:
         return self.hyperspace_overviews.run_hyperspace_overview(hyperspace_id)
 
 
-# ── exceptions ──────────────────────────────────────────────────────────
-#
-# Defined in service/errors.py and re-exported here. The definitions moved so
-# source_provider can raise them without importing this module (import cycle);
-# the re-export keeps `from ...service.codekb_service import ServiceError`
-# working for the API routes that already import from here.
+# ── exceptions: defined in service/errors.py and re-exported here. They moved so
+# source_provider can raise them without an import cycle; the re-export keeps
+# "from ...service.codekb_service import ServiceError" working for the API routes.
 
 __all__ = [
     "SOURCE_CACHE_ROOT",

@@ -21,6 +21,7 @@ from datetime import datetime, timedelta, timezone
 from functools import cache
 from typing import Any
 
+from ..analysis.errors import RunStopped
 from ..core.config import get_positive_int
 from ..core.logging_utils import ConfigurationError
 from ..persistence.conditional_store import ConditionalObjectStore, ConditionalStoreError
@@ -53,14 +54,6 @@ def current_replica_id() -> str:
     suffix = f"-{os.getpid()}-{_BOOT_ID[:8]}"
     host = socket.gethostname()[: _MAX_REPLICA_ID_LENGTH - len(suffix)]
     return f"{host}{suffix}"
-
-
-class RunStopped(Exception):
-    """A stop was requested; raised at the safe point where the run noticed it."""
-
-    def __init__(self, safe_point: str) -> None:
-        self.safe_point = safe_point
-        super().__init__(f"stop requested; run ended at safe point '{safe_point}'")
 
 
 class LockLost(Exception):

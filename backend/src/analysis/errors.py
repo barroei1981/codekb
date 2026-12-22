@@ -33,6 +33,17 @@ class RefreshFailed(RefreshError):
     """
 
 
+class RunStopped(Exception):
+    """A stop was requested; raised at the safe point where the run noticed it.
+
+    Defined here, below the service layer, so the refresh driver can catch it.
+    """
+
+    def __init__(self, safe_point: str) -> None:
+        self.safe_point = safe_point
+        super().__init__(f"stop requested; run ended at safe point '{safe_point}'")
+
+
 class GitCommandError(RuntimeError):
     """Raised when a git subprocess exits with a non-zero status.
 

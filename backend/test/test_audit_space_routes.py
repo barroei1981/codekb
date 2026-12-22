@@ -87,7 +87,7 @@ def blocked_refresh(svc, monkeypatch):
     """A refresh worker that holds the run open until released."""
     release = threading.Event()
 
-    def blocking_worker(space_id, prior_status, git_env=None):
+    def blocking_worker(space_id, prior_status, git_env=None, control=None):
         release.wait(10)
 
     monkeypatch.setattr(svc, "_run_refresh_pipeline", blocking_worker)
@@ -154,7 +154,7 @@ def test_refresh_completion_is_written_when_the_job_ends_not_before(
 def test_refresh_that_ends_in_refresh_failed_writes_a_failed_entry(svc, client, monkeypatch):
     _seed_space(svc, "audit-refresh-fails")
 
-    def failing_worker(space_id, prior_status, git_env=None):
+    def failing_worker(space_id, prior_status, git_env=None, control=None):
         svc._write_status(
             space_id,
             {**prior_status, "status": "REFRESH_FAILED", "error": "clone of https://a:b@h/r failed"},

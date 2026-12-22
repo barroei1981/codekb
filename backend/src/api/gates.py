@@ -31,6 +31,7 @@ ROUTE_ACTIONS: dict[str, str] = {
     "refresh_space": "space.refresh",
     "delete_space": "space.delete",
     "generate_overview": "space.overview",
+    "stop_run": "space.stop",
 }
 
 

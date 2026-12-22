@@ -25,6 +25,14 @@ infrastructure together.
   read or written, the operation answers `503` and starts nothing. The space listing
   skips a prefix that holds only a lock record. The Replicas section of the
   deployment guide now describes the lock.
+- Stop a running refresh: `POST /api/spaces/{id}/stop` (change rights) asks the run that
+  holds the space to stop at its next safe point and answers `202` with
+  `{"stopping": true, "operation": "refresh"}`, or `200` with `{"stopping": false,
+  "reason": "nothing_to_stop"}` when nothing stoppable is running. A refresh that stops
+  ends with the new status `STOPPED`, deletes the vectors it added and leaves the space's
+  previous knowledge base and commit untouched, so the space stays queryable and can be
+  refreshed again. A stop requested after the knowledge base was swapped is ignored. Each
+  request is audited as `space.stop`.
 - Deployment permissions: the settings `CODEKB_ADMIN_SUBJECTS` and
   `CODEKB_ADMIN_GROUPS` name the Cognito users and groups that hold the permissions
   `audit:read` and `users:purge`, and `GET /api/config` returns the ones the caller

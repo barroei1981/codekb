@@ -80,7 +80,7 @@ def running_refresh(svc, monkeypatch):
     release = threading.Event()
     started = []
 
-    def blocking_worker(space_id, prior_status, git_env=None):
+    def blocking_worker(space_id, prior_status, git_env=None, control=None):
         started.append(space_id)
         release.wait(10)
 

@@ -180,6 +180,12 @@
     ]
   ],
   [
+    "/api/spaces/{space_id}/stop",
+    [
+      "POST"
+    ]
+  ],
+  [
     "/api/user-profile/gitcreds",
     [
       "GET"
