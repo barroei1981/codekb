@@ -566,3 +566,9 @@ coordination:
     # How often (seconds) a running operation checks whether a stop was requested.
     # Override: CODEKB_LOCK_STOP_POLL_SECONDS.
     stop_poll_seconds: 5
+
+# Each successful analysis or refresh adds one size point under
+# spaces/<space_id>/history/; GET /api/spaces/{id}/trend returns them.
+history:
+  # The most points the trend returns; the newest are kept.
+  max_points: 1000

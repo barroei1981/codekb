@@ -131,6 +131,19 @@ its replica dies, the space is free again once the lock expires.
 | `CODEKB_LOCK_RENEW_SECONDS` | `30` | Seconds between lock renewals by a running operation |
 | `CODEKB_LOCK_STOP_POLL_SECONDS` | `5` | Seconds between a running operation's checks for a stop request |
 
+## History
+
+Each successful analysis or refresh adds one size point to the space: the time, the
+commit, the component counts by type and language, the files, the lines and the
+call-graph entries. `GET /api/spaces/{id}/trend` returns the points oldest first, for
+anyone who can read the space. Deleting a space deletes its history. A space analysed
+before this feature has no points until its next successful run. A refresh that finds
+no new commit, and a run that fails, add none.
+
+| Setting | Default | Change it when |
+| --- | --- | --- |
+| `history.max_points` | `1000` | The trend should return fewer points. The newest are kept |
+
 ## Logs
 
 CodeKB writes OpenTelemetry log records. `OTEL_LOGS_EXPORTER` is required and must
