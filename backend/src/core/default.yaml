@@ -249,6 +249,20 @@ oauth:
   # Seconds a sign-in may take between the authorize request and its callback.
   # Override: CODEKB_OAUTH_RELAY_TTL_SECONDS.
   relay_ttl_seconds: 600
+  # Client ID Metadata Documents: a client may present an https URL as its client_id, and
+  # CodeKB reads the document there to learn its redirect URIs. The host must resolve to
+  # public addresses only. Dynamic client registration and the pre-registered id are unaffected.
+  cimd:
+    # false refuses every URL client_id and drops the support flag from the server metadata.
+    # Override: CODEKB_OAUTH_CIMD_ENABLED.
+    enabled: true
+    # Seconds the fetch may take in all. Override: CODEKB_OAUTH_CIMD_TIMEOUT_SECONDS.
+    timeout_seconds: 5
+    # Largest document accepted, in bytes. Override: CODEKB_OAUTH_CIMD_MAX_BYTES.
+    max_bytes: 65536
+    # Seconds a validated document is reused before it is fetched again.
+    # Override: CODEKB_OAUTH_CIMD_CACHE_SECONDS.
+    cache_seconds: 300
 
 # Space authorization: access follows the caller's git permission. On by default.
 authz:

@@ -13,6 +13,14 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- MCP clients can sign in with a Client ID Metadata Document: an `https` URL as `client_id` is
+  fetched (no redirects, 5 seconds, 64 KB, public addresses only, port 443), validated against
+  the requested redirect URI and then handled like any other sign-in. Anything else that looks like
+  a URL, an unreachable or invalid document, or a host on a private address is refused with
+  `invalid_client`. Dynamic client registration is unchanged, and the authorization server metadata
+  lists `client_id_metadata_document_supported`. New settings: `CODEKB_OAUTH_CIMD_ENABLED`,
+  `CODEKB_OAUTH_CIMD_TIMEOUT_SECONDS`, `CODEKB_OAUTH_CIMD_MAX_BYTES` and
+  `CODEKB_OAUTH_CIMD_CACHE_SECONDS`.
 - MCP sign-in works without sticky sessions: the pending OAuth handshake is kept in the
   knowledge-base bucket under `oauth-relay/` for ten minutes (`CODEKB_OAUTH_RELAY_TTL_SECONDS`),
   so any replica can complete it, and a replica restart needs no new login. A callback is
