@@ -249,12 +249,23 @@ deployment keeps this mode off.
   timeout to 150 seconds. A longer run returns 504, so use
   `/api/agent/chat/stream` for long questions, as the Web UI does.
 - Rate-limit at the edge, as the WAF stack does.
-- Let `POST /api/webhooks/{provider}/{space_id}` through without a sign-in and pass the headers
-  `X-Hub-Signature-256`, `X-Hub-Signature`, `X-Gitlab-Token`, `X-GitHub-Event`,
-  `X-Gitlab-Event` and `X-Event-Key` to CodeKB. The provider signs the request with the space's
-  webhook secret; see [Security → Webhooks](security.md#webhooks). The CDK deployment's
-  CloudFront does not forward these headers yet, so deliveries do not verify behind it until its
-  origin request policy lists them.
+- Let `POST /api/webhooks/{provider}/{space_id}` through without a sign-in. The provider signs the
+  request with the space's webhook secret; see [Security → Webhooks](security.md#webhooks). The
+  proxy must:
+  - forward `Content-Type`, `User-Agent`, `X-Hub-Signature-256`, `X-Hub-Signature`,
+    `X-Gitlab-Token`, `X-GitHub-Event`, `X-Gitlab-Event`, `X-Event-Key`, `X-GitHub-Delivery` and
+    `X-Request-UUID` on that path only;
+  - never forward a client-sent `X-User-Identity` on any path;
+  - accept POST bodies up to `webhooks.max_body_bytes` (1 MiB by default), and keep any managed
+    web-application-firewall body-size rule from blocking them (the AWS WAF Common rule set
+    blocks bodies over 8 KB);
+  - rate-limit the path.
+
+  The CDK deployment's CloudFront has a `/api/webhooks/*` behavior with its own origin request
+  policy that forwards exactly those headers, over HTTPS only and without caching. Its WAF still
+  applies the Common rule set to this path. If real pushes are blocked by `SizeRestrictions_BODY`
+  (see the sampled requests of the `<prefix>-common-rules` metric), the path has to be added to
+  the WAF exempt paths in `infra/cdk/src/stacks/waf-rules.ts`, which is a separate change.
 - Under a path prefix, set `CODEKB_ROOT_PATH=/codekb` and build with
   `VITE_BASE=/codekb/`, and include the prefix in the callback URLs.
 - Outbound access: see [Security → Network access](security.md#network-access).

@@ -13,6 +13,10 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- CDK deployment: CloudFront forwards the provider signature, token and event headers on
+  `/api/webhooks/*` only, through a dedicated behavior and origin request policy, so push webhooks
+  verify behind the reference deployment. `npm test` in `infra/cdk` now checks the synthesized
+  template.
 - Push webhooks: a push to the branch a space tracks starts a refresh. `PUT
   /api/spaces/{id}/webhook` (change rights; Git-sourced spaces on GitHub, GitLab or Bitbucket;
   needs `CODEKB_GIT_CREDENTIALS_KMS_KEY_ARN`) creates or replaces the space's webhook secret and
