@@ -188,7 +188,7 @@ class TestTheLifespanRunsTheSweep:
 
     @pytest.mark.anyio
     async def test_booting_reclaims_scratch_and_keeps_live_spaces(self, tmp_path):
-        from src.api import app as app_module
+        from src.api import lifespan as lifespan_module
 
         leftover = _populated(tmp_path / f"a-11111111-{WORK_DIR_REFRESH}")
         live = _populated(tmp_path / "live-space-22222222")
@@ -197,10 +197,10 @@ class TestTheLifespanRunsTheSweep:
         session_manager.run = _null_async_context
 
         with (
-            patch.object(app_module, "get_mcp_session_manager", lambda: session_manager),
-            patch.object(app_module, "sweep_source_cache_scratch", lambda: _sweep(tmp_path)),
+            patch.object(lifespan_module, "get_mcp_session_manager", lambda: session_manager),
+            patch.object(lifespan_module, "sweep_source_cache_scratch", lambda: _sweep(tmp_path)),
         ):
-            async with app_module.lifespan(MagicMock()):
+            async with lifespan_module.lifespan(MagicMock()):
                 pass
 
         assert not leftover.exists()
@@ -208,7 +208,7 @@ class TestTheLifespanRunsTheSweep:
 
     @pytest.mark.anyio
     async def test_a_failing_sweep_does_not_stop_startup(self, tmp_path):
-        from src.api import app as app_module
+        from src.api import lifespan as lifespan_module
 
         session_manager = MagicMock()
         session_manager.run = _null_async_context
@@ -222,11 +222,11 @@ class TestTheLifespanRunsTheSweep:
             return session_manager
 
         with (
-            patch.object(app_module, "sweep_source_cache_scratch", explode),
-            patch.object(app_module, "get_mcp_session_manager", note_started),
+            patch.object(lifespan_module, "sweep_source_cache_scratch", explode),
+            patch.object(lifespan_module, "get_mcp_session_manager", note_started),
         ):
             # A tidy-up failure must never keep the API from serving traffic.
-            async with app_module.lifespan(MagicMock()):
+            async with lifespan_module.lifespan(MagicMock()):
                 pass
 
         assert started["mcp"] is True
