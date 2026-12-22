@@ -27,7 +27,7 @@
     "backend/src/agent/codekb_agent.py": 813,
     "backend/src/gitcreds/providers.py": 766,
     "backend/src/parsers/csharp_parser.py": 741,
-    "backend/src/service/source_provider.py": 696,
+    "backend/src/service/source_provider.py": 692,
     "backend/src/core/tree_sitter_wrapper.py": 680,
     "backend/src/vector/space_overview_generator.py": 675,
     "backend/src/core/file_utils.py": 672,

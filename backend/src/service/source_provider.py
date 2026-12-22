@@ -56,7 +56,6 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import tarfile
 import threading
 import time
 from fnmatch import fnmatch
@@ -67,6 +66,7 @@ from ..core.config import ConfigError, require_config
 from ..core.file_utils import DISCARDING_PREFIX, discard_directory
 from ..core.logging_utils import get_logger
 from .errors import SourceNotAvailableError
+from .source_archive import extract_source_archive
 
 logger = get_logger(__name__)
 
@@ -668,11 +668,7 @@ class SourceCodeProvider:
                 raise SourceNotAvailableError(space_id) from e
 
             try:
-                with tarfile.open(archive_path, "r:gz") as tar:
-                    tar.extractall(path=local_path, filter="data")
-                    # Size the tree from the archive's own member table rather than
-                    # walking the extracted files on disk again just for the warning.
-                    extracted_bytes = sum(m.size for m in tar.getmembers() if m.isreg())
+                extracted_bytes = extract_source_archive(archive_path, local_path)
                 logger.info(f"Extracted source to {local_path}")
             except Exception:
                 discard_directory(local_path)
