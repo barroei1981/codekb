@@ -134,3 +134,87 @@ class RejectingBedrockClient:
 
         self.calls += 1
         raise ClientError({"Error": {"Code": self.code, "Message": self.message}}, "InvokeModel")
+
+
+def fake_apply_guardrail(
+    action: str = "NONE",
+    outputs: list[str] | None = None,
+    assessments: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Build an ``ApplyGuardrail`` response: the action, masked ``outputs`` and ``assessments``."""
+    return {
+        "action": action,
+        "outputs": [{"text": text} for text in outputs or []],
+        "assessments": assessments or [],
+    }
+
+
+def anonymized_assessment(match: str) -> dict[str, Any]:
+    """An assessment whose only entry masked ``match`` (the shape of the deployed ANONYMIZE guardrail)."""
+    return {
+        "sensitiveInformationPolicy": {
+            "piiEntities": [{"match": match, "type": "EMAIL", "action": "ANONYMIZED"}]
+        }
+    }
+
+
+def blocked_assessment(match: str) -> dict[str, Any]:
+    """An assessment whose entry blocked ``match``."""
+    return {
+        "sensitiveInformationPolicy": {
+            "regexes": [{"name": "key", "match": match, "regex": "k.*", "action": "BLOCKED"}]
+        }
+    }
+
+
+class FakeGuardrailClient:
+    """``apply_guardrail`` client: ``rule(texts, source)`` returns the response; calls are recorded."""
+
+    def __init__(self, rule: Any = None):
+        self._rule = rule or (lambda texts, source: fake_apply_guardrail())
+        self.calls: list[dict[str, Any]] = []
+
+    def apply_guardrail(self, **kwargs: Any) -> dict[str, Any]:
+        self.calls.append(kwargs)
+        texts = [item["text"]["text"] for item in kwargs["content"]]
+        return self._rule(texts, kwargs["source"])
+
+
+def masking_rule(secret: str, mask: str = "{EMAIL}") -> Any:
+    """A guardrail rule that anonymizes ``secret`` in any text and reports NONE otherwise."""
+
+    def rule(texts: list[str], source: str) -> dict[str, Any]:
+        if not any(secret in text for text in texts):
+            return fake_apply_guardrail()
+        return fake_apply_guardrail(
+            "GUARDRAIL_INTERVENED",
+            [text.replace(secret, mask) for text in texts],
+            [anonymized_assessment(secret)],
+        )
+
+    return rule
+
+
+def blocking_rule(word: str, only_source: str | None = None) -> Any:
+    """A guardrail rule that blocks any text containing ``word`` (optionally on one source only)."""
+
+    def rule(texts: list[str], source: str) -> dict[str, Any]:
+        if (only_source in (None, source)) and any(word in text for text in texts):
+            return fake_apply_guardrail(
+                "GUARDRAIL_INTERVENED", ["blocked"] * len(texts), [blocked_assessment(word)]
+            )
+        return fake_apply_guardrail()
+
+    return rule
+
+
+class FakeGatewayClient:
+    """Gateway ``invoke_model`` client: records each request, answers with a fixed text."""
+
+    def __init__(self, answer: str = "ok"):
+        self._answer = answer
+        self.requests: list[dict[str, Any]] = []
+
+    def invoke_model(self, **kwargs: Any) -> dict[str, Any]:
+        self.requests.append(kwargs)
+        return {"body": FakeBody(anthropic_bytes(self._answer)), "ResponseMetadata": {}}
