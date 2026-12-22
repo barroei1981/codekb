@@ -4,6 +4,7 @@ The route table is pinned by a golden so that moving the router registration out
 ``app.py`` cannot add, drop or re-prefix a route unnoticed.
 """
 
+import inspect
 import json
 import os
 import subprocess
@@ -12,9 +13,44 @@ import textwrap
 from pathlib import Path
 
 import pytest
-from fastapi.routing import iter_route_contexts
+from fastapi.routing import APIRoute, iter_route_contexts
 
-from src.api.auth import PUBLIC_PATHS, is_public_path
+from src.api.auth import PUBLIC_PATHS, is_protected_path, is_public_path
+
+AUTHORIZATION_GATES = frozenset({"gate_read", "gate_write", "gate_repo_read"})
+IDENTITY_CALLS = ("require_current_user(", "_require_sub(")
+
+_NEW_RESOURCE = "creates a resource for the caller: no space exists yet to gate on"
+_HYPERSPACE = "hyperspace access is decided in the handler from the caller's authorization context"
+_OWN_DATA = "acts only on the caller's own data"
+_SCOPED_RESULTS = "results are filtered to the spaces the caller can read"
+_SCOPED_AGENT = "the agent is scoped to the spaces the caller can read"
+
+# Routes that carry no authorization dependency. Each one must say why, and each one
+# authenticates the caller in its handler. A new route belongs here only with a reason.
+USER_SCOPED_ROUTES: dict[tuple[str, str], str] = {
+    ("/api/spaces", "GET"): _SCOPED_RESULTS,
+    ("/api/spaces", "POST"): "READ on the repository is checked in the handler by gate_repo_read",
+    ("/api/spaces/git-branches", "GET"): "lists branches of a remote checked against the host list",
+    ("/api/spaces/upload-url", "POST"): _NEW_RESOURCE,
+    ("/api/spaces/upload", "POST"): _NEW_RESOURCE,
+    ("/api/metrics", "GET"): _SCOPED_RESULTS,
+    ("/api/search", "GET"): _SCOPED_RESULTS,
+    ("/api/agent/chat", "POST"): _SCOPED_AGENT,
+    ("/api/agent/chat/stream", "POST"): _SCOPED_AGENT,
+    ("/api/hyperspaces", "GET"): _HYPERSPACE,
+    ("/api/hyperspaces", "POST"): _HYPERSPACE,
+    ("/api/hyperspaces/{hyperspace_id}", "GET"): _HYPERSPACE,
+    ("/api/hyperspaces/{hyperspace_id}", "PUT"): _HYPERSPACE,
+    ("/api/hyperspaces/{hyperspace_id}", "DELETE"): _HYPERSPACE,
+    ("/api/hyperspaces/{hyperspace_id}/generate-overview", "POST"): _HYPERSPACE,
+    ("/api/hyperspaces/{hyperspace_id}/overview/{doc_key}", "GET"): _HYPERSPACE,
+    ("/api/config", "GET"): "deployment settings, the same for every authenticated caller",
+    ("/api/user-profile/gitcreds", "GET"): _OWN_DATA,
+    ("/api/user-profile/gitcreds/{provider}", "PUT"): _OWN_DATA,
+    ("/api/user-profile/gitcreds/{provider}", "DELETE"): _OWN_DATA,
+    ("/api/user-profile/gitcreds/{provider}/test", "POST"): _OWN_DATA,
+}
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 ROUTES_GOLDEN = Path(__file__).parent / "fixtures" / "characterization" / "routes.json"
@@ -26,6 +62,50 @@ def route_table(application) -> list[list]:
         [route.path, sorted(getattr(route, "methods", None) or [])]
         for route in iter_route_contexts(application.routes)
     )
+
+
+def declared_gate_names(dependant) -> set[str]:
+    names = set()
+    for sub_dependant in dependant.dependencies:
+        names.add(getattr(sub_dependant.call, "__name__", ""))
+        names |= declared_gate_names(sub_dependant)
+    return names & AUTHORIZATION_GATES
+
+
+def protected_api_routes(application):
+    for route in iter_route_contexts(application.routes):
+        if isinstance(route.original_route, APIRoute) and is_protected_path(route.path):
+            for method in sorted(route.methods):
+                yield route, method
+
+
+def route_problem(route, method: str) -> str | None:
+    gated = bool(declared_gate_names(route.dependant))
+    listed = (route.path, method) in USER_SCOPED_ROUTES
+    if gated and listed:
+        return "declares a gate and is also listed as user-scoped"
+    if not gated and not listed:
+        return "declares no gate and is not listed in USER_SCOPED_ROUTES"
+    if listed and not any(call in inspect.getsource(route.endpoint) for call in IDENTITY_CALLS):
+        return "is user-scoped but its handler never authenticates the caller"
+    return None
+
+
+def test_every_api_route_declares_auth_and_permission():
+    from src.api.app import app
+
+    problems = []
+    seen = set()
+    for route, method in protected_api_routes(app.app):
+        seen.add((route.path, method))
+        problem = None if is_public_path(route.path) else route_problem(route, method)
+        if problem:
+            problems.append(f"{method} {route.path}: {problem}")
+    stale = sorted(set(USER_SCOPED_ROUTES) - seen)
+    problems += [
+        f"{method} {path}: listed as user-scoped but no such route" for path, method in stale
+    ]
+    assert not problems, "\n".join(problems)
 
 
 def test_route_table_unchanged_by_extraction():
