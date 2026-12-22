@@ -19,6 +19,10 @@ infrastructure together.
   Spaces analysed earlier have no points until their next successful run. The setting
   `history.max_points` limits the points returned (see
   [Configuration](docs/configuration.md#history)).
+- Space export: `GET /api/spaces/{id}/export?format=json|md` downloads a readable
+  space's components and overview as versioned JSON (`codekb.export.v1`) or as Markdown.
+  Git URLs are exported without embedded credentials. A space that is not ready answers
+  `409`, and a user who cannot read the space is refused.
 - Space lock core: a per-space lease kept in the knowledge-base bucket with S3
   conditional writes, with its settings `CODEKB_LOCK_LEASE_SECONDS`,
   `CODEKB_LOCK_RENEW_SECONDS` and `CODEKB_LOCK_STOP_POLL_SECONDS` (see
