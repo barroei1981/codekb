@@ -104,6 +104,8 @@ infrastructure together.
   resume yet: the sweeper for expired locks follows separately.
 
 ### Fixed
+- A refresh that a user stopped is recorded in the audit log as `failed` (with the stop
+  message) instead of `succeeded`, because the stopped refresh published nothing.
 - Upgraded `fastapi` to 0.168.3 to address
   [GHSA-f56c-v883-vx8r](https://github.com/fastapi/fastapi/security/advisories/GHSA-f56c-v883-vx8r),
   a denial of service through quadratic processing of request parameters.
