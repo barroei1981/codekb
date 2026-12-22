@@ -12,7 +12,7 @@ import logging
 import os
 import time
 from dataclasses import dataclass
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from fastapi import Request
 
@@ -165,6 +165,27 @@ def is_protected_path(path: str) -> bool:
     enforcement middleware, so the two cannot drift apart.
     """
     return path.startswith("/api/") or is_mcp_path(path)
+
+
+class PublicPath(NamedTuple):
+    prefix: str
+    exact: bool
+    reason: str
+
+
+PUBLIC_PATHS: tuple[PublicPath, ...] = (
+    PublicPath("/api/health", True, "load-balancer and container health check"),
+    PublicPath("/.well-known/", False, "OAuth and MCP discovery metadata"),
+    PublicPath("/oauth2/", False, "OAuth relay endpoints; the user authenticates at Cognito"),
+)
+
+
+def is_public_path(path: str) -> bool:
+    """True for a protected-looking path that is deliberately reachable without a token."""
+    return any(
+        path == entry.prefix if entry.exact else path.startswith(entry.prefix)
+        for entry in PUBLIC_PATHS
+    )
 
 
 def is_mcp_oauth_configured() -> bool:
