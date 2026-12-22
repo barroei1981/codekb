@@ -349,6 +349,7 @@ class UploadIntake:
                     summarize,
                     omit_low_business_relevance,
                     lambda: self._facade._acquire_source_upload(space_id, source_dir, space_name),
+                    stoppable=True,
                 )
 
         return {

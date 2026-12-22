@@ -6,16 +6,27 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
 
+from ..analysis.errors import RunStopped
 from ..analysis.orchestrator import AnalysisContext
 from ..core.config import require_config
 from ..core.file_utils import discard_directory
 from ..core.logging_utils import get_logger
+from ..vector.summarizer_stop import STOPPED_REASON, end_summary_on_stop
 from .errors import ServiceError
 
 if TYPE_CHECKING:
     from .codekb_service import CodeKBService
+    from .space_lock import RunControl
 
 logger = get_logger(__name__)
+
+STOPPED_ANALYSIS_ERROR = "Analysis stopped by user."
+
+
+def _checkpoint(control: "RunControl | None", safe_point: str) -> None:
+    """Raise RunStopped when a stop was requested; the work after this point has not started."""
+    if control is not None:
+        control.checkpoint(safe_point)
 
 
 class AnalysisPipeline:
@@ -31,6 +42,7 @@ class AnalysisPipeline:
         summarize: bool,
         omit_low_business_relevance: bool,
         acquire_source: Callable[[], dict[str, Any] | None],
+        control: "RunControl | None" = None,
     ) -> None:
         """Background worker: acquire source, analyze, summarize, finalize.
 
@@ -68,6 +80,7 @@ class AnalysisPipeline:
             source_metadata = acquire_source()
             if source_metadata is None:
                 return  # acquisition failed and already wrote FAILED status
+            _checkpoint(control, "acquire_source")
 
             # Step 2: Parse & analyze
             self._facade._update_pipeline_status(space_id, "ANALYZING", "analyze", "in_progress")
@@ -89,6 +102,8 @@ class AnalysisPipeline:
                     step_status,
                     extra=extra,
                 )
+                if step_status != "in_progress":
+                    _checkpoint(control, "business_context")
 
             ctx = self._facade.orchestrator.analyze_space(
                 source_dir,
@@ -97,6 +112,7 @@ class AnalysisPipeline:
                 on_business_context_status=_on_business_context_status,
                 persisted_source_root=self._facade.source_provider.cache_path(space_id),
             )
+            _checkpoint(control, "analyze")
             component_count = ctx.knowledge_base.get_component_count()
             languages = sorted({c.language for c in ctx.knowledge_base.components})
 
@@ -144,31 +160,26 @@ class AnalysisPipeline:
             # Step 4: Summarize (optional)
             summary_stats = None
             if summarize:
-                summary_stats = self._facade._run_summarization(
+                summary_stats = self._run_summarization(
                     space_id,
                     source_dir,
                     ctx,
                     omit_low_business_relevance=omit_low_business_relevance,
+                    control=control,
                 )
 
             # Step 5: Save & finalize
+            _checkpoint(control, "finalize")
             self._facade._finalize_pipeline(
                 space_id, ctx, summarize, summary_stats, source_metadata
             )
 
+        except RunStopped as stopped:
+            logger.info("[worker] Analysis stopped for %s at %s", space_id, stopped.safe_point)
+            self._end_failed(space_id, STOPPED_ANALYSIS_ERROR, stop_reason=STOPPED_REASON)
         except Exception as e:
             logger.error(f"[worker] Pipeline failed for {space_id}: {e}", exc_info=True)
-            existing = self._facade._read_status(space_id) or {}
-            # Keep existing fields so git_url + authz survive; a fresh dict would
-            # drop git_url and make a failed private repo look like a public zip.
-            failed_status: dict[str, Any] = {
-                **existing,
-                "space_id": space_id,
-                "status": "FAILED",
-                "error": str(e),
-                "updated_at": datetime.now(timezone.utc).isoformat(),
-            }
-            self._facade._write_status(space_id, failed_status)
+            self._end_failed(space_id, str(e))
         finally:
             # Return the working tree on every exit path — success, a step writing
             # FAILED and returning early, or an exception. It has no readers outside
@@ -180,12 +191,28 @@ class AnalysisPipeline:
             # space could use.
             discard_directory(source_dir)
 
+    def _end_failed(self, space_id: str, error: str, **extra_fields: str) -> None:
+        """Write the terminal FAILED status, keeping what the space already recorded."""
+        existing = self._facade._read_status(space_id) or {}
+        # Keep existing fields so git_url + authz survive; a fresh dict would
+        # drop git_url and make a failed private repo look like a public zip.
+        failed_status: dict[str, Any] = {
+            **existing,
+            "space_id": space_id,
+            "status": "FAILED",
+            "error": error,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+            **extra_fields,
+        }
+        self._facade._write_status(space_id, failed_status)
+
     def _run_summarization(
         self,
         space_id: str,
         source_dir: Path,
         ctx: AnalysisContext,
         omit_low_business_relevance: bool = False,
+        control: "RunControl | None" = None,
     ) -> dict[str, Any] | None:
         """Run the optional summarization step. Returns summary stats or None."""
         self._facade._update_pipeline_status(space_id, "SUMMARIZING", "summarize", "in_progress")
@@ -225,8 +252,11 @@ class AnalysisPipeline:
                 omit_low_business_relevance=omit_low_business_relevance,
                 language_directive=self._facade._resolve_analysis_language(space_id),
             )
+            end_summary_on_stop(summarizer, control)
             summary_stats = asyncio.run(summarizer.summarize_all())
             stopped_early = summary_stats.get("stopped_early")
+            if stopped_early == STOPPED_REASON:
+                raise RunStopped("summarize")
             if stopped_early:
                 # Stopped early: fail the step with a curated remedy under
                 # summarize_remedy (kept separate from raw-str(e) summarize_error).
@@ -274,6 +304,8 @@ class AnalysisPipeline:
                     f"{summary_stats['total_cached']} cached"
                 )
             return summary_stats
+        except RunStopped:
+            raise
         except Exception as e:
             self._facade._update_pipeline_status(
                 space_id,

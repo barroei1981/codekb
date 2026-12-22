@@ -9,7 +9,8 @@ from typing import TYPE_CHECKING
 from ...core.logging_utils import get_logger
 from ...core.models import KnowledgeBase, RefreshPlan
 from ...core.token_usage import operation_usage, workload_record
-from ..errors import RefreshFailed
+from ...vector.summarizer_stop import STOPPED_REASON, end_summary_on_stop
+from ..errors import RefreshFailed, RunStopped
 from .merge import rebase_merged_paths
 
 if TYPE_CHECKING:
@@ -146,6 +147,7 @@ def step_summarize_changed(ctx: RefreshContext) -> None:
         omit_low_business_relevance=ctx._business_behavior_enabled,
         language_directive=ctx.codekb_service._resolve_analysis_language(ctx.space_id),
     )
+    end_summary_on_stop(summarizer, ctx._control)
 
     # Point the service context at the MERGED knowledge base (rebuilt call
     # graph + freshly parsed components) for the duration of summarization.
@@ -204,6 +206,8 @@ def step_summarize_changed(ctx: RefreshContext) -> None:
     # Stopped early: some targets still have their prior descriptions. Fail the
     # refresh before the KB is written, so the next one repeats the same diff.
     stop_reason = summary_stats.get("stopped_early")
+    if stop_reason == STOPPED_REASON:
+        raise RunStopped("summarize_changed")
     if stop_reason:
         raise RefreshFailed(
             step="summarize_changed",

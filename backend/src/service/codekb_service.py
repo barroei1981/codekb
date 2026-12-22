@@ -284,9 +284,10 @@ class CodeKBService:
         summarize: bool,
         omit_low_business_relevance: bool,
         acquire_source: Callable[[], dict[str, Any] | None],
+        control: RunControl | None = None,
     ) -> None:
         self.analysis_pipeline._run_pipeline(
-            space_id, source_dir, summarize, omit_low_business_relevance, acquire_source
+            space_id, source_dir, summarize, omit_low_business_relevance, acquire_source, control
         )
 
     def _run_summarization(
