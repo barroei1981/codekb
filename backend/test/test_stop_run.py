@@ -161,7 +161,9 @@ def test_the_refresh_checks_each_safe_point_once_and_none_after_commit_kb(servic
     result = refresh_with(service, space_id, prior_status, control)
 
     assert result.final_error_step is None
-    assert control.safe_points == list(REFRESH_STEPS_BEFORE_COMMIT)
+    driver_safe_points = [point for point in control.safe_points if point != "summarize"]
+    assert driver_safe_points == list(REFRESH_STEPS_BEFORE_COMMIT)
+    assert control.safe_points[-1] == "commit_kb"
 
 
 def test_stop_ignored_after_commit_kb(service, git_remote):
@@ -488,3 +490,270 @@ def test_a_stopped_space_is_described_from_its_status_like_a_failed_refresh(serv
 
     assert details["component_count"] == 7
     assert details["source_directory"] == "/cache/stopped-space-details"
+
+
+# ── the analysis and the summarization batches ──────────────────────────
+
+ANALYSIS_SAFE_POINTS = ("acquire_source", "analyze", "finalize")
+
+
+class StopOnCheckpointNumber:
+    """Raises RunStopped at the nth checkpoint of any kind, counting from one."""
+
+    def __init__(self, number: int) -> None:
+        self.number = number
+        self.calls = 0
+
+    def checkpoint(self, safe_point: str) -> None:
+        self.calls += 1
+        if self.calls >= self.number:
+            raise RunStopped(safe_point)
+
+
+class IndependentFunctions:
+    """The slice of the service a summarizer reads for functions that call nothing."""
+
+    def __init__(self, by_depth: dict[int, list[str]]) -> None:
+        self.by_depth = by_depth
+        self.indexed: list[str] = []
+
+    def get_max_depth(self, space_id):
+        return max(self.by_depth)
+
+    def get_call_depths(self, space_id):
+        return {name: depth for depth, names in self.by_depth.items() for name in names}
+
+    def get_components_by_depth(self, space_id, depth):
+        return list(self.by_depth.get(depth, []))
+
+    def get_business_relevance_tier(self, space_id, component_id):
+        return None
+
+    def get_call_graph_with_source(self, space_id, component_id, depth):
+        source = f"def {component_id}(): pass"
+        return {"id": component_id, "type": "function", "source": source, "calls": []}
+
+    def get_call_graph_with_source_diagnosed(self, space_id, component_id, depth):
+        return self.get_call_graph_with_source(space_id, component_id, depth), None
+
+    def index_component_description(self, space_id, component_id, description):
+        self.indexed.append(component_id)
+        return f"Stored description for '{component_id}'."
+
+
+def describe_every_function_in(prompt: str):
+    import re
+
+    from src.vector.topdown_summarizer import _OUTCOME_OK
+
+    names = set(re.findall(r'"id": "(\w+)"', prompt)) | set(re.findall(r"def (\w+)\(", prompt))
+    return {name: f"{name} described" for name in names}, _OUTCOME_OK
+
+
+def summarize_with_stop(depth: int, concurrency: int, control) -> tuple[dict, list[str]]:
+    import asyncio
+
+    from src.vector.summarizer_stop import end_summary_on_stop
+    from src.vector.topdown_summarizer import TopDownSummarizer
+
+    components = ["a", "b", "c", "d", "e", "f"]
+    graph = IndependentFunctions({depth: components})
+    summarizer = TopDownSummarizer("/tmp/project", "space", codekb_service=graph)
+    summarizer._concurrency = concurrency
+    summarizer._batch_depth_threshold, summarizer._batch_size = 1, 1
+    summarizer._generate_descriptions = describe_every_function_in
+    summarizer.on_progress = lambda done, total: None
+    end_summary_on_stop(summarizer, control)
+    stats = asyncio.run(summarizer.summarize_all(targets=set(components), prior_descriptions={}))
+    return stats, graph.indexed
+
+
+@pytest.mark.parametrize(
+    ("depth", "stop_at_checkpoint"),
+    [(3, 3), (0, 2)],
+    ids=["one component at a time", "in batches"],
+)
+def test_a_stop_ends_a_sequential_summarization_after_the_item_in_flight(depth, stop_at_checkpoint):
+    control = StopOnCheckpointNumber(stop_at_checkpoint)
+
+    stats, indexed = summarize_with_stop(depth, 1, control)
+
+    assert stats["stopped_early"] == "stopped"
+    assert len(indexed) == 1
+    assert control.calls == stop_at_checkpoint
+
+
+@pytest.mark.parametrize("depth", [3, 0], ids=["one component at a time", "in batches"])
+def test_a_stop_ends_a_concurrent_summarization_without_waiting_for_the_rest(depth):
+    stats, indexed = summarize_with_stop(depth, 2, StopOnCheckpointNumber(2))
+
+    assert stats["stopped_early"] == "stopped"
+    assert len(indexed) < 6
+
+
+def test_a_summarization_without_a_stop_request_completes():
+    stats, indexed = summarize_with_stop(3, 1, RecordingControl())
+
+    assert stats["stopped_early"] is None
+    assert len(indexed) == 6
+
+
+def test_a_summarization_without_a_run_control_is_left_alone():
+    stats, indexed = summarize_with_stop(3, 1, None)
+
+    assert stats["stopped_early"] is None
+    assert len(indexed) == 6
+
+
+def run_first_analysis(service, git_remote, space_id, control, summarize=False):
+    """Run the creation pipeline of a new space on this thread, as its worker would."""
+    git_remote.commit(TREE_V1, "first version")
+    write_status(
+        service,
+        space_id,
+        {"space_id": space_id, "status": "ANALYZING", "git_url": support.GIT_URL},
+    )
+    source_dir = service._analysis_work_path(space_id)
+    service._run_pipeline(
+        space_id,
+        source_dir,
+        summarize,
+        False,
+        lambda: service._acquire_source_git(space_id, source_dir, support.GIT_URL, "main"),
+        control=control,
+    )
+    return read_status(service, space_id), source_dir
+
+
+def test_the_analysis_checks_each_safe_point_once(service, git_remote):
+    control = RecordingControl()
+
+    status, _ = run_first_analysis(service, git_remote, "analysis-safe-points", control)
+
+    assert status["status"] == "READY"
+    assert control.safe_points == list(ANALYSIS_SAFE_POINTS)
+
+
+@pytest.mark.parametrize("safe_point", ANALYSIS_SAFE_POINTS)
+def test_stop_first_analysis_ends_failed_stopped(service, git_remote, safe_point):
+    space_id = f"analysis-stopped-at-{safe_point.replace('_', '-')}"
+
+    status, source_dir = run_first_analysis(
+        service, git_remote, space_id, RecordingControl(stop_at=safe_point)
+    )
+
+    assert status["status"] == "FAILED"
+    assert status["error"] == "Analysis stopped by user."
+    assert status["stop_reason"] == "stopped"
+    assert status["git_url"] == support.GIT_URL
+    assert not source_dir.exists()
+
+
+def test_a_stop_at_the_end_of_the_business_context_step_ends_the_analysis(service, git_remote):
+    def analyze_then_report_business_context(directory, space_id, **kwargs):
+        kwargs["on_business_context_status"]("in_progress", None)
+        kwargs["on_business_context_status"]("completed", {"domain": "billing"})
+        raise AssertionError("the analysis went on after the stop")
+
+    service.orchestrator.analyze_space = analyze_then_report_business_context
+
+    status, _ = run_first_analysis(
+        service, git_remote, "analysis-stopped-in-business-context",
+        RecordingControl(stop_at="business_context"),
+    )
+
+    assert (status["status"], status["error"]) == ("FAILED", "Analysis stopped by user.")
+    assert status["stop_reason"] == "stopped"
+
+
+def test_a_stop_during_the_summarization_of_a_new_space_ends_it_failed(
+    service, client, git_remote, mock_bedrock_runtime
+):
+    git_remote.commit(TREE_V1, "first version")
+    service.space_lock.stop_poll_seconds = 0
+
+    with summarization_held_open(mock_bedrock_runtime) as (entered, release):
+        started = service.start_analysis(
+            support.GIT_URL, branch="main", summarize=True, visibility="public"
+        )
+        space_id = started["space_id"]
+        assert entered.wait(WAIT_SECONDS)
+        response = client.post(f"/api/spaces/{space_id}/stop")
+        release.set()
+
+    assert response.status_code == 202
+    assert response.json() == {"stopping": True, "operation": "analysis"}
+    wait_until(lambda: read_status(service, space_id)["status"] == "FAILED", "status FAILED")
+    wait_until(lambda: service.space_lock.peek(space_id) is None, "the lock is released")
+    status = read_status(service, space_id)
+    assert status["error"] == "Analysis stopped by user."
+    assert status["stop_reason"] == "stopped"
+    summarize_step = next(step for step in status["pipeline_steps"] if step["step"] == "summarize")
+    assert summarize_step["status"] == "in_progress"
+    assert "summarize_error" not in status
+
+
+def test_a_stop_during_the_refresh_summarization_ends_it_stopped_there(
+    service, client, git_remote, mock_bedrock_runtime, isolated_vector_store
+):
+    git_remote.commit(TREE_V1, "first version")
+    space_id = create_space_at(service)
+    vectors_before = set(isolated_vector_store)
+    canonical_before = read_space_object(service, space_id, "knowledge_base.json")
+    git_remote.commit(TREE_V2_CHANGES, "modify, add and remove one file")
+    service.space_lock.stop_poll_seconds = 0
+
+    with summarization_held_open(mock_bedrock_runtime) as (entered, release):
+        assert client.post(f"/api/spaces/{space_id}/refresh").status_code == 202
+        assert entered.wait(WAIT_SECONDS)
+        assert client.post(f"/api/spaces/{space_id}/stop").status_code == 202
+        release.set()
+
+    wait_until(lambda: read_status(service, space_id)["status"] == "STOPPED", "status STOPPED")
+    status = read_status(service, space_id)
+    assert status["error"] == "[refresh] summarize_changed: stopped by user"
+    assert read_space_object(service, space_id, "knowledge_base.json") == canonical_before
+    assert set(isolated_vector_store) == vectors_before
+    wait_until(lambda: service.space_lock.peek(space_id) is None, "the lock is released")
+
+
+@pytest.mark.parametrize("operation", ["analysis", "upload_analysis"])
+def test_stop_flags_a_new_space_analysis_whichever_way_it_started(service, client, operation):
+    space_id = f"stop-flag-{operation.replace('_', '-')}"
+    write_status(service, space_id, {"space_id": space_id, "status": "ANALYZING"})
+    lease = service.space_lock.acquire(space_id, operation)
+
+    response = client.post(f"/api/spaces/{space_id}/stop")
+
+    assert response.status_code == 202
+    assert response.json() == {"stopping": True, "operation": operation}
+    assert service.space_lock.peek(space_id).stop_requested is True
+    service.space_lock.release(lease)
+
+
+def test_both_ways_of_starting_an_analysis_hand_the_pipeline_its_run_control(
+    service, git_remote, monkeypatch
+):
+    received: dict[str, object] = {}
+    both_started = threading.Event()
+
+    def record_control(kind):
+        def pipeline(*args, control=None, **kwargs):
+            received[kind] = control
+            if len(received) == 2:
+                both_started.set()
+
+        return pipeline
+
+    git_remote.commit(TREE_V1, "first version")
+    monkeypatch.setattr(service, "_run_pipeline", record_control("git"))
+    service.start_analysis(support.GIT_URL, branch="main", visibility="public")
+    upload_id = service.generate_upload_url("Stop Upload", actor_sub="sub-1")["space_id"]
+    service.kb_manager.s3_client.put_object(
+        Bucket=service.kb_manager._get_s3_bucket(), Key=service._upload_s3_key(upload_id), Body=b"zip"
+    )
+    monkeypatch.setattr(service, "_run_pipeline", record_control("upload"))
+    service.start_upload_analysis(upload_id, "Stop Upload", actor_sub="sub-1")
+
+    assert both_started.wait(WAIT_SECONDS)
+    assert all(isinstance(control, RunControl) for control in received.values())

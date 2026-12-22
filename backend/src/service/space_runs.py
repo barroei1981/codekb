@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 logger = get_logger(__name__)
 
 # The lock operations that are runs a user can stop; an overview, a settings change and a delete are not.
-STOPPABLE_OPERATIONS = frozenset({"refresh"})
+STOPPABLE_OPERATIONS = frozenset({"analysis", "upload_analysis", "refresh"})
 
 
 @dataclass(frozen=True)
@@ -134,6 +134,7 @@ class SpaceRuns:
                     lambda: self._facade._acquire_source_git(
                         space_id, source_dir, git_url, branch, actor_sub=actor_sub
                     ),
+                    stoppable=True,
                 )
 
         return {
