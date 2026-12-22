@@ -30,9 +30,10 @@ infrastructure together.
   `audit:read` and `users:purge`, and `GET /api/config` returns the ones the caller
   holds in a new `permissions` field. With neither setting, nobody holds them (see
   [Configuration](docs/configuration.md#settings-to-decide-on)).
-- Audit log for space changes: creating a space (from a repository or an upload),
-  refreshing it, generating its overview and deleting it each write an audit entry
-  before the change starts (`allowed`) and one when it ends (`succeeded` or `failed`);
+- Audit log for space and hyperspace changes: creating a space (from a repository or
+  an upload), refreshing it, generating its overview and deleting it, and creating,
+  updating and deleting a hyperspace or generating its overview, each write an audit
+  entry before the change starts (`allowed`) and one when it ends (`succeeded` or `failed`);
   a request refused for lack of access, or because another operation holds the space,
   writes a `denied` entry. An entry holds the actor, action, object, time, outcome and
   request id. Entries are stored one object each, write-once, under `audit/` in the
