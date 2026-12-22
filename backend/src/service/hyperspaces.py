@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 logger = get_logger(__name__)
 
 # Chat, all-spaces scope and hyperspaces use these; a failed refresh keeps the last indexed snapshot.
-QUERYABLE_STATUSES = frozenset({"READY", "REFRESH_FAILED"})
+QUERYABLE_STATUSES = frozenset({"READY", "REFRESH_FAILED", "STOPPED"})
 
 
 class Hyperspaces:
