@@ -10,6 +10,7 @@ One instance per refresh run. Not reused across runs. Not thread-safe.
 from __future__ import annotations
 
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -23,13 +24,14 @@ from ..core.models import (
     RefreshPlan,
     RefreshResult,
 )
-from .errors import RefreshFailed
+from .errors import RefreshFailed, RunStopped
 from .refresh import call_graph as call_graph_phase
 from .refresh import clone_diff, finalize, language_set, merge, parse_changed, publish, summarize
 
 if TYPE_CHECKING:
     from ..persistence.knowledge_base_manager import KnowledgeBaseManager
     from ..service.codekb_service import CodeKBService
+    from ..service.space_lock import RunControl
     from ..vector.s3_vectors_client import S3VectorsClient
     from . import git_ops as git_ops_module
 
@@ -52,7 +54,8 @@ class RefreshOrchestrator:
 
     run() catches RefreshFailed and writes a final FAILED status with
     status.error = "[refresh] <step>: <detail>", leaving the canonical
-    knowledge base and vectors untouched.
+    knowledge base and vectors untouched. A stop requested through control ends the
+    run the same way, with status STOPPED, at the safe point before the next step.
     """
 
     def __init__(
@@ -65,6 +68,7 @@ class RefreshOrchestrator:
         codekb_service: "CodeKBService",
         git_ops: "git_ops_module | None" = None,
         git_env: dict[str, Any] | None = None,
+        control: RunControl | None = None,
     ) -> None:
         self.space_id = space_id
         self.prior_status = prior_status
@@ -85,6 +89,7 @@ class RefreshOrchestrator:
         # Host-scoped git credential env for the refreshing user (or None for
         # the credential-free base env). Passed to every git_ops network call.
         self.git_env = git_env
+        self._control = control
 
         # Allow injection for testing; default to the real module
         if git_ops is None:
@@ -195,6 +200,8 @@ class RefreshOrchestrator:
 
         try:
             self._run_steps()
+        except RunStopped as stopped:
+            return self._end_stopped(stopped.safe_point)
         except RefreshFailed as exc:
             error_msg = f"[refresh] {exc.step}: {exc.reason}"
             if exc.detail:
@@ -237,6 +244,7 @@ class RefreshOrchestrator:
         """
         # Step 1: Re-clone the repo at HEAD to get the latest source tree.
         # Needed because we don't keep prior clones around between analyses.
+        self._checkpoint("clone")
         self._step_clone()
         # A same-commit diff is empty.
         same_commit = self._new_commit_hash == self._prior_commit_hash
@@ -245,54 +253,64 @@ class RefreshOrchestrator:
             # Step 2: Make the prior commit reachable in the shallow clone.
             # Required so git diff can compare the two tree states. The shallow
             # clone only has HEAD; we need the prior SHA too.
+            self._checkpoint("remediate_depth")
             self._step_remediate_depth()
 
             # Step 3: Compute file-level changes (added/modified/removed) between
             # the prior indexed commit and the new HEAD. This is the input that
             # determines what work the rest of the pipeline does.
+            self._checkpoint("refresh_diff")
             self._step_refresh_diff()
 
         # A grown language set (or no record) injects the newly readable
         # languages' files into the diff's ADDED set, so the existing pipeline
         # reprocesses them. Runs before parse_changed, which parses them.
+        self._checkpoint("language_set")
         self._step_language_set()
 
-        # Nothing to update unless a grammar was added or a failed run's writes need redoing.
+        # Nothing to update unless a grammar was added or an ended run's writes need redoing.
         if (
             same_commit
             and not self._injected_added_paths
-            and self.prior_status.get("status") != "REFRESH_FAILED"
+            and self.prior_status.get("status") not in ("REFRESH_FAILED", "STOPPED")
         ):
             self._finish_unchanged()
             return
 
         # Step 4: Parse components from added/modified files. Unchanged files
         # are skipped entirely — their components are preserved from the prior KB.
+        self._checkpoint("parse_changed")
         self._step_parse_changed()
 
         # Step 5: Merge preserved components (unchanged files) with freshly
         # parsed components. Compute stale callers via BFS over the reverse
         # call graph — these are preserved components whose summaries are
         # outdated because a callee changed.
+        self._checkpoint("merge")
         self._step_merge()
 
         # Step 6: Rebuild the call graph from the merged component set.
         # The old call graph is invalid because components were added/removed.
+        self._checkpoint("rebuild_call_graph")
         self._step_rebuild_call_graph()
 
         # Step 7: Re-invoke Bedrock for changed components + stale callers, writing
         # each description to the vector index. Skipped if creation ran no summarization.
+        self._checkpoint("summarize_changed")
         self._step_summarize_changed()
 
         # Step 8: Delete vectors for removed components. Partial failures are
         # non-fatal (recorded in refresh_errors).
+        self._checkpoint("vector_deletes")
         self._step_vector_deletes()
 
         # Step 9: Write knowledge_base.json.staging and source.tar.gz.staging
         # to S3. Nothing canonical is overwritten yet — these are sibling keys.
+        self._checkpoint("stage_kb")
         self._step_stage_kb()
 
         # Step 10: Swap staging → canonical for source.tar.gz and knowledge_base.json.
+        self._checkpoint("commit_kb")
         self._step_commit_kb()
 
         # Step 11: Clear the agent's per-Space context cache so subsequent
@@ -302,6 +320,11 @@ class RefreshOrchestrator:
         # Step 12: Flag existing overview docs as stale and write the final
         # READY status, the only write of the new git_commit_hash.
         self._step_mark_overviews_stale()
+
+    def _checkpoint(self, step: str) -> None:
+        """Raise RunStopped when a stop was requested; the step has not started yet."""
+        if self._control is not None:
+            self._control.checkpoint(step)
 
     # ── Step implementations ───────────────────────────────────────────
 
@@ -450,14 +473,44 @@ class RefreshOrchestrator:
             duration_s=duration_s, final_error_step=step, final_error_reason=reason
         )
 
-    def _finalize_failed_refresh(self, step: str, error_msg: str) -> None:
-        """End a failed refresh REFRESH_FAILED, so it can be refreshed again.
+    def _end_stopped(self, step: str) -> RefreshResult:
+        """Log, finalize STOPPED and report the stop; the space keeps its previous knowledge base."""
+        duration_s = round(time.perf_counter() - self._started_at, 2)
+        logger.info(
+            "refresh.end",
+            extra={
+                "space_id": self.space_id,
+                "status": "STOPPED",
+                "outcome": "stopped",
+                "duration_s": duration_s,
+                "stopped_step": step,
+            },
+        )
+        self._finalize_failed_refresh(
+            step,
+            f"[refresh] {step}: stopped by user",
+            terminal_status="STOPPED",
+            stop_record={
+                "stop_reason": "stopped",
+                "stopped_at": datetime.now(timezone.utc).isoformat(),
+            },
+        )
+        return RefreshResult(duration_s=duration_s, final_error_step=step, final_error_reason="stopped")
+
+    def _finalize_failed_refresh(
+        self,
+        step: str,
+        error_msg: str,
+        terminal_status: str = "REFRESH_FAILED",
+        stop_record: dict[str, Any] | None = None,
+    ) -> None:
+        """End a failed or stopped refresh so it can be refreshed again.
 
         git_commit_hash is never written before the final step, so it still names
         the prior commit and the next refresh repeats the same diff.
         """
         self._delete_new_vectors()
-        extra: dict[str, Any] = {"error": error_msg}
+        extra: dict[str, Any] = {"error": error_msg, **(stop_record or {})}
         # Count the tokens a failed run spent; a run that never reached the LLM adds no row.
         if self._refresh_token_usage is not None:
             current = self.codekb_service._read_status(self.space_id) or {}
@@ -472,7 +525,7 @@ class RefreshOrchestrator:
             extra["bedrock_model"] = self.codekb_service._model_metadata(self._refresh_region)
 
         self.codekb_service._update_pipeline_status(
-            self.space_id, "REFRESH_FAILED", step, "failed", extra=extra, refresh_run=True
+            self.space_id, terminal_status, step, "failed", extra=extra, refresh_run=True
         )
 
     def _delete_new_vectors(self) -> None:

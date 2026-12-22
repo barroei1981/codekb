@@ -148,7 +148,7 @@
     "_resolve_overview_language": "(self, space_id: str) -> LanguageDirective",
     "_run_hyperspace_overview": "(self, hyperspace_id: str) -> dict[str, Any] | None",
     "_run_pipeline": "(self, space_id: str, source_dir: Path, summarize: bool, omit_low_business_relevance: bool, acquire_source: Callable[[], dict[str, Any] | None]) -> None",
-    "_run_refresh_pipeline": "(self, space_id: str, prior_status: dict[str, Any], git_env: dict[str, str] | None = None) -> None",
+    "_run_refresh_pipeline": "(self, space_id: str, prior_status: dict[str, Any], git_env: dict[str, str] | None = None, control: RunControl | None = None) -> None",
     "_run_space_overview": "(self, space_id: str) -> dict[str, Any] | None",
     "_run_summarization": "(self, space_id: str, source_dir: Path, ctx: AnalysisContext, omit_low_business_relevance: bool = False) -> dict[str, Any] | None",
     "_source_local_path": "(self, space_id: str) -> Path",

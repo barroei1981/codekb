@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     )
     from ...persistence.knowledge_base_manager import KnowledgeBaseManager
     from ...service.codekb_service import CodeKBService
+    from ...service.space_lock import RunControl
     from ...vector.s3_vectors_client import S3VectorsClient
 
 
@@ -36,6 +37,7 @@ class RefreshContext(Protocol):
     LANGUAGE_SET_FIELD: ClassVar[str]
     LANGUAGE_SET_RECORDED_AT_FIELD: ClassVar[str]
     _business_behavior_enabled: bool
+    _control: RunControl | None
 
     _clone_dir: Path | None
     _new_commit_hash: str | None

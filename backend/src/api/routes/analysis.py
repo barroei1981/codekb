@@ -88,7 +88,7 @@ class AnalysisStatus(BaseModel):
 
     space_id: str
     space_name: str | None = None
-    # SUBMITTED | ANALYZING | SUMMARIZING | REFRESHING | READY | FAILED | REFRESH_FAILED | NOT_FOUND
+    # SUBMITTED | ANALYZING | SUMMARIZING | REFRESHING | READY | FAILED | REFRESH_FAILED | STOPPED | NOT_FOUND
     status: str
     component_count: int | None = None
     error: str | None = None

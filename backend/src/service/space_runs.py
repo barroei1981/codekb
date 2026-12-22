@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
@@ -11,18 +12,31 @@ from ..analysis.git_ops import redact_git_url
 from ..authz.repo_key import repo_key
 from ..core.logging_utils import get_logger
 from ..gitcreds.providers import get_provider
+from ..persistence.conditional_store import ConditionalStoreError
 from ..persistence.knowledge_base_manager import KnowledgeBaseManager
-from .errors import ServiceError, SpaceNotFoundError
+from .errors import ServiceError, SpaceLockUnavailableError, SpaceNotFoundError
 from .git_access import build_git_env, lookup_repo_visibility
 from .git_url_policy import validate_git_url
 from .pipeline_pool import pipeline_pool
-from .space_lock import LockLease
+from .space_lock import LockLease, RunControl
 from .space_lock_scope import lock_held_until_submitted, run_locked
 
 if TYPE_CHECKING:
     from .codekb_service import CodeKBService
 
 logger = get_logger(__name__)
+
+# The lock operations that are runs a user can stop; an overview, a settings change and a delete are not.
+STOPPABLE_OPERATIONS = frozenset({"refresh"})
+
+
+@dataclass(frozen=True)
+class StopOutcome:
+    """What a stop request found: a run asked to stop, or the reason there was none."""
+
+    stopping: bool
+    operation: str | None = None
+    reason: str | None = None
 
 
 class SpaceRuns:
@@ -138,8 +152,8 @@ class SpaceRuns:
     ) -> dict[str, Any]:
         """Trigger a Space Refresh for an existing git-sourced Space.
 
-        Reads prior status.json to validate that the Space exists, is READY or
-        REFRESH_FAILED, and is git-sourced.
+        Reads prior status.json to validate that the Space exists, is READY,
+        REFRESH_FAILED or STOPPED, and is git-sourced.
         Raises SpaceNotFoundError if no status.json exists.
         Raises ServiceError(status_code=409) if current status is neither, or if
         another request changed status.json between the read and the REFRESHING write.
@@ -161,6 +175,30 @@ class SpaceRuns:
         with lock_held_until_submitted(self._facade.space_lock, space_id, "refresh") as lease:
             return self._start_refresh(space_id, prior_status, etag, actor, actor_sub, lease)
 
+    def stop_run(self, space_id: str) -> StopOutcome:
+        """Ask the run that holds the space to stop at its next safe point.
+
+        Raises SpaceNotFoundError for an unknown space and SpaceLockUnavailableError when the
+        lock cannot be read or written. A repeated request while the run is stopping is
+        answered the same way.
+        """
+        if self._facade.read_status(space_id) is None:
+            raise SpaceNotFoundError(space_id)
+        lock = self._facade.space_lock
+        try:
+            holder = lock.peek(space_id)
+            if holder is not None and holder.operation in STOPPABLE_OPERATIONS:
+                operation = lock.request_stop(space_id)
+            else:
+                operation = None
+        except ConditionalStoreError as error:
+            logger.error("run.stop_failed space=%s error=%s", space_id, error)
+            raise SpaceLockUnavailableError() from error
+        if operation is None:
+            return StopOutcome(stopping=False, reason="nothing_to_stop")
+        logger.info("run.stop_requested space=%s operation=%s", space_id, operation)
+        return StopOutcome(stopping=True, operation=operation)
+
     def _start_refresh(
         self,
         space_id: str,
@@ -171,8 +209,8 @@ class SpaceRuns:
         lease: LockLease,
     ) -> dict[str, Any]:
         current_state = prior_status.get("status") or "UNKNOWN"
-        # A failed refresh never advanced git_commit_hash, so a retry repeats its diff.
-        if current_state not in ("READY", "REFRESH_FAILED"):
+        # A failed or stopped refresh never advanced git_commit_hash, so a retry repeats its diff.
+        if current_state not in ("READY", "REFRESH_FAILED", "STOPPED"):
             if current_state in ("ANALYZING", "SUMMARIZING", "REFRESHING"):
                 raise ServiceError(
                     f"Space '{space_id}' is busy (status: {current_state}). "
@@ -222,8 +260,9 @@ class SpaceRuns:
         }
         # Drop the legacy single-run field if a prior (old-code) refresh left it.
         initial_status.pop("refresh_pipeline_steps", None)
-        # A retry clears the failed run's error; this run writes its own on failure.
-        initial_status.pop("error", None)
+        # A retry clears the earlier run's error and stop record; this run writes its own.
+        for earlier_run_field in ("error", "stop_reason", "stopped_at"):
+            initial_status.pop(earlier_run_field, None)
         if actor:
             initial_status["refresh_actor"] = actor
 
@@ -258,6 +297,7 @@ class SpaceRuns:
                     space_id,
                     prior_status,
                     git_env=git_env,
+                    stoppable=True,
                 )
 
         return {
@@ -271,11 +311,13 @@ class SpaceRuns:
         space_id: str,
         prior_status: dict[str, Any],
         git_env: dict[str, str] | None = None,
+        control: RunControl | None = None,
     ) -> None:
         """Background worker: construct RefreshOrchestrator and run the pipeline.
 
         ``git_env`` carries the refreshing user's host-scoped git credential (or
-        the credential-free base env), resolved by ``refresh_space``.
+        the credential-free base env), resolved by ``refresh_space``. ``control``
+        is checked at the refresh's safe points for a stop request.
 
         On uncaught exception, writes REFRESH_FAILED status and logs the error.
         """
@@ -291,14 +333,17 @@ class SpaceRuns:
                 vectors_client=vectors_client,
                 codekb_service=self._facade,
                 git_env=git_env,
+                control=control,
             )
             result = orchestrator.run()
 
             # run() catches RefreshFailed internally and returns a RefreshResult
             # with final_error_step set rather than raising, so a hard pipeline
             # failure surfaces here rather than in the except block below. The
-            # terminal status.json (READY, or REFRESH_FAILED) is written by run() itself.
-            if result is not None and result.final_error_step:
+            # terminal status.json (READY, REFRESH_FAILED or STOPPED) is written by run() itself.
+            if result is not None and result.final_error_step and (
+                result.final_error_reason != "stopped"
+            ):
                 logger.error(
                     f"[refresh] Pipeline failed for {space_id} at step "
                     f"'{result.final_error_step}' ({result.final_error_reason})"

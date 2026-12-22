@@ -145,11 +145,11 @@ class SpaceCatalog:
     def get_space(self, space_id: str) -> dict[str, Any]:
         """Get space details from status.json (fast path, no KB import).
 
-        REFRESHING and REFRESH_FAILED read here too: these fields only change when a
+        REFRESHING, REFRESH_FAILED and STOPPED read here too: these fields only change when a
         refresh completes, so they still describe the last completed snapshot.
         """
         status = self._facade._read_status(space_id)
-        if status and status.get("status") in ("READY", "REFRESHING", "REFRESH_FAILED"):
+        if status and status.get("status") in ("READY", "REFRESHING", "REFRESH_FAILED", "STOPPED"):
             return {
                 "space_id": space_id,
                 "space_name": status.get("space_name"),
