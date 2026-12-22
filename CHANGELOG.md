@@ -13,6 +13,14 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- Optional AI gateway for text generation: with `CODEKB_LLM_GATEWAY_ENABLED=true`, summaries,
+  business context, overviews and chat go to `CODEKB_LLM_GATEWAY_BASE_URL` (HTTPS, Bedrock
+  runtime API) instead of Bedrock, with the key read from the variable named by
+  `CODEKB_LLM_GATEWAY_API_KEY_ENV`. CodeKB applies the guardrail itself with `ApplyGuardrail`
+  on what it sends and receives, sends the masked text and refuses a call only when the guardrail
+  blocks, and startup fails when the guardrail is on but a workload would skip it. Embeddings stay
+  on Bedrock. Also new: `CODEKB_LLM_GATEWAY_API_KEY_HEADER` and `CODEKB_LLM_GATEWAY_PROTOCOL`
+  (only `bedrock_compatible`).
 - `codekb` command-line client in `clients/cli` (a separate Python project, not in the container
   image): `codekb login` signs in through the OAuth relay with PKCE and a loopback redirect
   (optionally with a Client ID Metadata Document), `codekb spaces list` and

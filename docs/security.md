@@ -125,6 +125,14 @@ not raw source, are embedded in the vector index.
 `CODEKB_BEDROCK_GUARDRAIL_ENABLED=false` turns the guardrail off in CodeKB and the
 setup tools. Not recommended: source sent for generation is then unredacted.
 
+With an [AI gateway](configuration.md#ai-gateway) the IAM policy cannot enforce the
+guardrail, because the gateway calls Bedrock with its own credentials. CodeKB calls
+`ApplyGuardrail` itself on every generation request and response instead, refuses
+the call when the guardrail blocks, and refuses to start when the guardrail is on and
+a workload's model path would skip it. The gateway receives the masked text only. It is
+still an operator-run service that sees prompts and answers: secure and log it
+accordingly. Embeddings do not go through the gateway.
+
 ## Network access
 
 CodeKB has no vendor telemetry or phone-home service. It makes outbound HTTPS
@@ -133,6 +141,8 @@ calls to:
 - AWS: S3, S3 Vectors, Bedrock, KMS, Cognito, and CloudWatch Logs if you export
   logs there. A cross-region inference profile (for example `us.`) can serve a
   request from another region in the same geography.
+- Your AI gateway, if you set `CODEKB_LLM_GATEWAY_BASE_URL`, on HTTPS port 443 for
+  text generation. Embeddings and `ApplyGuardrail` still go to Bedrock.
 - The Git hosts in `CODEKB_ALLOWED_GIT_HOSTS`, to clone.
 - The Git provider's API (`api.github.com`, `gitlab.com`, `api.bitbucket.org`, or
   your `CODEKB_*_CUSTOM_HOST`), to check repository visibility and permissions and

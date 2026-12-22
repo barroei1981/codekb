@@ -319,10 +319,10 @@ class TopDownSummarizer:
                         read_timeout=self._bedrock_read_timeout,
                         max_attempts=self._MAX_BEDROCK_API_ATTEMPTS,
                         retry_mode="adaptive",
-                        # One connection per worker: botocore's default of 10 would cap
-                        # parallelism and churn connections ("Connection pool is full").
+                        # One connection per worker; the default of 10 would cap parallelism.
                         max_pool_connections=max(self._concurrency, 10),
                     ),
+                    Workload.SUMMARIZATION,
                 )
         return self._bedrock_client
 

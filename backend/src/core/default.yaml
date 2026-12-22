@@ -378,6 +378,28 @@ llm:
         enabled: true
         id: ""
         version: "DRAFT"
+  # Optional AI gateway for text generation (summaries, business context, overviews,
+  # chat). With it on, those calls go to base_url instead of Bedrock, and CodeKB
+  # applies the guardrail itself with ApplyGuardrail on what it sends and receives.
+  # Embeddings and the startup probe stay on Bedrock. Startup fails when the
+  # guardrail is on and a workload's model path would not apply it. Timeouts and
+  # retries are each call site's own botocore settings.
+  gateway:
+    # Env: CODEKB_LLM_GATEWAY_ENABLED
+    enabled: false
+    # https URL of a gateway that accepts the Bedrock runtime API.
+    # Env: CODEKB_LLM_GATEWAY_BASE_URL
+    base_url: ""
+    # NAME of the environment variable that holds the gateway key, never the key.
+    # Env: CODEKB_LLM_GATEWAY_API_KEY_ENV
+    api_key_env: ""
+    # Header that carries the key. Env: CODEKB_LLM_GATEWAY_API_KEY_HEADER
+    api_key_header: "x-api-key"
+    # Only bedrock_compatible is supported. Env: CODEKB_LLM_GATEWAY_PROTOCOL
+    protocol: "bedrock_compatible"
+    # Consecutive unreachable-gateway failures after which generation calls fail
+    # at once; one call per minute is let through to test the gateway. 0 disables.
+    circuit_breaker_threshold: 5
 
 # Summarization run settings
 summarization:
