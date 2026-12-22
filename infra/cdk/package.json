@@ -7,7 +7,7 @@
   "scripts": {
     "clean": "rm -rf build cdk.out dist node_modules",
     "watch": "tsc -w",
-    "test": "echo OK",
+    "test": "tsc && node dist/test/webhook-edge.check.js",
     "lint": "eslint --cache src && prettier --check --cache .",
     "format": "eslint --fix --cache src && prettier --write --cache .",
     "build": "tsc",

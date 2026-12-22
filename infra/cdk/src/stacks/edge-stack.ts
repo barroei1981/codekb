@@ -73,6 +73,32 @@ export class EdgeStack extends cdk.Stack {
       },
     );
 
+    // Provider webhooks (GitHub, GitLab, Bitbucket) authenticate by signature
+    // header, which the shared allowlist above does not forward. This policy is
+    // attached to the webhook path only, so the shared allowlist stays narrow;
+    // X-User-Identity is in neither. CloudFront allows 10 headers per policy.
+    const webhookOriginRequestPolicy = new cloudfront.OriginRequestPolicy(
+      this,
+      "WebhookOriginRequestPolicy",
+      {
+        originRequestPolicyName: `${props.resourcePrefix}-webhook-orp`,
+        queryStringBehavior: cloudfront.OriginRequestQueryStringBehavior.none(),
+        headerBehavior: cloudfront.OriginRequestHeaderBehavior.allowList(
+          "Content-Type",
+          "User-Agent",
+          "X-Hub-Signature-256",
+          "X-GitHub-Event",
+          "X-GitHub-Delivery",
+          "X-Gitlab-Token",
+          "X-Gitlab-Event",
+          "X-Hub-Signature",
+          "X-Event-Key",
+          "X-Request-UUID",
+        ),
+        cookieBehavior: cloudfront.OriginRequestCookieBehavior.none(),
+      },
+    );
+
     // Cache policy for dynamic API/MCP paths: effectively no caching, but forwards
     // the Authorization header to the origin. Authorization is a restricted header
     // in CloudFront — it can only be forwarded via the cache policy, not the origin
@@ -157,6 +183,15 @@ export class EdgeStack extends cdk.Stack {
       additionalBehaviors: {
         "/assets/*": staticBehavior(),
         "/diagrams/*": staticBehavior(),
+        // Must precede "/api/*": CloudFront matches path patterns in order.
+        "/api/webhooks/*": {
+          origin: albOrigin,
+          // Providers do not follow a redirect on POST.
+          viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
+          allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
+          cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+          originRequestPolicy: webhookOriginRequestPolicy,
+        },
         "/api/*": dynamicBehavior(),
         "/mcp/*": dynamicBehavior(),
         "/oauth2/*": {
