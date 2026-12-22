@@ -9,13 +9,23 @@ from typing import TYPE_CHECKING, Any
 from botocore.exceptions import ClientError
 
 from ..analysis.git_ops import redact_git_url
-from ..analysis.run_checkpoint import CheckpointWriter
+from ..analysis.run_checkpoint import (
+    CheckpointLoader,
+    CheckpointWriter,
+    ResumeState,
+    code_fingerprint,
+)
 from ..authz.repo_key import repo_key
 from ..core.logging_utils import get_logger
 from ..gitcreds.providers import get_provider
 from ..persistence.conditional_store import ConditionalStoreError
 from ..persistence.knowledge_base_manager import KnowledgeBaseManager
-from .errors import ServiceError, SpaceLockUnavailableError, SpaceNotFoundError
+from .errors import (
+    PipelineCapacityError,
+    ServiceError,
+    SpaceLockUnavailableError,
+    SpaceNotFoundError,
+)
 from .git_access import build_git_env, lookup_repo_visibility
 from .git_url_policy import validate_git_url
 from .pipeline_pool import pipeline_pool
@@ -265,8 +275,8 @@ class SpaceRuns:
         }
         # Drop the legacy single-run field if a prior (old-code) refresh left it.
         initial_status.pop("refresh_pipeline_steps", None)
-        # A retry clears the earlier run's error and stop record; this run writes its own.
-        for earlier_run_field in ("error", "stop_reason", "stopped_at"):
+        # A retry clears the earlier run's error, stop and resume records; this run writes its own.
+        for earlier_run_field in ("error", "stop_reason", "stopped_at", "resumed", "resumed_at"):
             initial_status.pop(earlier_run_field, None)
         if actor:
             initial_status["refresh_actor"] = actor
@@ -312,6 +322,64 @@ class SpaceRuns:
             "message": "Space refresh started. Poll GET /api/spaces/{id}/status for progress.",
         }
 
+    def resume_refresh(self, space_id: str, lease: LockLease) -> None:
+        """Continue the interrupted refresh of a space whose expired lease this replica took over.
+
+        Returns once the run is submitted; the run then keeps the lease renewed and releases it.
+        A space no longer in a resumable state has its checkpoint discarded and its lock released.
+        A checkpoint of other code is discarded and the refresh starts again from HEAD. With
+        every pipeline slot taken the lease is let run out, so the next sweep tries again.
+        """
+        lock = self._facade.space_lock
+        state = CheckpointLoader(lock.store, space_id).load()
+        status = self._facade._read_status(space_id)
+        if state is None or not _is_resumable(status):
+            logger.info("refresh.resume.nothing_to_resume space=%s", space_id)
+            self._discard_checkpoint(space_id, state)
+            lock.release(lease)
+            return
+        assert status is not None
+        checkpoint = state.checkpoint
+        prior_status = {
+            **status,
+            "status": checkpoint.prior_state,
+            "vector_count": checkpoint.prior_vector_count,
+        }
+        if checkpoint.code_fingerprint != code_fingerprint():
+            logger.warning("refresh.resume.fingerprint_mismatch space=%s", space_id)
+            self._discard_checkpoint(space_id, state)
+            state = None
+        try:
+            with pipeline_pool().reserve("refresh", space_id) as slot:
+                git_env = build_git_env(status["git_url"], checkpoint.refresh_actor_sub)
+                self._facade._write_status(space_id, _resumed_status(status))
+                with self._facade._undo_unless_submitted(
+                    slot, lambda: self._facade._write_status(space_id, status)
+                ):
+                    run_locked(
+                        lock,
+                        lease,
+                        slot,
+                        self._run_refresh_pipeline,
+                        space_id,
+                        prior_status,
+                        git_env=git_env,
+                        resume=state,
+                        stoppable=True,
+                    )
+        except PipelineCapacityError:
+            logger.warning("resume.deferred_pool_full space=%s", space_id)
+            lock.expire(lease)
+
+    def _discard_checkpoint(self, space_id: str, state: ResumeState | None) -> None:
+        if state is None:
+            return
+        writer = CheckpointWriter(
+            self._facade.space_lock.store, space_id, state.checkpoint.run_id
+        )
+        writer.adopt(state.checkpoint)
+        writer.discard()
+
     def _abandon_refresh(self, space_id: str, prior_status: dict[str, Any]) -> None:
         """Put the record back as it was before a refresh that could not start."""
         self._refresh_actor_subs.pop(space_id, None)
@@ -323,13 +391,15 @@ class SpaceRuns:
         prior_status: dict[str, Any],
         git_env: dict[str, str] | None = None,
         control: RunControl | None = None,
+        resume: ResumeState | None = None,
     ) -> None:
         """Background worker: construct RefreshOrchestrator and run the pipeline.
 
         ``git_env`` carries the refreshing user's host-scoped git credential (or
         the credential-free base env), resolved by ``refresh_space``. ``control``
         is checked at the refresh's safe points for a stop request, and a run that has
-        one records a resume checkpoint.
+        one records a resume checkpoint. ``resume`` is what an interrupted run of this
+        refresh completed, when this run continues it.
 
         On uncaught exception, writes REFRESH_FAILED status and logs the error.
         """
@@ -347,7 +417,12 @@ class SpaceRuns:
                 git_env=git_env,
                 control=control,
                 checkpoint=self._checkpoint_writer(space_id, control),
-                refresh_actor_sub=self._refresh_actor_subs.pop(space_id, None),
+                refresh_actor_sub=(
+                    resume.checkpoint.refresh_actor_sub
+                    if resume is not None
+                    else self._refresh_actor_subs.pop(space_id, None)
+                ),
+                resume=resume,
             )
             result = orchestrator.run()
 
@@ -391,3 +466,22 @@ class SpaceRuns:
             if step.get("status") == "in_progress":
                 step["status"] = "failed"
                 step["updated_at"] = now_iso
+
+
+def _is_resumable(status: dict[str, Any] | None) -> bool:
+    """A refresh still marked running, or recorded failed by a shutdown that handed it over."""
+    if status is None:
+        return False
+    return status.get("status") == "REFRESHING" or (
+        status.get("status") == "REFRESH_FAILED" and bool(status.get("resume_pending"))
+    )
+
+
+def _resumed_status(status: dict[str, Any]) -> dict[str, Any]:
+    now = datetime.now(timezone.utc).isoformat()
+    resumed = {
+        field: value
+        for field, value in status.items()
+        if field not in ("error", "failure_reason", "resume_pending")
+    }
+    return {**resumed, "status": "REFRESHING", "resumed": True, "resumed_at": now, "updated_at": now}

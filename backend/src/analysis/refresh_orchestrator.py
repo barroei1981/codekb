@@ -37,7 +37,7 @@ from .refresh import (
     publish,
     summarize,
 )
-from .run_checkpoint import CheckpointWriter, RefreshCheckpoint, code_fingerprint
+from .run_checkpoint import CheckpointWriter, ResumeState
 
 if TYPE_CHECKING:
     from ..persistence.knowledge_base_manager import KnowledgeBaseManager
@@ -82,6 +82,7 @@ class RefreshOrchestrator:
         control: RunControl | None = None,
         checkpoint: CheckpointWriter | None = None,
         refresh_actor_sub: str | None = None,
+        resume: ResumeState | None = None,
     ) -> None:
         self.space_id = space_id
         self.prior_status = prior_status
@@ -107,6 +108,8 @@ class RefreshOrchestrator:
         self._checkpoint_writer = checkpoint
         # Rebuilds the git credential when a resumed run starts on another replica.
         self._refresh_actor_sub = refresh_actor_sub
+        # What an earlier run of this refresh completed, read back after it was interrupted.
+        self._resume = resume
         # A run that lost its lease leaves the checkpoint to the replica that took it over.
         self._lease_lost = False
 
@@ -214,10 +217,12 @@ class RefreshOrchestrator:
             extra={
                 "space_id": self.space_id,
                 "prior_commit_hash": self.prior_status.get("git_commit_hash"),
+                "resumed": self._resume is not None,
             },
         )
 
         try:
+            phase_state.begin_resumed_run(self)
             self._run_steps()
         except RunStopped as stopped:
             return self._end_stopped(stopped.safe_point)
@@ -248,6 +253,7 @@ class RefreshOrchestrator:
                 "space_id": self.space_id,
                 "status": "READY",
                 "duration_s": round(duration_s, 2),
+                "resumed": self._resume is not None,
             },
         )
 
@@ -333,37 +339,17 @@ class RefreshOrchestrator:
         self._run_phase("mark_overviews_stale", self._step_mark_overviews_stale, safe_point=False)
 
     def _run_phase(self, name: str, step: Callable[[], None], *, safe_point: bool = True) -> None:
-        """Run one step, then record it in the checkpoint if this run keeps one."""
+        """Run one step, then record it in the checkpoint if this run keeps one.
+
+        A phase the interrupted run completed and that is not repeatable is restored from the
+        outputs it stored instead of being run again.
+        """
+        if phase_state.restore_if_completed(name, self):
+            return
         if safe_point:
             self._checkpoint(name)
         step()
-        self._record_phase(name)
-
-    def _record_phase(self, name: str) -> None:
-        writer = self._checkpoint_writer
-        if writer is None:
-            return
-        if name == "clone":
-            writer.start(self._new_checkpoint(writer.run_id))
-            if writer.started and self._control is not None:
-                self._control.mark_checkpoint()
-        if writer.started:
-            writer.phase_completed(name, phase_state.capture(name, self))
-
-    def _new_checkpoint(self, run_id: str) -> RefreshCheckpoint:
-        now = datetime.now(timezone.utc).isoformat()
-        return RefreshCheckpoint(
-            run_id=run_id,
-            code_fingerprint=code_fingerprint(),
-            prior_commit=self._prior_commit_hash or "",
-            new_commit=self._new_commit_hash or "",
-            branch=self.prior_status.get("branch") or None,
-            refresh_actor_sub=self._refresh_actor_sub,
-            prior_state=self.prior_status.get("status") or "READY",
-            prior_vector_count=self.prior_status.get("vector_count"),
-            started_at=now,
-            updated_at=now,
-        )
+        phase_state.record_completed(name, self)
 
     def _checkpoint(self, step: str) -> None:
         """Raise RunStopped when a stop was requested; the step has not started yet."""
@@ -510,6 +496,7 @@ class RefreshOrchestrator:
                 "duration_s": duration_s,
                 "failed_step": step,
                 "failed_reason": reason,
+                "resumed": self._resume is not None,
             },
         )
         self._finalize_failed_refresh(step, error_msg)
@@ -528,6 +515,7 @@ class RefreshOrchestrator:
                 "outcome": "stopped",
                 "duration_s": duration_s,
                 "stopped_step": step,
+                "resumed": self._resume is not None,
             },
         )
         self._finalize_failed_refresh(

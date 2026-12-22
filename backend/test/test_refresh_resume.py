@@ -4,8 +4,11 @@ The git cases run real git against a local repository; the S3 cases run against 
 fakes of the test harness.
 """
 
+import json
 import os
 import subprocess
+import threading
+import time
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 from uuid import uuid4
@@ -15,6 +18,7 @@ import pytest
 from src.analysis import git_ops
 from src.analysis.errors import GitCommandError, LockLost, RunStopped
 from src.analysis.refresh import clone_diff
+from src.analysis.code_analyzer import CodeAnalyzer
 from src.analysis.refresh_orchestrator import RefreshOrchestrator
 from src.analysis.run_checkpoint import (
     CheckpointLoader,
@@ -25,6 +29,9 @@ from src.analysis.run_checkpoint import (
 )
 from src.core.token_usage import TokenUsage
 from src.persistence.conditional_store import ConditionalObjectStore, ConditionalStoreError
+from src.persistence.knowledge_base_manager import KnowledgeBaseManager
+from src.service.errors import PipelineCapacityError
+from src.service.git_access import build_git_env
 from src.service.space_lock import LeaseKeeper, RunControl, SpaceLock
 from src.vector.s3_vectors_client import S3VectorsClient
 from test import refresh_characterization_support as support
@@ -34,9 +41,13 @@ from test.refresh_characterization_support import (
     TREE_V2_CHANGES,
     RemoteRepository,
     create_space_at,
+    describe_vector_store,
     open_refresh_run,
+    read_space_object,
     read_status,
+    snapshot_space_objects,
     wait_for_ready,
+    write_status,
 )
 
 isolated_vector_store = pytest.fixture(autouse=True)(support.isolate_vector_store)
@@ -47,6 +58,8 @@ describing_bedrock = pytest.fixture(autouse=True)(support.describe_components_wi
 service = pytest.fixture(support.get_service)
 git_remote = pytest.fixture(support.serve_git_url_from_local_repository)
 
+WAIT_SECONDS = 20.0
+POLL_INTERVAL_SECONDS = 0.02
 LOCAL_GIT_ENV = {**os.environ, "GIT_ALLOW_PROTOCOL": "file"}
 PHASES_UP_TO_COMMIT = (
     "clone",
@@ -460,6 +473,7 @@ def test_phase_outputs_are_stored_before_the_phase_is_named_completed(service, g
         "rebuild_call_graph",
         "summarize_changed",
         "vector_deletes",
+        "stage_kb",
     }
     assert outputs["parse_changed"]["parsed_components"]
     assert outputs["merge"]["refresh_plan"]["changed_component_ids"]
@@ -568,3 +582,450 @@ def test_a_refresh_started_through_the_service_records_a_checkpoint_under_its_lo
     store = ConditionalObjectStore(service.kb_manager.s3_client, BUCKET)
     assert [key for key in stored_keys(store, space_id) if "checkpoint" in key or "/runs/" in key] == []
     assert service.space_lock.peek(space_id) is None
+
+
+# ── the lease can be let run out ──────────────────────────────────────────────
+
+
+def test_an_expired_lease_can_be_taken_over_by_exactly_one_replica(store, space_id):
+    lock = SpaceLock(store, lease_seconds=120, renew_seconds=30, stop_poll_seconds=0)
+    lease = lock.acquire(space_id, "refresh", "run-1")
+    assert lock.take_over_expired(space_id, "refresh", "run-1") is None
+
+    lock.expire(lease)
+
+    winners = [
+        taker
+        for taker in ("first", "second")
+        if lock.take_over_expired(space_id, "refresh", "run-1") is not None
+    ]
+    assert len(winners) == 1
+
+
+# ── a refresh resumes from its checkpoint ─────────────────────────────────────
+
+
+class ContainerDied(BaseException):
+    """Raised where a killed container would simply stop: nothing after it runs on that replica."""
+
+
+class DyingControl:
+    """Stands in for RunControl and dies at a named safe point, or at its nth summarization one."""
+
+    def __init__(self, lock, lease, *, die_at: str, nth: int = 1) -> None:
+        self._lock = lock
+        self._lease = lease
+        self._die_at = die_at
+        self._remaining = nth
+
+    def checkpoint(self, safe_point: str) -> None:
+        if safe_point == self._die_at:
+            self._remaining -= 1
+            if self._remaining == 0:
+                raise ContainerDied(safe_point)
+
+    def mark_checkpoint(self) -> None:
+        self._lock.mark_checkpoint(self._lease)
+
+
+def save_space(service, space_id) -> dict[str, bytes]:
+    s3 = service.kb_manager.s3_client
+    prefix = f"spaces/{space_id}/"
+    keys = [item["Key"] for item in s3.list_objects_v2(Bucket=BUCKET, Prefix=prefix)["Contents"]]
+    return {key: s3.get_object(Bucket=BUCKET, Key=key)["Body"].read() for key in keys}
+
+
+def restore_space(service, space_id, saved, vector_store, saved_vectors) -> None:
+    s3 = service.kb_manager.s3_client
+    store = ConditionalObjectStore(s3, BUCKET)
+    for key in store.list_keys(f"spaces/{space_id}/"):
+        store.delete(key)
+    for key, body in saved.items():
+        s3.put_object(Bucket=BUCKET, Key=key, Body=body)
+    vector_store.clear()
+    vector_store.update(saved_vectors)
+
+
+def model_calls(mock_bedrock_runtime) -> int:
+    return sum(
+        1
+        for call in mock_bedrock_runtime.invoke_model.call_args_list
+        if "titan" not in call.kwargs["modelId"]
+    )
+
+
+def vectors_put(mock_s3vectors, since: int) -> list[str]:
+    return [
+        vector["key"]
+        for call in mock_s3vectors.put_vectors.call_args_list[since:]
+        for vector in call.kwargs["vectors"]
+    ]
+
+
+def outcome_of(service, space_id, vector_store) -> dict:
+    """What a finished refresh leaves, without the moments it happened at."""
+    status = read_status(service, space_id)
+    result = {key: value for key, value in status["refresh_result"].items() if key != "duration_s"}
+    usage = status["token_usage"]["space_refresh"]
+    return {
+        "status": {
+            key: status[key]
+            for key in (
+                "status",
+                "git_commit_hash",
+                "component_count",
+                "vector_count",
+                "languages",
+                "statistics",
+                "refresh_errors",
+            )
+        },
+        "refresh_result": result,
+        "tokens": usage["cumulative"]["totals"],
+        "objects": snapshot_space_objects(service, space_id),
+        "vectors": describe_vector_store(vector_store),
+    }
+
+
+def crash_refresh(service, space_id, prior_status, *, die_at: str, nth: int = 1):
+    """Run a refresh on this thread until its container 'dies'; leave what a crash would leave."""
+    lock = service.space_lock
+    lease = lock.acquire(space_id, "refresh")
+    control = DyingControl(lock, lease, die_at=die_at, nth=nth)
+    orchestrator = RefreshOrchestrator(
+        space_id,
+        prior_status,
+        kb_manager=service.kb_manager,
+        vectors_client=S3VectorsClient(),
+        codekb_service=service,
+        control=control,
+        checkpoint=CheckpointWriter(lock.store, space_id, lease.record.run_id),
+        refresh_actor_sub="sub-1",
+    )
+    # A killed process runs no clean-up, so the checkpoint it wrote stays.
+    with patch.object(CheckpointWriter, "discard"), pytest.raises(ContainerDied):
+        orchestrator.run()
+    lock.expire(lease)
+    return lease
+
+
+def take_over(service, space_id, lease):
+    """What the replica that found the expired lease does: claim it under the run's id."""
+    deadline = time.monotonic() + WAIT_SECONDS
+    while (
+        taken := service.space_lock.take_over_expired(space_id, "refresh", lease.record.run_id)
+    ) is None:
+        assert time.monotonic() < deadline, "the expired lease was never taken over"
+        time.sleep(POLL_INTERVAL_SECONDS)
+    return taken
+
+
+def resume_and_wait(service, space_id, lease):
+    service.space_runs.resume_refresh(space_id, take_over(service, space_id, lease))
+    return wait_for_ready(service, space_id)
+
+
+@pytest.fixture
+def one_description_per_batch(monkeypatch):
+    from src.core import config
+
+    real_require_config = config.require_config
+    monkeypatch.setattr(
+        config,
+        "require_config",
+        lambda key, *rest: 1 if key == "summarization.batch_size" else real_require_config(key, *rest),
+    )
+
+
+@pytest.fixture
+def interrupted_space(service, git_remote, isolated_vector_store, one_description_per_batch):
+    """A space one commit behind its remote, and what is needed to rewind it before a refresh."""
+    git_remote.commit(TREE_V1, "first version")
+    space_id = create_space_at(service)
+    git_remote.commit(TREE_V2_CHANGES, "modify, add and remove one file")
+    saved = save_space(service, space_id)
+    saved_vectors = dict(isolated_vector_store)
+
+    def rewind() -> None:
+        restore_space(service, space_id, saved, isolated_vector_store, saved_vectors)
+
+    return space_id, rewind
+
+
+def uninterrupted_outcome(service, space_id, rewind, vector_store):
+    rewind()
+    prior_status = open_refresh_run(service, space_id)
+    result = RefreshOrchestrator(
+        space_id,
+        prior_status,
+        kb_manager=service.kb_manager,
+        vectors_client=S3VectorsClient(),
+        codekb_service=service,
+    ).run()
+    assert result.final_error_step is None
+    outcome = outcome_of(service, space_id, vector_store)
+    rewind()
+    return outcome
+
+
+def test_resume_after_parse_equals_uninterrupted_run(
+    service, interrupted_space, isolated_vector_store
+):
+    space_id, rewind = interrupted_space
+    expected = uninterrupted_outcome(service, space_id, rewind, isolated_vector_store)
+    prior_status = open_refresh_run(service, space_id)
+    lease = crash_refresh(service, space_id, prior_status, die_at="merge")
+
+    status = resume_and_wait(service, space_id, lease)
+
+    assert status["resumed"] is True
+    assert outcome_of(service, space_id, isolated_vector_store) == expected
+
+
+def test_resume_after_summarize_batch_calls_model_only_for_rest(
+    service, interrupted_space, isolated_vector_store, mock_bedrock_runtime, mock_s3vectors
+):
+    space_id, rewind = interrupted_space
+    calls_before = model_calls(mock_bedrock_runtime)
+    expected = uninterrupted_outcome(service, space_id, rewind, isolated_vector_store)
+    calls_of_uninterrupted_run = model_calls(mock_bedrock_runtime) - calls_before
+    assert calls_of_uninterrupted_run >= 2
+    prior_status = open_refresh_run(service, space_id)
+    calls_before = model_calls(mock_bedrock_runtime)
+    puts_before = len(mock_s3vectors.put_vectors.call_args_list)
+
+    lease = crash_refresh(service, space_id, prior_status, die_at="summarize", nth=2)
+    calls_of_first_run = model_calls(mock_bedrock_runtime) - calls_before
+    described_by_first_run = vectors_put(mock_s3vectors, puts_before)
+    calls_before = model_calls(mock_bedrock_runtime)
+    puts_before = len(mock_s3vectors.put_vectors.call_args_list)
+    resume_and_wait(service, space_id, lease)
+
+    calls_of_resumed_run = model_calls(mock_bedrock_runtime) - calls_before
+    described_by_resumed_run = vectors_put(mock_s3vectors, puts_before)
+    assert 0 < calls_of_first_run < calls_of_uninterrupted_run
+    assert calls_of_first_run + calls_of_resumed_run == calls_of_uninterrupted_run
+    assert set(described_by_first_run).isdisjoint(described_by_resumed_run)
+    assert outcome_of(service, space_id, isolated_vector_store) == expected
+
+
+def test_resume_clones_recorded_commit_not_head(service, git_remote, interrupted_space):
+    space_id, _ = interrupted_space
+    recorded_commit = git_remote.commits()[0]
+    prior_status = open_refresh_run(service, space_id)
+    lease = crash_refresh(service, space_id, prior_status, die_at="merge")
+    git_remote.commit({"core/later.py": "def pushed_while_interrupted():\n    return 1\n"}, "later")
+
+    status = resume_and_wait(service, space_id, lease)
+
+    assert status["git_commit_hash"] == recorded_commit
+    knowledge_base = json.loads(read_space_object(service, space_id, "knowledge_base.json"))
+    assert not [c for c in knowledge_base["components"] if "pushed_while_interrupted" in c["id"]]
+
+
+def test_the_next_refresh_picks_up_what_was_pushed_while_the_run_was_interrupted(
+    service, git_remote, interrupted_space
+):
+    space_id, _ = interrupted_space
+    prior_status = open_refresh_run(service, space_id)
+    lease = crash_refresh(service, space_id, prior_status, die_at="merge")
+    pushed_commit = git_remote.commit(
+        {"core/later.py": "def pushed_while_interrupted():\n    return 1\n"}, "later"
+    )
+    resume_and_wait(service, space_id, lease)
+
+    service.refresh_space(space_id)
+    status = wait_for_ready(service, space_id)
+
+    assert status["git_commit_hash"] == pushed_commit
+    assert not {"resumed", "resumed_at"} & set(status)
+
+
+def push_functions_that_change_the_counts(git_remote) -> None:
+    """Two more described functions and a longer tree, so a restored count differs from a stale one."""
+    git_remote.commit(
+        {"core/extra.py": "def extra_one():\n    return 1\n\n\ndef extra_two():\n    return 2\n"},
+        "functions that change the counts",
+    )
+
+
+def test_resume_after_commit_kb_finishes_without_second_commit(
+    service, git_remote, interrupted_space, isolated_vector_store
+):
+    push_functions_that_change_the_counts(git_remote)
+    space_id, rewind = interrupted_space
+    expected = uninterrupted_outcome(service, space_id, rewind, isolated_vector_store)
+    prior_status = open_refresh_run(service, space_id)
+    with patch.object(
+        RefreshOrchestrator, "_step_invalidate_caches", side_effect=ContainerDied("after commit")
+    ):
+        lease = crash_refresh(service, space_id, prior_status, die_at="never")
+    commits = []
+    real_commit = KnowledgeBaseManager._commit_staging_kb
+
+    def count_commit(manager, committed_space_id):
+        commits.append(committed_space_id)
+        return real_commit(manager, committed_space_id)
+
+    with patch.object(KnowledgeBaseManager, "_commit_staging_kb", count_commit):
+        resume_and_wait(service, space_id, lease)
+
+    assert commits == []
+    assert outcome_of(service, space_id, isolated_vector_store) == expected
+
+
+def test_fingerprint_mismatch_restarts_from_scratch(
+    service, git_remote, interrupted_space, mock_bedrock_runtime
+):
+    space_id, _ = interrupted_space
+    prior_status = open_refresh_run(service, space_id)
+    lease = crash_refresh(service, space_id, prior_status, die_at="vector_deletes")
+    pushed_commit = git_remote.commit(
+        {"core/later.py": "def pushed_while_interrupted():\n    return 1\n"}, "later"
+    )
+    calls_before = model_calls(mock_bedrock_runtime)
+
+    with patch("src.service.space_runs.code_fingerprint", return_value="other-code"):
+        status = resume_and_wait(service, space_id, lease)
+
+    assert status["git_commit_hash"] == pushed_commit
+    assert model_calls(mock_bedrock_runtime) - calls_before >= 2
+    store = ConditionalObjectStore(service.kb_manager.s3_client, BUCKET)
+    assert [key for key in stored_keys(store, space_id) if "checkpoint" in key or "/runs/" in key] == []
+
+
+def test_resume_rebuilds_the_git_credential_of_the_refreshing_user(service, interrupted_space):
+    space_id, _ = interrupted_space
+    prior_status = open_refresh_run(service, space_id)
+    lease = crash_refresh(service, space_id, prior_status, die_at="merge")
+
+    with patch(
+        "src.service.space_runs.build_git_env", wraps=build_git_env
+    ) as rebuild:
+        resume_and_wait(service, space_id, lease)
+
+    rebuild.assert_called_once_with(support.GIT_URL, "sub-1")
+
+
+def test_two_sweepers_one_resumes(service, interrupted_space):
+    space_id, _ = interrupted_space
+    prior_status = open_refresh_run(service, space_id)
+    lease = crash_refresh(service, space_id, prior_status, die_at="merge")
+    deadline = time.monotonic() + WAIT_SECONDS
+    while not service.space_lock.peek(space_id).is_expired(datetime.now(timezone.utc)):
+        assert time.monotonic() < deadline
+        time.sleep(POLL_INTERVAL_SECONDS)
+    both_ready = threading.Barrier(2)
+    leases = []
+
+    def sweep() -> None:
+        both_ready.wait(timeout=WAIT_SECONDS)
+        taken = service.space_lock.take_over_expired(space_id, "refresh", lease.record.run_id)
+        if taken is not None:
+            leases.append(taken)
+            service.space_runs.resume_refresh(space_id, taken)
+
+    sweepers = [threading.Thread(target=sweep) for _ in range(2)]
+    for sweeper in sweepers:
+        sweeper.start()
+    for sweeper in sweepers:
+        sweeper.join(timeout=WAIT_SECONDS)
+    status = wait_for_ready(service, space_id)
+
+    assert len(leases) == 1
+    assert status["resumed"] is True
+    assert service.space_lock.peek(space_id) is None
+
+
+def test_resume_is_deferred_when_every_pipeline_slot_is_taken(service, interrupted_space):
+    space_id, _ = interrupted_space
+    prior_status = open_refresh_run(service, space_id)
+    lease = crash_refresh(service, space_id, prior_status, die_at="merge")
+    taken = take_over(service, space_id, lease)
+
+    with patch("src.service.space_runs.pipeline_pool") as pool:
+        pool.return_value.reserve.side_effect = PipelineCapacityError(1, 60)
+        service.space_runs.resume_refresh(space_id, taken)
+
+    assert service.space_lock.peek(space_id).is_expired(datetime.now(timezone.utc) + timedelta(seconds=1))
+    assert read_status(service, space_id)["status"] == "REFRESHING"
+    assert CheckpointLoader(service.space_lock.store, space_id).load() is not None
+
+
+def test_a_space_that_is_no_longer_refreshing_is_not_resumed(service, interrupted_space):
+    space_id, _ = interrupted_space
+    prior_status = open_refresh_run(service, space_id)
+    lease = crash_refresh(service, space_id, prior_status, die_at="merge")
+    write_status(service, space_id, {**prior_status, "status": "READY"})
+
+    service.space_runs.resume_refresh(space_id, take_over(service, space_id, lease))
+
+    assert service.space_lock.peek(space_id) is None
+    assert CheckpointLoader(service.space_lock.store, space_id).load() is None
+    assert read_status(service, space_id)["status"] == "READY"
+
+
+def test_a_refresh_recorded_failed_by_a_shutdown_that_handed_it_over_is_resumed(
+    service, interrupted_space
+):
+    space_id, _ = interrupted_space
+    prior_status = open_refresh_run(service, space_id)
+    lease = crash_refresh(service, space_id, prior_status, die_at="merge")
+    refreshing = read_status(service, space_id)
+    write_status(
+        service,
+        space_id,
+        {
+            **refreshing,
+            "status": "REFRESH_FAILED",
+            "error": "[refresh] merge: interrupted by container shutdown",
+            "failure_reason": "shutdown",
+            "resume_pending": True,
+        },
+    )
+
+    status = resume_and_wait(service, space_id, lease)
+
+    assert status["status"] == "READY"
+    assert not {"error", "failure_reason", "resume_pending"} & set(status)
+
+
+def test_resume_after_parse_does_not_parse_again(service, interrupted_space):
+    space_id, _ = interrupted_space
+    prior_status = open_refresh_run(service, space_id)
+    lease = crash_refresh(service, space_id, prior_status, die_at="merge")
+
+    with patch.object(CodeAnalyzer, "analyze_directory", side_effect=AssertionError("parsed")):
+        resume_and_wait(service, space_id, lease)
+
+
+def test_resume_after_vector_deletes_does_not_delete_again(
+    service, interrupted_space, isolated_vector_store
+):
+    space_id, rewind = interrupted_space
+    expected = uninterrupted_outcome(service, space_id, rewind, isolated_vector_store)
+    assert expected["refresh_result"]["vectors_deleted"] > 0
+    prior_status = open_refresh_run(service, space_id)
+    lease = crash_refresh(service, space_id, prior_status, die_at="stage_kb")
+
+    with patch.object(S3VectorsClient, "delete_vector", side_effect=AssertionError("deleted")):
+        resume_and_wait(service, space_id, lease)
+
+    assert outcome_of(service, space_id, isolated_vector_store) == expected
+
+
+def test_resume_after_stage_kb_commits_without_staging_again(
+    service, git_remote, interrupted_space, isolated_vector_store
+):
+    push_functions_that_change_the_counts(git_remote)
+    space_id, rewind = interrupted_space
+    expected = uninterrupted_outcome(service, space_id, rewind, isolated_vector_store)
+    prior_status = open_refresh_run(service, space_id)
+    lease = crash_refresh(service, space_id, prior_status, die_at="commit_kb")
+
+    with patch.object(
+        KnowledgeBaseManager, "_write_staging_kb", side_effect=AssertionError("staged")
+    ):
+        resume_and_wait(service, space_id, lease)
+
+    assert outcome_of(service, space_id, isolated_vector_store) == expected

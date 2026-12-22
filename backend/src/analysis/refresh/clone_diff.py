@@ -28,7 +28,8 @@ def step_clone(
     """Clone the repository at HEAD and record the new commit hash.
 
     Uses git_ops.clone_shallow to re-clone the Space's recorded git_url
-    at its recorded branch. Records the new HEAD SHA for later diff.
+    at its recorded branch. Records the new HEAD SHA for later diff. A resumed
+    refresh clones at the commit its first run recorded instead.
 
     Raises:
         RefreshFailed: If the clone fails (network error, bad URL, timeout).
@@ -76,9 +77,19 @@ def step_clone(
     ctx.codekb_service.source_provider.make_room(incoming_space_id=ctx.space_id)
 
     try:
-        new_commit_hash = ctx.git_ops.clone_shallow(
-            git_url, branch, clone_dir, env=ctx.git_env
-        )
+        if ctx._resume is None:
+            new_commit_hash = ctx.git_ops.clone_shallow(
+                git_url, branch, clone_dir, env=ctx.git_env
+            )
+        else:
+            new_commit_hash = clone_at_commit(
+                ctx.git_ops,
+                git_url,
+                branch,
+                clone_dir,
+                ctx._resume.checkpoint.new_commit,
+                ctx.git_env,
+            )
     except GitCommandError as exc:
         logger.error(
             "refresh.clone.failed",
