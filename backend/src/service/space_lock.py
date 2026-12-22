@@ -167,6 +167,10 @@ class SpaceLock:
     def store(self) -> ConditionalObjectStore:
         return self._store
 
+    def now(self) -> datetime:
+        """The moment leases are judged against."""
+        return self._clock()
+
     def acquire(self, space_id: str, operation: str, run_id: str | None = None) -> LockLease:
         """Take the lock on a free or expired space; refuse naming the holder otherwise."""
         run_id = run_id or uuid.uuid4().hex
@@ -208,8 +212,14 @@ class SpaceLock:
                 return lease
         raise SpaceLockUnavailableError()
 
-    def take_over_expired(self, space_id: str, operation: str, run_id: str) -> LockLease | None:
-        """Replace an expired lease. None when it is not expired or another replica won."""
+    def take_over_expired(
+        self, space_id: str, operation: str, run_id: str, *, carry_stop_request: bool = False
+    ) -> LockLease | None:
+        """Replace an expired lease. None when it is not expired or another replica won.
+
+        A run taken over to be resumed keeps a stop that was requested while it was waiting for
+        its resume; for any other take-over the stop belonged to a run that no longer exists.
+        """
         self._check_operation(operation)
         if self._frozen:
             return None
@@ -220,6 +230,8 @@ class SpaceLock:
         if not previous.is_expired(self._clock()):
             return None
         record = self._new_record(operation, run_id)
+        if carry_stop_request:
+            record = replace(record, stop_requested=previous.stop_requested)
         new_etag = self._store.replace_json(_lock_key(space_id), record.to_json(), etag)
         if new_etag is None:
             return None
@@ -284,8 +296,16 @@ class SpaceLock:
         return held[0] if held is not None else None
 
     def request_stop(self, space_id: str) -> str | None:
-        """Ask the holder to stop. Returns its operation, or None when nothing holds the lock."""
-        updated = self._update(space_id, lambda record: replace(record, stop_requested=True))
+        """Ask the holder to stop. Returns its operation, or None when nothing holds the lock.
+
+        A lease that ran out while holding a resume checkpoint counts as held: its run is waiting
+        to be resumed, and the replica that takes it over sees the request.
+        """
+        updated = self._update(
+            space_id,
+            lambda record: replace(record, stop_requested=True),
+            include_pending_resume=True,
+        )
         return updated.record.operation if updated is not None else None
 
     def request_follow_up(self, space_id: str) -> bool:
@@ -407,11 +427,13 @@ class SpaceLock:
         change: Callable[[LockRecord], LockRecord],
         *,
         run_id: str | None = None,
+        include_pending_resume: bool = False,
     ) -> LockLease | None:
         """Read-modify-write the record, retrying when another writer changed it meanwhile.
 
         With ``run_id`` the record must belong to that run (an expired lease still counts
-        while nobody took it over). Without it any live lease is updated. None when no
+        while nobody took it over). Without it any live lease is updated, and with
+        ``include_pending_resume`` also an expired one that holds a checkpoint. None when no
         matching lease exists or the record is of a schema this build must not rewrite.
         """
         for _ in range(_MAX_ATTEMPTS):
@@ -424,7 +446,9 @@ class SpaceLock:
             if run_id is not None:
                 if record.run_id != run_id:
                     return None
-            elif record.is_expired(self._clock()):
+            elif record.is_expired(self._clock()) and not (
+                include_pending_resume and record.checkpoint
+            ):
                 return None
             updated = change(record)
             new_etag = self._store.replace_json(_lock_key(space_id), updated.to_json(), etag)

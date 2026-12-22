@@ -13,7 +13,7 @@ from ..mcp.server import get_mcp_session_manager
 from ..service.codekb_service import CodeKBService
 from ..service.pipeline_pool import pipeline_pool
 from ..service.replica_jobs import PeriodicJob, ReplicaJobRunner, periodic_jobs
-from ..service.run_recovery import mark_runs_interrupted
+from ..service.run_recovery import lease_sweeper_for, mark_runs_interrupted
 from ..service.source_provider import sweep_source_cache_scratch
 
 logger = logging.getLogger("codekb.api")
@@ -60,6 +60,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         sweep_source_cache_scratch()
     except Exception as e:
         logger.warning(f"Startup source-cache sweep failed: {e}", exc_info=True)
+
+    # Take over what a replica that died left behind before this one serves anything. A failure
+    # here is retried by the sweeper's timer, so it must not keep the API from starting.
+    try:
+        await asyncio.to_thread(lease_sweeper_for(service).sweep_once)
+    except Exception as e:
+        logger.warning(f"Startup lease sweep failed: {e}", exc_info=True)
 
     session_manager = get_mcp_session_manager()
     # The flush is in finally so buffered records still reach the exporter when

@@ -431,6 +431,23 @@ def test_stop_on_an_expired_lease_is_nothing_to_stop(service, client):
     service.space_lock.release(lease)
 
 
+def test_stop_on_an_expired_lease_holding_a_checkpoint_is_requested(service, client):
+    space_id = "stop-pending-resume"
+    write_status(service, space_id, {"space_id": space_id, "status": "REFRESHING"})
+    lease = service.space_lock.acquire(space_id, "refresh")
+    service.space_lock.mark_checkpoint(lease)
+    real_clock = service.space_lock._clock
+    service.space_lock._clock = lambda: datetime.now(timezone.utc).replace(year=2100)
+
+    response = client.post(f"/api/spaces/{space_id}/stop")
+
+    assert response.status_code == 202
+    assert response.json() == {"stopping": True, "operation": "refresh"}
+    assert service.space_lock.peek(space_id).stop_requested is True
+    service.space_lock._clock = real_clock
+    service.space_lock.release(lease)
+
+
 def test_stop_unknown_space_is_404(service, client):
     response = client.post("/api/spaces/stop-no-such-space/stop")
 

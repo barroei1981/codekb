@@ -16,6 +16,7 @@ from ..analysis.run_checkpoint import (
     code_fingerprint,
 )
 from ..authz.repo_key import repo_key
+from ..core.config import require_config
 from ..core.logging_utils import get_logger
 from ..gitcreds.providers import get_provider
 from ..persistence.conditional_store import ConditionalStoreError
@@ -327,7 +328,9 @@ class SpaceRuns:
         """Continue the interrupted refresh of a space whose expired lease this replica took over.
 
         Returns once the run is submitted; the run then keeps the lease renewed and releases it.
-        A space no longer in a resumable state has its checkpoint discarded and its lock released.
+        A space no longer in a resumable state, or with refresh resume switched off, has its
+        checkpoint discarded and its lock released. A stop requested while the run waited for
+        this resume ends the refresh STOPPED at its first safe point.
         A checkpoint of other code is discarded and the refresh starts again from HEAD. With
         every pipeline slot taken the lease is let run out, so the next sweep tries again.
         """
@@ -341,6 +344,18 @@ class SpaceRuns:
             return
         assert status is not None
         checkpoint = state.checkpoint
+        if not require_config("refresh.resume.enabled"):
+            logger.info("refresh.resume.disabled space=%s", space_id)
+            self._facade.status_store.record_interrupted(
+                space_id,
+                "refresh",
+                interrupted="interrupted: the container running it stopped",
+                failure_reason="lease_expired",
+                resume_pending=False,
+            )
+            self._discard_checkpoint(space_id, state)
+            lock.release(lease)
+            return
         prior_status = {
             **status,
             "status": checkpoint.prior_state,

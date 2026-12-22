@@ -13,6 +13,13 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- A sweeper on every replica, at start-up and every `CODEKB_SWEEPER_INTERVAL_SECONDS`
+  (default 60), takes over a run whose lock ran out because its container died. A run that
+  wrote a checkpoint, and one handed over at shutdown, resumes on the replica that wins the
+  take-over, for a refresh and for a first analysis. Any other run is recorded failed with
+  `failure_reason` `lease_expired`, within about three minutes instead of the 12-hour
+  check. A stop requested while a run waits for its resume now ends it stopped without
+  starting it.
 - A replica that receives `SIGTERM` records its running analyses and refreshes as failed
   with `failure_reason` `shutdown` before it exits, within
   `CODEKB_SHUTDOWN_DEADLINE_SECONDS` (default 20 seconds), and releases their locks. A run

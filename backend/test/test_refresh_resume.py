@@ -30,11 +30,14 @@ from src.analysis.run_checkpoint import (
 from src.core.token_usage import TokenUsage
 from src.persistence.conditional_store import ConditionalObjectStore, ConditionalStoreError
 from src.persistence.knowledge_base_manager import KnowledgeBaseManager
+from src.service.codekb_service import CodeKBService
 from src.service.errors import PipelineCapacityError
+from src.service.run_recovery import mark_runs_interrupted
 from src.service.git_access import build_git_env
 from src.service.space_lock import LeaseKeeper, RunControl, SpaceLock
 from src.vector.s3_vectors_client import S3VectorsClient
 from test import refresh_characterization_support as support
+from test.run_recovery_support import sweep_only, wait_for_status
 from test.refresh_characterization_support import (
     BUCKET,
     TREE_V1,
@@ -1029,3 +1032,84 @@ def test_resume_after_stage_kb_commits_without_staging_again(
         resume_and_wait(service, space_id, lease)
 
     assert outcome_of(service, space_id, isolated_vector_store) == expected
+
+
+def test_the_sweeper_resumes_a_refresh_interrupted_by_a_killed_container(
+    service, interrupted_space, isolated_vector_store
+):
+    space_id, rewind = interrupted_space
+    expected = uninterrupted_outcome(service, space_id, rewind, isolated_vector_store)
+    prior_status = open_refresh_run(service, space_id)
+    crash_refresh(service, space_id, prior_status, die_at="merge")
+
+    report = sweep_only(service, space_id)
+
+    assert report.resumed == 1
+    status = wait_for_status(service, space_id, "READY")
+    assert status["resumed"] is True
+    assert outcome_of(service, space_id, isolated_vector_store) == expected
+
+
+def test_a_refresh_handed_over_at_shutdown_is_resumed_by_another_replica(
+    service, interrupted_space, isolated_vector_store
+):
+    space_id, rewind = interrupted_space
+    expected = uninterrupted_outcome(service, space_id, rewind, isolated_vector_store)
+    prior_status = open_refresh_run(service, space_id)
+    crash_refresh(service, space_id, prior_status, die_at="merge")
+
+    assert mark_runs_interrupted(service) == 1
+    pending = read_status(service, space_id)
+    assert (pending["status"], pending["failure_reason"], pending["resume_pending"]) == (
+        "REFRESH_FAILED",
+        "shutdown",
+        True,
+    )
+    CodeKBService._instance = None
+    other_replica = CodeKBService.instance()
+    report = sweep_only(other_replica, space_id)
+
+    assert report.resumed == 1
+    status = wait_for_status(other_replica, space_id, "READY")
+    assert "resume_pending" not in status and "failure_reason" not in status
+    assert outcome_of(other_replica, space_id, isolated_vector_store) == expected
+
+
+def test_stop_while_resume_pending_ends_the_refresh_stopped_without_model_call(
+    service, interrupted_space, mock_bedrock_runtime
+):
+    space_id, _ = interrupted_space
+    prior_status = open_refresh_run(service, space_id)
+    crash_refresh(service, space_id, prior_status, die_at="merge")
+    calls_before = model_calls(mock_bedrock_runtime)
+
+    outcome = service.space_runs.stop_run(space_id)
+    sweep_only(service, space_id)
+
+    assert (outcome.stopping, outcome.operation) == (True, "refresh")
+    status = wait_for_status(service, space_id, "STOPPED")
+    assert status["stop_reason"] == "stopped"
+    assert status["git_commit_hash"] == prior_status["git_commit_hash"]
+    assert CheckpointLoader(service.space_lock.store, space_id).load() is None
+    assert [key for key in service.space_lock.store.list_keys(f"spaces/{space_id}/") if "/runs/" in key] == []
+    assert model_calls(mock_bedrock_runtime) == calls_before
+
+
+def test_refresh_resume_switched_off_marks_the_lease_expired(
+    service, interrupted_space, mock_bedrock_runtime
+):
+    space_id, _ = interrupted_space
+    prior_status = open_refresh_run(service, space_id)
+    crash_refresh(service, space_id, prior_status, die_at="merge")
+    calls_before = model_calls(mock_bedrock_runtime)
+
+    with patch("src.service.space_runs.require_config", return_value=False):
+        report = sweep_only(service, space_id)
+
+    status = read_status(service, space_id)
+    assert report.resumed == 1
+    assert (status["status"], status["failure_reason"]) == ("REFRESH_FAILED", "lease_expired")
+    assert "resume_pending" not in status
+    assert CheckpointLoader(service.space_lock.store, space_id).load() is None
+    assert service.space_lock.peek(space_id) is None
+    assert model_calls(mock_bedrock_runtime) == calls_before

@@ -304,3 +304,18 @@ def _reset_service_singleton():
     CodeKBService._instance = None
     yield
     CodeKBService._instance = None
+
+
+@pytest.fixture(autouse=True)
+def _no_background_lease_sweeps(monkeypatch):
+    """Keep a lifespan a test enters from taking over leases that other tests left in the bucket.
+
+    The moto bucket outlives a test. A test that wants the sweeps patches these names itself.
+    """
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(
+        "src.api.lifespan.lease_sweeper_for",
+        lambda service: SimpleNamespace(sweep_once=lambda: None),
+    )
+    monkeypatch.setattr("src.api.lifespan.periodic_jobs", lambda service: [])

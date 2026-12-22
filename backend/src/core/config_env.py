@@ -89,6 +89,7 @@ ENV_OVERRIDES: Dict[str, str] = {
     "CODEKB_LOCK_LEASE_SECONDS": "coordination.lock.lease_seconds",
     "CODEKB_LOCK_RENEW_SECONDS": "coordination.lock.renew_seconds",
     "CODEKB_LOCK_STOP_POLL_SECONDS": "coordination.lock.stop_poll_seconds",
+    "CODEKB_SWEEPER_INTERVAL_SECONDS": "coordination.sweeper.interval_seconds",
     "CODEKB_SHUTDOWN_DEADLINE_SECONDS": "coordination.shutdown.deadline_seconds",
     # Local source cache. The root is deliberately not configurable — see
     # SOURCE_CACHE_ROOT in service/source_provider.py.

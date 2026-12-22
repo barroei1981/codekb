@@ -361,7 +361,9 @@ summarization:
   # Parallel LLM calls within a depth level. 1 = serial. Higher values speed
   # up summarization but increase Bedrock load. Override: CODEKB_SUMMARIZATION_CONCURRENCY.
   concurrency: 40
-  # Stale in-progress detection thresholds (seconds), used by get_analysis_status.
+  # Stale in-progress detection thresholds (seconds), used by get_analysis_status. This
+  # is the backstop for runs without a lock; a run that has one is ended by the lease
+  # sweeper (coordination.sweeper) as soon as its lock runs out.
   # warn: soft "taking longer than usual" message; the status is kept. Also the
   # interval at which the process logs "Pipeline still running" for any
   # background job (see service.pipeline_pool_size); 0 turns both off.
@@ -587,6 +589,13 @@ coordination:
     # How often (seconds) a running operation checks whether a stop was requested.
     # Override: CODEKB_LOCK_STOP_POLL_SECONDS.
     stop_poll_seconds: 5
+
+  sweeper:
+    # How often (seconds) a replica looks for runs whose lock ran out because their container
+    # died, and ends them failed (reason lease_expired) or resumes them from their checkpoint.
+    # A run is therefore ended within lease_seconds plus this long.
+    # Override: CODEKB_SWEEPER_INTERVAL_SECONDS.
+    interval_seconds: 60
 
   shutdown:
     # Seconds a replica that received SIGTERM spends recording its running analyses and
