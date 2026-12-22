@@ -503,6 +503,7 @@ class TestStrandsKwargs:
 
     def test_chat_agent_uses_chat_settings(self, load, monkeypatch):
         import src.agent.codekb_agent as agent_module
+        import src.core.model_client as model_client_module
 
         load(CODEKB_CHAT_MODEL_ID=SONNET_55, CODEKB_CHAT_THINKING="between_tools")
         captured: dict = {}
@@ -511,7 +512,7 @@ class TestStrandsKwargs:
             def __init__(self, **kwargs):
                 captured.update(kwargs)
 
-        monkeypatch.setattr(agent_module, "BedrockModel", _FakeModel)
+        monkeypatch.setattr(model_client_module, "BedrockModel", _FakeModel)
         monkeypatch.setattr(agent_module, "Agent", lambda **kwargs: kwargs)
 
         agent_module.create_agent(["space"])
@@ -521,6 +522,7 @@ class TestStrandsKwargs:
         assert captured["additional_request_fields"] == {"thinking": {"type": "between_tools"}}
 
     def test_overview_uses_overview_settings(self, load, monkeypatch):
+        import src.core.model_client as model_client_module
         import src.vector.overview_common as oc
 
         load(CODEKB_OVERVIEW_MODEL_ID=SONNET_55, CODEKB_OVERVIEW_EFFORT="low")
@@ -530,7 +532,7 @@ class TestStrandsKwargs:
             def __init__(self, **kwargs):
                 captured.update(kwargs)
 
-        monkeypatch.setattr(oc, "BedrockModel", _FakeModel)
+        monkeypatch.setattr(model_client_module, "BedrockModel", _FakeModel)
 
         oc.OverviewGeneratorBase(log_prefix="[test]")._create_model()
 

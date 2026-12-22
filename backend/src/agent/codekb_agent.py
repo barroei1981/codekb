@@ -18,12 +18,13 @@ import logging
 from typing import Any, Optional
 
 from strands import Agent, tool
-from strands.models.bedrock import BedrockModel
 
 from ..service.codekb_service import QUERYABLE_STATUSES, CodeKBService
 from ..core.logging_utils import get_logger, format_payload
 from ..core.token_usage import from_strands_metrics, pricing_url
-from ..core.llm_settings import Workload, settings_error_from_bedrock, strands_model_kwargs
+from ..core.config import require_config
+from ..core.llm_settings import Workload, anthropic_request_fields, settings_error_from_bedrock
+from ..core.model_client import strands_model
 from ..core.llm_settings import resolve as resolve_llm_settings
 from ..core.prompt_spotlighting import (
     publicize_markers,
@@ -504,8 +505,6 @@ def create_agent(
     _current_space_ids_var.set(space_ids or None)
     _resolved_space_ids_var.set(None)
 
-    from ..core.bedrock_guardrail import GuardrailTarget, get_guardrail_kwargs
-
     llm = resolve_llm_settings(Workload.CHAT)
     if not llm.model_id:
         raise ValueError("No model configured for chat (CODEKB_BEDROCK_MODEL_ID)")
@@ -521,20 +520,16 @@ def create_agent(
                 }
             )
 
-    model_kwargs: dict[str, Any] = strands_model_kwargs(llm)
     logger.info(
         f"Creating agent for spaces {space_ids or '<all>'}, mode={mode}, "
         f"history_len={len(messages)}, "
-        f"model={llm.model_id}, region={model_kwargs['region_name']}, "
-        f"max_tokens={model_kwargs['max_tokens']}, thinking={llm.thinking}, "
+        f"model={llm.model_id}, "
+        f"region={require_config('llm.providers.bedrock.region')}, "
+        f"max_tokens={anthropic_request_fields(llm)['max_tokens']}, thinking={llm.thinking}, "
         f"effort={llm.effort}"
     )
 
-    # Always-on secret/PII guardrail (see core/bedrock_guardrail). Empty unless a
-    # guardrail id is configured, so local runs are unaffected.
-    model_kwargs.update(get_guardrail_kwargs(GuardrailTarget.STRANDS_BEDROCK_MODEL))
-
-    model = BedrockModel(**model_kwargs)
+    model = strands_model(llm)
 
     prompt = _MODE_PROMPTS.get(mode, CHAT_PROMPT)
     # Tell the agent which spaces it's working on: list names when few, else just the count.

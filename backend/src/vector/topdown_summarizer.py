@@ -19,7 +19,6 @@ from ..core.prompt_spotlighting import (
     BEGIN_UNTRUSTED,
     END_UNTRUSTED,
 )
-from ..core.bedrock_guardrail import GuardrailTarget, get_guardrail_kwargs
 from ..core.circuit_breaker import CircuitBreaker
 from ..core.language_directive import LanguageDirective, resolve_language_directive
 from ..core.llm_settings import (
@@ -29,6 +28,8 @@ from ..core.llm_settings import (
     settings_error_from_bedrock,
 )
 from ..core.llm_settings import resolve as resolve_llm_settings
+from ..core.model_client import ClientPurpose, RuntimeClientOptions, runtime_client
+from ..core.model_client import invoke_guard_kwargs
 from ..core.token_usage import (
     TokenUsage,
     from_anthropic_invoke,
@@ -311,20 +312,17 @@ class TopDownSummarizer:
         """
         with self._lock:
             if self._bedrock_client is None:
-                import boto3
-                from botocore.config import Config
-
-                config = Config(
-                    read_timeout=self._bedrock_read_timeout,
-                    retries={"max_attempts": self._MAX_BEDROCK_API_ATTEMPTS, "mode": "adaptive"},
-                    # Size the connection pool to the worker count so every
-                    # concurrent worker gets a connection. botocore defaults
-                    # to 10, which would otherwise cap real parallelism at
-                    # ~10 and churn connections ("Connection pool is full").
-                    max_pool_connections=max(self._concurrency, 10),
-                )
-                self._bedrock_client = boto3.client(
-                    "bedrock-runtime", region_name=self._bedrock_region, config=config
+                self._bedrock_client = runtime_client(
+                    ClientPurpose.GENERATION,
+                    self._bedrock_region,
+                    RuntimeClientOptions(
+                        read_timeout=self._bedrock_read_timeout,
+                        max_attempts=self._MAX_BEDROCK_API_ATTEMPTS,
+                        retry_mode="adaptive",
+                        # One connection per worker: botocore's default of 10 would cap
+                        # parallelism and churn connections ("Connection pool is full").
+                        max_pool_connections=max(self._concurrency, 10),
+                    ),
                 )
         return self._bedrock_client
 
@@ -409,7 +407,7 @@ class TopDownSummarizer:
             response = self._get_bedrock_client().invoke_model(
                 modelId=model_id,
                 body=body,
-                **get_guardrail_kwargs(GuardrailTarget.BOTO3_INVOKE_MODEL),
+                **invoke_guard_kwargs(),
             )
             response_body_str = response["body"].read()
             elapsed_ms = (time.perf_counter() - t0) * 1000

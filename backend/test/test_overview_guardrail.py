@@ -5,7 +5,7 @@ under the deploy's IAM deny, an overview BedrockModel without the guardrail
 would fail closed.
 """
 
-import src.vector.overview_common as oc
+import src.core.model_client as model_client
 from src.vector.overview_common import OverviewGeneratorBase
 
 
@@ -16,9 +16,9 @@ def test_create_model_attaches_guardrail(monkeypatch):
         def __init__(self, **kwargs):
             captured.update(kwargs)
 
-    monkeypatch.setattr(oc, "BedrockModel", _FakeModel)
+    monkeypatch.setattr(model_client, "BedrockModel", _FakeModel)
     monkeypatch.setattr(
-        oc,
+        model_client,
         "get_guardrail_kwargs",
         lambda target: {"guardrail_id": "gr-x", "guardrail_version": "DRAFT"},
     )

@@ -17,9 +17,9 @@ from typing import Any, Callable, Dict
 from strands import Agent
 from strands.models.bedrock import BedrockModel
 
-from ..core.bedrock_guardrail import GuardrailTarget, get_guardrail_kwargs
 from ..core.config import require_config
-from ..core.llm_settings import Workload, strands_model_kwargs
+from ..core.llm_settings import Workload
+from ..core.model_client import strands_model
 from ..core.llm_settings import resolve as resolve_llm_settings
 from ..core.logging_utils import get_logger
 from ..core.token_usage import TokenUsage, from_strands_metrics, workload_record
@@ -90,11 +90,7 @@ class OverviewGeneratorBase:
 
     def _create_model(self) -> BedrockModel:
         """Create a Bedrock model instance."""
-        model_kwargs: dict[str, Any] = strands_model_kwargs(self._llm)
-        # Always-on secret/PII guardrail (see core/bedrock_guardrail). Empty unless
-        # a guardrail id is configured, so local runs are unaffected.
-        model_kwargs.update(get_guardrail_kwargs(GuardrailTarget.STRANDS_BEDROCK_MODEL))
-        return BedrockModel(**model_kwargs)
+        return strands_model(self._llm)
 
     def _workload_record(self) -> Dict[str, Any]:
         """This generator's settings and tokens, for the operation's usage record."""
