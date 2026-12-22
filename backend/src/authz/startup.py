@@ -5,6 +5,7 @@ from __future__ import annotations
 from ..core.config import get_config, get_positive_int
 from ..core.logging_utils import get_logger
 from ..gitcreds.providers import enabled_provider_ids
+from .deployment_permissions import admin_groups, admin_subjects
 
 logger = get_logger(__name__)
 
@@ -25,7 +26,13 @@ def _auth_required() -> bool:
 
 
 def validate_authz_startup() -> None:
-    """Log the authz config at startup and warn on gaps. No-op when off."""
+    """Log the authz config at startup and warn on gaps.
+
+    The administrator lists are checked first: deployment permissions apply whether
+    or not space authorization is on.
+    """
+    admin_subjects()
+    admin_groups()
     if not require_authorization():
         logger.info("Space authorization: DISABLED")
         return

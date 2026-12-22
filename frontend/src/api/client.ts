@@ -350,6 +350,8 @@ export interface AppConfig {
   exclude_patterns: string[];
   /** Models in effect. Optional so the page still renders against an older backend. */
   models?: ModelsConfig;
+  /** Deployment permissions the caller holds, e.g. "audit:read". Optional for older backends. */
+  permissions?: string[];
 }
 
 /** Outcome of the serving container's startup check of a workload's settings. */

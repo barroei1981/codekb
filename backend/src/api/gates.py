@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable
+
 from fastapi import Request
 
 from ..authz import repo_access
-from ..authz.errors import ReadDenied, RepoReadDenied
+from ..authz.deployment_permissions import ALL_PERMISSIONS, has_permission
+from ..authz.errors import PermissionDenied, ReadDenied, RepoReadDenied
 from ..authz.repo_key import repo_key
 from ..authz.startup import require_authorization
 from ..gitcreds.providers import get_provider
@@ -14,7 +18,9 @@ from ..service.codekb_service import (
     lookup_repo_visibility,
     validate_git_url,
 )
-from .auth import current_auth_context
+from .auth import current_auth_context, require_current_user
+
+logger = logging.getLogger("codekb.api.gates")
 
 
 def gate_read(space_id: str, request: Request) -> None:
@@ -60,3 +66,19 @@ def gate_repo_read(request: Request, git_url: str) -> str | None:
     except ReadDenied as e:
         raise RepoReadDenied() from e
     return visibility
+
+
+def gate_permission(permission: str) -> Callable[[Request], None]:
+    """Dependency for a deployment permission. Applies whether or not space
+    authorization is on: deny by default holds for deployment-wide data."""
+    if permission not in ALL_PERMISSIONS:
+        raise ValueError(f"Unknown deployment permission: {permission!r}")
+
+    def require_deployment_permission(request: Request) -> None:
+        if not has_permission(require_current_user(request), permission):
+            logger.warning(
+                "permission denied", extra={"permission": permission, "path": request.url.path}
+            )
+            raise PermissionDenied()
+
+    return require_deployment_permission

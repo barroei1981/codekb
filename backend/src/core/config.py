@@ -573,6 +573,8 @@ class ConfigurationManager(IConfigurationManager):
         "CODEKB_REQUIRE_AUTHORIZATION": "authz.require_authorization",
         "CODEKB_AUTHZ_REPO_CACHE_TTL_HOURS": "authz.repo_cache_ttl_hours",
         "CODEKB_AUTHZ_REPO_CACHE_MAXSIZE": "authz.repo_cache_maxsize",
+        "CODEKB_ADMIN_SUBJECTS": "authz.admin_subjects",
+        "CODEKB_ADMIN_GROUPS": "authz.admin_groups",
         # Service runtime
         "CODEKB_MAX_CACHED_SPACES": "service.max_cached_spaces",
         "CODEKB_PIPELINE_POOL_SIZE": "service.pipeline_pool_size",
@@ -666,6 +668,8 @@ class ConfigurationManager(IConfigurationManager):
     # stripped, empties dropped, duplicates ignored (first-seen order preserved).
     _LIST_EXTEND_ENV_VARS: set = {
         "CODEKB_EXCLUDE_PATTERNS_EXTRA",
+        "CODEKB_ADMIN_SUBJECTS",
+        "CODEKB_ADMIN_GROUPS",
     }
 
     def _apply_env_overrides(self) -> None:

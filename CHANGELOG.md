@@ -25,6 +25,11 @@ infrastructure together.
   read or written, the operation answers `503` and starts nothing. The space listing
   skips a prefix that holds only a lock record. The Replicas section of the
   deployment guide now describes the lock.
+- Deployment permissions: the settings `CODEKB_ADMIN_SUBJECTS` and
+  `CODEKB_ADMIN_GROUPS` name the Cognito users and groups that hold the permissions
+  `audit:read` and `users:purge`, and `GET /api/config` returns the ones the caller
+  holds in a new `permissions` field. With neither setting, nobody holds them (see
+  [Configuration](docs/configuration.md#settings-to-decide-on)).
 
 ### Fixed
 - Upgraded `fastapi` to 0.168.3 to address
