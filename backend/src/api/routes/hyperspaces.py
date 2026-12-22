@@ -22,7 +22,9 @@ from ...service.codekb_service import (
     ServiceError,
     overview_generation_enabled,
 )
+from ..audit_changes import NEW_OBJECT_ID, audited_change
 from ..auth import current_auth_context, require_current_user
+from ..gates import audit_denied
 from ...service.codekb_service import CodeKBService
 
 router = APIRouter()
@@ -116,8 +118,10 @@ def _get_hyperspace(hyperspace_id: str, ctx) -> dict:
     return cfg
 
 
-def _require_owner(hyperspace_id: str, request: Request) -> None:
+def _require_owner(hyperspace_id: str, request: Request, action: str) -> None:
     """Owner-only gate for update / delete (404 if missing). No-op when off.
+
+    A refusal is audited as ``action``.
 
     Owner = created_by_sub, else legacy created_by email. No creator stored →
     nobody can manage it (fail closed). Call via ``asyncio.to_thread``.
@@ -132,7 +136,9 @@ def _require_owner(hyperspace_id: str, request: Request) -> None:
     ctx = current_auth_context(request)
     if repo_access.is_space_owner(ctx, cfg):
         return
-    raise WriteDenied()
+    denial = WriteDenied()
+    audit_denied(request, action, "hyperspace", hyperspace_id, denial)
+    raise denial
 
 
 class CreateHyperspaceRequest(BaseModel):
@@ -165,9 +171,14 @@ async def create_hyperspace(body: CreateHyperspaceRequest, request: Request) -> 
     """Create a new hyperspace."""
     user = require_current_user(request)
     try:
-        return CodeKBService.instance().create_hyperspace(
-            body.name, body.space_ids, created_by=user.email, created_by_sub=user.sub
-        )
+        async with audited_change(
+            request, "hyperspace.create", "hyperspace", NEW_OBJECT_ID
+        ) as change:
+            created = CodeKBService.instance().create_hyperspace(
+                body.name, body.space_ids, created_by=user.email, created_by_sub=user.sub
+            )
+            change.object_id = created["hyperspace_id"]
+            return created
     except SpaceNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except ServiceError as e:
@@ -197,13 +208,14 @@ async def update_hyperspace(
     """
     user = require_current_user(request)
     try:
-        await asyncio.to_thread(_require_owner, hyperspace_id, request)
-        return await asyncio.to_thread(
-            CodeKBService.instance().update_hyperspace,
-            hyperspace_id,
-            body.space_ids,
-            user.email,
-        )
+        await asyncio.to_thread(_require_owner, hyperspace_id, request, "hyperspace.update")
+        async with audited_change(request, "hyperspace.update", "hyperspace", hyperspace_id):
+            return await asyncio.to_thread(
+                CodeKBService.instance().update_hyperspace,
+                hyperspace_id,
+                body.space_ids,
+                user.email,
+            )
     except HyperspaceNotFoundError:
         raise HTTPException(status_code=404, detail=f"Hyperspace not found: {hyperspace_id}")
     except SpaceNotFoundError as e:
@@ -217,8 +229,11 @@ async def delete_hyperspace(hyperspace_id: str, request: Request) -> dict:
     """Delete a hyperspace."""
     require_current_user(request)
     try:
-        await asyncio.to_thread(_require_owner, hyperspace_id, request)
-        return await asyncio.to_thread(CodeKBService.instance().delete_hyperspace, hyperspace_id)
+        await asyncio.to_thread(_require_owner, hyperspace_id, request, "hyperspace.delete")
+        async with audited_change(request, "hyperspace.delete", "hyperspace", hyperspace_id):
+            return await asyncio.to_thread(
+                CodeKBService.instance().delete_hyperspace, hyperspace_id
+            )
     except HyperspaceNotFoundError:
         raise HTTPException(status_code=404, detail=f"Hyperspace not found: {hyperspace_id}")
 
@@ -242,10 +257,19 @@ async def generate_hyperspace_overview(hyperspace_id: str, request: Request) -> 
         )
     try:
         # Generate-overview is a WRITE: require WRITE on every member.
-        await asyncio.to_thread(_gate_members, hyperspace_id, request, write=True)
-        return await asyncio.to_thread(
-            CodeKBService.instance().start_hyperspace_overview_generation, hyperspace_id
-        )
+        try:
+            await asyncio.to_thread(_gate_members, hyperspace_id, request, write=True)
+        except (HyperspaceAccessDenied, WriteDenied) as denial:
+            await asyncio.to_thread(
+                audit_denied, request, "hyperspace.overview", "hyperspace", hyperspace_id, denial
+            )
+            raise
+        async with audited_change(
+            request, "hyperspace.overview", "hyperspace", hyperspace_id, completes_on_exit=False
+        ):
+            return await asyncio.to_thread(
+                CodeKBService.instance().start_hyperspace_overview_generation, hyperspace_id
+            )
     except HyperspaceNotFoundError:
         raise HTTPException(status_code=404, detail=f"Hyperspace not found: {hyperspace_id}")
     except ServiceError as e:
