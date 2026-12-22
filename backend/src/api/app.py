@@ -10,7 +10,6 @@ import os
 import re
 import time
 from collections import OrderedDict
-from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlparse as _urlparse
 
@@ -25,19 +24,17 @@ from opentelemetry.semconv.attributes.http_attributes import (
 )
 from opentelemetry.semconv.attributes.url_attributes import URL_PATH
 
+from .lifespan import lifespan
 from .routers import register_routers
-from ..mcp.server import get_mcp_app, get_mcp_session_manager
-from ..service.codekb_service import CodeKBService
+from ..mcp.server import get_mcp_app
 from ..service.errors import PipelineCapacityError
-from ..service.pipeline_pool import pipeline_pool
-from ..service.source_provider import sweep_source_cache_scratch
 from ..core.logging_utils import (
     setup_logging,
     format_payload,
 )
 from ..core.config import load_config, get_config
 from ..core.bedrock_guardrail import validate_guardrail_config
-from ..core.llm_startup_check import probe_llm_settings, validate_llm_settings
+from ..core.llm_startup_check import validate_llm_settings
 from ..gitcreds.providers import validate_provider_config
 from ..authz.errors import (
     AuthorizationUnavailable,
@@ -78,42 +75,6 @@ from ..authz.startup import validate_authz_startup  # noqa: E402
 validate_authz_startup()
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Build the shared CodeKBService while the process is still single-threaded,
-    # so the first concurrent requests can't race its lazy construction (and any
-    # config error surfaces here at startup rather than on the first request).
-    CodeKBService.instance()
-
-    # Start the pipeline pool here too, so a bad CODEKB_PIPELINE_POOL_SIZE fails
-    # startup rather than every job-starting request.
-    pipeline_pool()
-
-    # Ask Bedrock whether the models accept the configured settings. Raises
-    # (failing startup) only when Bedrock rejects them; any other Bedrock
-    # problem is a warning, so an outage can't keep the API from starting.
-    probe_llm_settings(_LLM_SETTINGS)
-
-    # Reclaim leftover disk scratch. Runs before the first request.
-    try:
-        sweep_source_cache_scratch()
-    except Exception as e:
-        logger.warning(f"Startup source-cache sweep failed: {e}", exc_info=True)
-
-    session_manager = get_mcp_session_manager()
-    # The flush is in finally so buffered records still reach the exporter when
-    # shutdown raises — those are the records a crash needs most.
-    from ..core.observability import shutdown_logging_provider
-
-    try:
-        async with session_manager.run():
-            logger.info("MCP session manager started")
-            yield
-        logger.info("MCP session manager stopped")
-    finally:
-        shutdown_logging_provider()
-
-
 app = FastAPI(
     title="CodeKB API",
     description="REST API for CodeKB space management (Cloudscape Web UI backend)",
@@ -127,6 +88,7 @@ app = FastAPI(
     # whose url.query carries OAuth codes, and records that skip log redaction.
     telemetry={"tracing": False, "metrics": False, "logs": False, "auto_configure": False},
 )
+app.state.llm_settings = _LLM_SETTINGS
 
 
 @app.exception_handler(Exception)

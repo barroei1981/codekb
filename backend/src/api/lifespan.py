@@ -1,0 +1,50 @@
+"""Application lifespan: the start-up work before the first request and the shutdown after the last."""
+
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from ..core.llm_startup_check import probe_llm_settings
+from ..mcp.server import get_mcp_session_manager
+from ..service.codekb_service import CodeKBService
+from ..service.pipeline_pool import pipeline_pool
+from ..service.source_provider import sweep_source_cache_scratch
+
+logger = logging.getLogger("codekb.api")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Build the shared CodeKBService while the process is still single-threaded,
+    # so the first concurrent requests can't race its lazy construction (and any
+    # config error surfaces here at startup rather than on the first request).
+    CodeKBService.instance()
+
+    # Start the pipeline pool here too, so a bad CODEKB_PIPELINE_POOL_SIZE fails
+    # startup rather than every job-starting request.
+    pipeline_pool()
+
+    # Ask Bedrock whether the models accept the configured settings. Raises
+    # (failing startup) only when Bedrock rejects them; any other Bedrock
+    # problem is a warning, so an outage can't keep the API from starting.
+    probe_llm_settings(app.state.llm_settings)
+
+    # Reclaim leftover disk scratch. Runs before the first request.
+    try:
+        sweep_source_cache_scratch()
+    except Exception as e:
+        logger.warning(f"Startup source-cache sweep failed: {e}", exc_info=True)
+
+    session_manager = get_mcp_session_manager()
+    # The flush is in finally so buffered records still reach the exporter when
+    # shutdown raises — those are the records a crash needs most.
+    from ..core.observability import shutdown_logging_provider
+
+    try:
+        async with session_manager.run():
+            logger.info("MCP session manager started")
+            yield
+        logger.info("MCP session manager stopped")
+    finally:
+        shutdown_logging_provider()
