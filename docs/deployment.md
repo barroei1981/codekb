@@ -275,9 +275,14 @@ the CDK sizes tasks at 4 vCPU, 16 GB and 50 GiB.
   it when the run ends. It holds the requested branch, the run settings, the commit and the
   ETag of the stored source archive, the component ids of each summarization batch, and the
   user subject that the resumed run needs to rebuild the Git credential.
-- A replica that stops mid-analysis leaves that space in progress. On the first
-  detailed status check after 12 hours without progress, CodeKB marks it failed.
-  Drain replicas before upgrades where you can.
+- A replica that receives `SIGTERM` records its running analyses and refreshes as failed
+  with `failure_reason` `shutdown` before it exits, and releases their locks. A run that has
+  written a checkpoint is marked `resume_pending` and its lock is handed over, expired, so
+  that another replica can continue it. Give the container at least
+  `CODEKB_SHUTDOWN_DEADLINE_SECONDS` plus 5 seconds between `SIGTERM` and `SIGKILL`; the
+  default is 25 seconds. A replica that is killed without a signal leaves its space in
+  progress. On the first detailed status check after 12 hours without progress, CodeKB marks
+  it failed.
 
 ### Audit log
 

@@ -12,6 +12,7 @@ from .llm_settings import (
 ENV_OVERRIDES: Dict[str, str] = {
     "CODEKB_EXCLUDE_PATTERNS_EXTRA": "analysis.exclude_patterns",
     "CODEKB_ANALYSIS_RESUME_ENABLED": "analysis.resume.enabled",
+    "CODEKB_REFRESH_RESUME_ENABLED": "refresh.resume.enabled",
     "CODEKB_STORAGE_BACKEND": "storage.backend",
     "CODEKB_S3_BUCKET": "storage.s3.bucket_name",
     "CODEKB_S3_REGION": "storage.s3.region",
@@ -88,6 +89,7 @@ ENV_OVERRIDES: Dict[str, str] = {
     "CODEKB_LOCK_LEASE_SECONDS": "coordination.lock.lease_seconds",
     "CODEKB_LOCK_RENEW_SECONDS": "coordination.lock.renew_seconds",
     "CODEKB_LOCK_STOP_POLL_SECONDS": "coordination.lock.stop_poll_seconds",
+    "CODEKB_SHUTDOWN_DEADLINE_SECONDS": "coordination.shutdown.deadline_seconds",
     # Local source cache. The root is deliberately not configurable — see
     # SOURCE_CACHE_ROOT in service/source_provider.py.
     "CODEKB_SOURCE_CACHE_MAX_SIZE_GB": "source_cache.max_size_gb",
@@ -166,6 +168,7 @@ BOOL_ENV_VARS: set = {
     "CODEKB_AGENT_HOPPER_ENABLED",
     "CODEKB_REQUIRE_AUTHORIZATION",
     "CODEKB_ANALYSIS_RESUME_ENABLED",
+    "CODEKB_REFRESH_RESUME_ENABLED",
 }
 
 # Environment variables that EXTEND a list-valued config key instead of

@@ -6,6 +6,7 @@ import json
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
+from ..analysis.errors import LockLost
 from ..core.config import require_config
 from ..core.logging_utils import get_logger
 from ..core.token_usage import operation_usage
@@ -16,6 +17,8 @@ if TYPE_CHECKING:
     from .codekb_service import CodeKBService
 
 logger = get_logger(__name__)
+
+_RUNNING_STATUSES = ("ANALYZING", "SUMMARIZING", "REFRESHING")
 
 # Steps that belong exclusively to the space-refresh pipeline. Used to route
 # status updates into ``refresh_pipeline_runs`` so the original analysis
@@ -45,6 +48,7 @@ class SpaceStatusStore:
     def __init__(self, facade: "CodeKBService") -> None:
         self._facade = facade
         self.locks_held_across_calls = LocksHeldAcrossCalls()
+        self._frozen_spaces: set[str] = set()
 
     def read_status(self, space_id: str) -> dict[str, Any] | None:
         """Public seam: a space's status record, or None. Used by authz/backfill."""
@@ -64,6 +68,13 @@ class SpaceStatusStore:
         object first makes this fail with ``PreconditionFailed``, which lets a
         read-modify-write claim the status atomically instead of racing.
         """
+        if space_id in self._frozen_spaces:
+            raise LockLost(f"space '{space_id}' was handed over at shutdown; its status is final")
+        self._put_status(space_id, status, if_match=if_match)
+
+    def _put_status(
+        self, space_id: str, status: dict[str, Any], *, if_match: str | None = None
+    ) -> None:
         bucket_name = self._facade.kb_manager._get_s3_bucket()
         key = f"spaces/{space_id}/status.json"
         body = json.dumps(status, default=str).encode("utf-8")
@@ -80,6 +91,51 @@ class SpaceStatusStore:
             ContentType="application/json",
             **extra,
         )
+
+    def freeze_space(self, space_id: str) -> None:
+        """Refuse every later status write for the space, from any run still working on it.
+
+        Used at shutdown, so a pipeline thread cannot overwrite the terminal status written for it.
+        """
+        self._frozen_spaces.add(space_id)
+
+    def record_interrupted(
+        self,
+        space_id: str,
+        operation: str,
+        *,
+        interrupted: str,
+        failure_reason: str,
+        resume_pending: bool,
+    ) -> bool:
+        """End a run that is still marked running as failed, because its container stopped.
+
+        ``interrupted`` completes the sentence "<run> <interrupted>". A refresh ends
+        REFRESH_FAILED and a first analysis FAILED. Returns False, writing nothing, when the
+        space is not marked running. Frozen spaces can be written here: this is the freeze's own write.
+        """
+        status = self._facade._read_status(space_id)
+        if status is None or status.get("status") not in _RUNNING_STATUSES:
+            return False
+        now = datetime.now(timezone.utc).isoformat()
+        ended = {
+            **status,
+            "space_id": space_id,
+            "failure_reason": failure_reason,
+            "updated_at": now,
+        }
+        if resume_pending:
+            ended["resume_pending"] = True
+        if operation == "refresh":
+            ended["status"] = "REFRESH_FAILED"
+            ended["error"] = f"[refresh] {status.get('current_step') or 'unknown'}: {interrupted}"
+            self._facade._fail_in_progress_refresh_steps(ended, now)
+        else:
+            ended["status"] = "FAILED"
+            follow_up = "It resumes automatically." if resume_pending else "Please retry."
+            ended["error"] = f"Analysis {interrupted}. {follow_up}"
+        self._put_status(space_id, ended)
+        return True
 
     def _read_status(self, space_id: str) -> dict[str, Any] | None:
         """Read status.json from S3. Returns None if not found."""
@@ -123,7 +179,7 @@ class SpaceStatusStore:
         locks = self.locks_held_across_calls
         locks.take(self._facade.space_lock, space_id, "delete")
         try:
-            if current.get("status") in ("ANALYZING", "SUMMARIZING", "REFRESHING"):
+            if current.get("status") in _RUNNING_STATUSES:
                 raise SpaceBusyError(space_id)
 
             now = datetime.now(timezone.utc).isoformat()

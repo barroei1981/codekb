@@ -38,6 +38,7 @@ _EPOCH = datetime.fromtimestamp(0, tz=timezone.utc)
 _NEVER_EXPIRES = datetime.max.replace(tzinfo=timezone.utc)
 _BOOT_ID = uuid.uuid4().hex
 _KEEPER_STOP_TIMEOUT_SECONDS = 2
+LEASE_MARKER_PREFIX = "run-leases/"
 
 
 def _utcnow() -> datetime:
@@ -46,6 +47,11 @@ def _utcnow() -> datetime:
 
 def _lock_key(space_id: str) -> str:
     return f"spaces/{space_id}/lock.json"
+
+
+def lease_marker_key(space_id: str) -> str:
+    """Where a space's lease is listed for the sweeper; outside ``spaces/`` so it never makes a space."""
+    return f"{LEASE_MARKER_PREFIX}{space_id}.json"
 
 
 @cache
@@ -141,6 +147,11 @@ class SpaceLock:
         self.renew_seconds = renew_seconds
         self.stop_poll_seconds = stop_poll_seconds
         self._clock = clock
+        # The leases this process holds, so shutdown can find the runs it must hand over.
+        self._held_guard = threading.Lock()
+        self._held: dict[str, LockLease] = {}
+        self._surrendered: set[str] = set()
+        self._frozen = False
 
     @classmethod
     def from_config(cls, kb_manager: KnowledgeBaseManager) -> SpaceLock:
@@ -159,6 +170,8 @@ class SpaceLock:
     def acquire(self, space_id: str, operation: str, run_id: str | None = None) -> LockLease:
         """Take the lock on a free or expired space; refuse naming the holder otherwise."""
         run_id = run_id or uuid.uuid4().hex
+        if self._frozen:
+            raise SpaceLockUnavailableError()
         try:
             return self._acquire(space_id, operation, run_id)
         except ConditionalStoreError as error:
@@ -173,7 +186,9 @@ class SpaceLock:
                 logger.info(
                     "space_lock.acquired space=%s operation=%s run=%s", space_id, operation, run_id
                 )
-                return LockLease(space_id, record, etag)
+                lease = LockLease(space_id, record, etag)
+                self._track(lease)
+                return lease
             held = self._read(space_id)
             if held is None:
                 continue
@@ -196,6 +211,8 @@ class SpaceLock:
     def take_over_expired(self, space_id: str, operation: str, run_id: str) -> LockLease | None:
         """Replace an expired lease. None when it is not expired or another replica won."""
         self._check_operation(operation)
+        if self._frozen:
+            return None
         held = self._read(space_id)
         if held is None:
             return None
@@ -209,25 +226,38 @@ class SpaceLock:
         logger.warning(
             "space_lock.taken_over space=%s previous_replica=%s", space_id, previous.replica_id
         )
-        return LockLease(space_id, record, new_etag)
+        lease = LockLease(space_id, record, new_etag)
+        self._track(lease)
+        return lease
 
     def renew(self, lease: LockLease) -> LockLease:
         """Extend the lease. Raises LockLost when another run holds or deleted the lock."""
         now = self._clock()
-        renewed = self._update(
-            lease.space_id,
-            lambda record: replace(
+
+        def extend(record: LockRecord) -> LockRecord:
+            # Checked on every attempt: a renewal racing the hand-over must not undo it.
+            if lease.record.run_id in self._surrendered:
+                raise LockLost(f"lease on space '{lease.space_id}' was surrendered at shutdown")
+            return replace(
                 record, renewed_at=now, expires_at=now + timedelta(seconds=self.lease_seconds)
-            ),
-            run_id=lease.record.run_id,
-        )
+            )
+
+        renewed = self._update(lease.space_id, extend, run_id=lease.record.run_id)
         if renewed is None:
             logger.error("space_lock.lost space=%s run=%s", lease.space_id, lease.record.run_id)
             raise LockLost(f"lease on space '{lease.space_id}' is no longer held")
+        self._write_marker(renewed)
         return renewed
 
     def release(self, lease: LockLease) -> bool:
         """Delete the lock if this run still holds it. False when it was already lost."""
+        if lease.record.run_id in self._surrendered:
+            return False
+        return self._delete(lease)
+
+    def _delete(self, lease: LockLease) -> bool:
+        with self._held_guard:
+            self._held.pop(lease.record.run_id, None)
         try:
             for _ in range(_MAX_ATTEMPTS):
                 held = self._read(lease.space_id)
@@ -237,6 +267,7 @@ class SpaceLock:
                     logger.info(
                         "space_lock.released space=%s run=%s", lease.space_id, lease.record.run_id
                     )
+                    self._delete_marker(lease.space_id)
                     return True
         except ConditionalStoreError as error:
             logger.error(
@@ -280,6 +311,54 @@ class SpaceLock:
             lambda record: replace(record, expires_at=self._clock()),
             run_id=lease.record.run_id,
         )
+
+    def held_leases(self) -> list[LockLease]:
+        """The leases this process took and has not released, as they were when taken."""
+        with self._held_guard:
+            return list(self._held.values())
+
+    def freeze_local_runs(self) -> None:
+        """Refuse every acquire and take-over from now on; this replica is going away."""
+        self._frozen = True
+
+    def surrender(self, lease: LockLease, *, hand_over: bool) -> None:
+        """Give the run's lock up at shutdown, for good.
+
+        The run's own threads can no longer renew or release it. With ``hand_over`` the lock
+        stays, expired, with the run's checkpoint flag, so another replica takes it over at
+        once; otherwise it is deleted.
+        """
+        with self._held_guard:
+            self._surrendered.add(lease.record.run_id)
+        if hand_over:
+            self.expire(lease)
+        else:
+            self._delete(lease)
+
+    def _track(self, lease: LockLease) -> None:
+        with self._held_guard:
+            self._held[lease.record.run_id] = lease
+        self._write_marker(lease)
+
+    def _write_marker(self, lease: LockLease) -> None:
+        body = {
+            "schema_version": SCHEMA_VERSION,
+            "space_id": lease.space_id,
+            "run_id": lease.record.run_id,
+            "operation": lease.record.operation,
+            "expires_at": lease.record.expires_at.isoformat(),
+        }
+        try:
+            self._store.put_json(lease_marker_key(lease.space_id), body)
+        except ConditionalStoreError as error:
+            # Without its marker a lease is only found when the space is next touched.
+            logger.warning("space_lock.marker_failed space=%s error=%s", lease.space_id, error)
+
+    def _delete_marker(self, space_id: str) -> None:
+        try:
+            self._store.delete(lease_marker_key(space_id))
+        except ConditionalStoreError as error:
+            logger.warning("space_lock.marker_failed space=%s error=%s", space_id, error)
 
     @contextmanager
     def hold(self, space_id: str, operation: str, run_id: str | None = None) -> Iterator[LockLease]:

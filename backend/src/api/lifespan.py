@@ -1,5 +1,6 @@
 """Application lifespan: the start-up work before the first request and the shutdown after the last."""
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -9,6 +10,7 @@ from ..core.llm_startup_check import probe_llm_settings
 from ..mcp.server import get_mcp_session_manager
 from ..service.codekb_service import CodeKBService
 from ..service.pipeline_pool import pipeline_pool
+from ..service.run_recovery import mark_runs_interrupted
 from ..service.source_provider import sweep_source_cache_scratch
 
 logger = logging.getLogger("codekb.api")
@@ -46,5 +48,8 @@ async def lifespan(app: FastAPI):
             logger.info("MCP session manager started")
             yield
         logger.info("MCP session manager stopped")
+        # Pipeline threads are daemons: the process does not wait for them, so what they
+        # were doing has to be recorded before it exits.
+        await asyncio.to_thread(mark_runs_interrupted, CodeKBService.instance())
     finally:
         shutdown_logging_provider()
