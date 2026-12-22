@@ -619,6 +619,7 @@ class TestConfiguration:
 
         assert provider._max_cache_bytes > 0
 
+    @pytest.mark.real_source_cache_root
     def test_the_cache_root_is_a_fixed_location(self):
         # Deliberately a tripwire rather than a description of behaviour. A
         # knowledge base stores each component path as <root>/<space_id>/<file>,
