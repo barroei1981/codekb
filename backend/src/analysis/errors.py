@@ -44,6 +44,13 @@ class RunStopped(Exception):
         super().__init__(f"stop requested; run ended at safe point '{safe_point}'")
 
 
+class LockLost(Exception):
+    """The lease is no longer held by this run: it expired and was taken over, or was deleted.
+
+    Defined here, below the service layer, for the same reason as RunStopped.
+    """
+
+
 class GitCommandError(RuntimeError):
     """Raised when a git subprocess exits with a non-zero status.
 

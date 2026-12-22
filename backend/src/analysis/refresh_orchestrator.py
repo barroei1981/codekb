@@ -10,6 +10,7 @@ One instance per refresh run. Not reused across runs. Not thread-safe.
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -24,9 +25,19 @@ from ..core.models import (
     RefreshPlan,
     RefreshResult,
 )
-from .errors import RefreshFailed, RunStopped
+from .errors import LockLost, RefreshFailed, RunStopped
 from .refresh import call_graph as call_graph_phase
-from .refresh import clone_diff, finalize, language_set, merge, parse_changed, publish, summarize
+from .refresh import (
+    clone_diff,
+    finalize,
+    language_set,
+    merge,
+    parse_changed,
+    phase_state,
+    publish,
+    summarize,
+)
+from .run_checkpoint import CheckpointWriter, RefreshCheckpoint, code_fingerprint
 
 if TYPE_CHECKING:
     from ..persistence.knowledge_base_manager import KnowledgeBaseManager
@@ -69,6 +80,8 @@ class RefreshOrchestrator:
         git_ops: "git_ops_module | None" = None,
         git_env: dict[str, Any] | None = None,
         control: RunControl | None = None,
+        checkpoint: CheckpointWriter | None = None,
+        refresh_actor_sub: str | None = None,
     ) -> None:
         self.space_id = space_id
         self.prior_status = prior_status
@@ -90,6 +103,12 @@ class RefreshOrchestrator:
         # the credential-free base env). Passed to every git_ops network call.
         self.git_env = git_env
         self._control = control
+        # Records what each completed phase leaves, so another replica can resume this run.
+        self._checkpoint_writer = checkpoint
+        # Rebuilds the git credential when a resumed run starts on another replica.
+        self._refresh_actor_sub = refresh_actor_sub
+        # A run that lost its lease leaves the checkpoint to the replica that took it over.
+        self._lease_lost = False
 
         # Allow injection for testing; default to the real module
         if git_ops is None:
@@ -208,6 +227,7 @@ class RefreshOrchestrator:
                 error_msg += f" — {exc.detail}"
             return self._end_failed(exc.step, exc.reason, error_msg)
         except Exception as exc:
+            self._lease_lost = isinstance(exc, LockLost)
             # Same ending as RefreshFailed, so the step shows failed and spent tokens are counted.
             logger.error("refresh.unexpected_error", extra={"space_id": self.space_id}, exc_info=True)
             step = (self.codekb_service._read_status(self.space_id) or {}).get("current_step")
@@ -217,6 +237,8 @@ class RefreshOrchestrator:
         finally:
             if self._clone_dir is not None:
                 discard_directory(self._clone_dir)
+            if self._checkpoint_writer is not None and not self._lease_lost:
+                self._checkpoint_writer.discard()
 
         duration_s = time.perf_counter() - self._started_at
 
@@ -244,8 +266,7 @@ class RefreshOrchestrator:
         """
         # Step 1: Re-clone the repo at HEAD to get the latest source tree.
         # Needed because we don't keep prior clones around between analyses.
-        self._checkpoint("clone")
-        self._step_clone()
+        self._run_phase("clone", self._step_clone)
         # A same-commit diff is empty.
         same_commit = self._new_commit_hash == self._prior_commit_hash
 
@@ -253,20 +274,17 @@ class RefreshOrchestrator:
             # Step 2: Make the prior commit reachable in the shallow clone.
             # Required so git diff can compare the two tree states. The shallow
             # clone only has HEAD; we need the prior SHA too.
-            self._checkpoint("remediate_depth")
-            self._step_remediate_depth()
+            self._run_phase("remediate_depth", self._step_remediate_depth)
 
             # Step 3: Compute file-level changes (added/modified/removed) between
             # the prior indexed commit and the new HEAD. This is the input that
             # determines what work the rest of the pipeline does.
-            self._checkpoint("refresh_diff")
-            self._step_refresh_diff()
+            self._run_phase("refresh_diff", self._step_refresh_diff)
 
         # A grown language set (or no record) injects the newly readable
         # languages' files into the diff's ADDED set, so the existing pipeline
         # reprocesses them. Runs before parse_changed, which parses them.
-        self._checkpoint("language_set")
-        self._step_language_set()
+        self._run_phase("language_set", self._step_language_set)
 
         # Nothing to update unless a grammar was added or an ended run's writes need redoing.
         if (
@@ -279,47 +297,73 @@ class RefreshOrchestrator:
 
         # Step 4: Parse components from added/modified files. Unchanged files
         # are skipped entirely — their components are preserved from the prior KB.
-        self._checkpoint("parse_changed")
-        self._step_parse_changed()
+        self._run_phase("parse_changed", self._step_parse_changed)
 
         # Step 5: Merge preserved components (unchanged files) with freshly
         # parsed components. Compute stale callers via BFS over the reverse
         # call graph — these are preserved components whose summaries are
         # outdated because a callee changed.
-        self._checkpoint("merge")
-        self._step_merge()
+        self._run_phase("merge", self._step_merge)
 
         # Step 6: Rebuild the call graph from the merged component set.
         # The old call graph is invalid because components were added/removed.
-        self._checkpoint("rebuild_call_graph")
-        self._step_rebuild_call_graph()
+        self._run_phase("rebuild_call_graph", self._step_rebuild_call_graph)
 
         # Step 7: Re-invoke Bedrock for changed components + stale callers, writing
         # each description to the vector index. Skipped if creation ran no summarization.
-        self._checkpoint("summarize_changed")
-        self._step_summarize_changed()
+        self._run_phase("summarize_changed", self._step_summarize_changed)
 
         # Step 8: Delete vectors for removed components. Partial failures are
         # non-fatal (recorded in refresh_errors).
-        self._checkpoint("vector_deletes")
-        self._step_vector_deletes()
+        self._run_phase("vector_deletes", self._step_vector_deletes)
 
         # Step 9: Write knowledge_base.json.staging and source.tar.gz.staging
         # to S3. Nothing canonical is overwritten yet — these are sibling keys.
-        self._checkpoint("stage_kb")
-        self._step_stage_kb()
+        self._run_phase("stage_kb", self._step_stage_kb)
 
         # Step 10: Swap staging → canonical for source.tar.gz and knowledge_base.json.
-        self._checkpoint("commit_kb")
-        self._step_commit_kb()
+        self._run_phase("commit_kb", self._step_commit_kb)
 
         # Step 11: Clear the agent's per-Space context cache so subsequent
         # queries rebuild from the refreshed KB.
-        self._step_invalidate_caches()
+        self._run_phase("invalidate_caches", self._step_invalidate_caches, safe_point=False)
 
         # Step 12: Flag existing overview docs as stale and write the final
         # READY status, the only write of the new git_commit_hash.
-        self._step_mark_overviews_stale()
+        self._run_phase("mark_overviews_stale", self._step_mark_overviews_stale, safe_point=False)
+
+    def _run_phase(self, name: str, step: Callable[[], None], *, safe_point: bool = True) -> None:
+        """Run one step, then record it in the checkpoint if this run keeps one."""
+        if safe_point:
+            self._checkpoint(name)
+        step()
+        self._record_phase(name)
+
+    def _record_phase(self, name: str) -> None:
+        writer = self._checkpoint_writer
+        if writer is None:
+            return
+        if name == "clone":
+            writer.start(self._new_checkpoint(writer.run_id))
+            if writer.started and self._control is not None:
+                self._control.mark_checkpoint()
+        if writer.started:
+            writer.phase_completed(name, phase_state.capture(name, self))
+
+    def _new_checkpoint(self, run_id: str) -> RefreshCheckpoint:
+        now = datetime.now(timezone.utc).isoformat()
+        return RefreshCheckpoint(
+            run_id=run_id,
+            code_fingerprint=code_fingerprint(),
+            prior_commit=self._prior_commit_hash or "",
+            new_commit=self._new_commit_hash or "",
+            branch=self.prior_status.get("branch") or None,
+            refresh_actor_sub=self._refresh_actor_sub,
+            prior_state=self.prior_status.get("status") or "READY",
+            prior_vector_count=self.prior_status.get("vector_count"),
+            started_at=now,
+            updated_at=now,
+        )
 
     def _checkpoint(self, step: str) -> None:
         """Raise RunStopped when a stop was requested; the step has not started yet."""
