@@ -420,7 +420,7 @@ class TestHydration:
                 (Path(path) / "half.py").write_text("partial\n")
                 raise OSError(28, "No space left on device")
 
-        monkeypatch.setattr(sp.tarfile, "open", lambda *a, **k: _PartialTar())
+        monkeypatch.setattr(tarfile, "open", lambda *a, **k: _PartialTar())
 
         with pytest.raises(OSError):
             provider.source_root("space-a")
