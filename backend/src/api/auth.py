@@ -4,6 +4,9 @@ When Cognito is configured (CODEKB_COGNITO_USER_POOL_ID set), tokens are
 verified against the Cognito JWKS endpoint. Only when authentication is
 explicitly disabled (CODEKB_REQUIRE_AUTHENTICATION=false, local dev) does it
 fall back to unverified payload decoding with X-User-Identity header fallback.
+
+With CODEKB_AUTHN_MODE=proxy_jwt, identity comes only from the signed JWT the
+deployment's own proxy puts in a configured header (see proxy_identity.py).
 """
 
 import base64
@@ -13,10 +16,12 @@ import os
 import time
 from dataclasses import dataclass
 from typing import NamedTuple, Optional
+from urllib.parse import urlparse
 
 from fastapi import Request
 
 from ..core.config import get_config
+from ..core.logging_utils import ConfigurationError
 
 logger = logging.getLogger("codekb.api.auth")
 
@@ -32,6 +37,26 @@ _last_jwks_refresh_time: float = 0.0
 #   true (default)  → auth MUST be functional; if JWKS can't init, service refuses /api and /mcp
 #   false           → explicit opt-in to no-auth mode (local dev ONLY)
 _REQUIRE_AUTH = bool(get_config("authn.require_authentication", True))
+
+# ── Identity source ────────────────────────────────────────────────────────
+# authn.mode (env CODEKB_AUTHN_MODE): "cognito" (default) or "proxy_jwt". In
+# proxy_jwt mode startup fails unless every proxy setting is valid and
+# authentication is required; the Cognito verifier is not started.
+_AUTHN_MODE = str(get_config("authn.mode", "cognito")).strip().lower() or "cognito"
+if _AUTHN_MODE not in ("cognito", "proxy_jwt"):
+    raise ConfigurationError("authn.mode must be 'cognito' or 'proxy_jwt'")
+
+_proxy_verifier = None
+_proxy_settings = None
+if _AUTHN_MODE == "proxy_jwt":
+    from .proxy_identity import ProxyIdentityVerifier, load_proxy_settings
+
+    if not _REQUIRE_AUTH:
+        raise ConfigurationError(
+            "authn.mode=proxy_jwt cannot start: authn.require_authentication must be true"
+        )
+    _proxy_settings = load_proxy_settings()
+    _proxy_verifier = ProxyIdentityVerifier(_proxy_settings)
 
 # ── Cognito JWKS setup ───────────────────────────────────────────────────
 
@@ -58,7 +83,7 @@ _COGNITO_ISSUER = (
 
 _jwks_client = None
 
-if _COGNITO_USER_POOL_ID:
+if _COGNITO_USER_POOL_ID and _proxy_verifier is None:
     try:
         from jwt import PyJWKClient
 
@@ -85,7 +110,13 @@ _audience_unvalidatable = _jwks_client is not None and not _COGNITO_APP_CLIENT_I
 # it depends on is unconfigured.
 _auth_misconfigured: bool = False
 
-if _jwks_client and not _audience_unvalidatable:
+if _proxy_verifier is not None:
+    logger.info(
+        "AUTH MODE: PROXY_JWT issuer=%s jwks_host=%s",
+        _proxy_settings.issuer,
+        urlparse(_proxy_settings.jwks_url).hostname,
+    )
+elif _jwks_client and not _audience_unvalidatable:
     logger.info(
         "╔══════════════════════════════════════════════════════════════════╗\n"
         "║  AUTH MODE: ENFORCED — JWT signature verification active         ║\n"
@@ -125,7 +156,12 @@ else:
 
 def is_auth_enforced() -> bool:
     """Return True when server-side JWT verification is active."""
-    return _jwks_client is not None
+    return _jwks_client is not None or _proxy_verifier is not None
+
+
+def authentication_mode() -> str:
+    """Where identity comes from: "cognito" or "proxy_jwt"."""
+    return _AUTHN_MODE
 
 
 def is_auth_required() -> bool:
@@ -401,6 +437,9 @@ def verify_token(token: str) -> Optional[UserIdentity]:
 def get_current_user(request: Request) -> UserIdentity | None:
     """Extract and verify user identity from the request.
 
+    In proxy_jwt mode: only the verified proxy header counts; a Bearer token and
+    X-User-Identity are never read.
+
     When Cognito is configured: verifies JWT signature → returns identity or
     None. Only cryptographically verified JWTs can establish identity.
 
@@ -416,6 +455,9 @@ def get_current_user(request: Request) -> UserIdentity | None:
     Returns None when no identity can be established — the auth middleware
     rejects these requests when enforcement is active.
     """
+    if _proxy_verifier is not None:
+        return _proxy_verifier.identity_from_request(request)
+
     # Unverified identity is a local-dev convenience only. Without a verifier
     # and with auth required, nothing the caller sends can be trusted.
     unverified_allowed = not _jwks_client and not _REQUIRE_AUTH

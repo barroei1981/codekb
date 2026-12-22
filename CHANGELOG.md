@@ -13,6 +13,14 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- Opt-in `CODEKB_AUTHN_MODE=proxy_jwt`: CodeKB takes identity from a signed JWT that your own
+  proxy puts in a configured header (`CODEKB_AUTHN_PROXY_HEADER`, default `X-CodeKB-Identity`),
+  verified against `CODEKB_AUTHN_PROXY_JWKS_URL`, `CODEKB_AUTHN_PROXY_ISSUER` and
+  `CODEKB_AUTHN_PROXY_AUDIENCE`, so per-space and per-hyperspace read and change rights apply to
+  that user. A missing or invalid token is refused, the header is ignored in the default mode,
+  and startup fails without the settings. Also new: `CODEKB_AUTHN_PROXY_SUBJECT_CLAIM`,
+  `CODEKB_AUTHN_PROXY_EMAIL_CLAIM`, `CODEKB_AUTHN_PROXY_GROUPS_CLAIM` and
+  `CODEKB_AUTHN_PROXY_ALGORITHMS`.
 - MCP clients can sign in with a Client ID Metadata Document: an `https` URL as `client_id` is
   fetched (no redirects, 5 seconds, 64 KB, public addresses only, port 443), validated against
   the requested redirect URI and then handled like any other sign-in. Anything else that looks like

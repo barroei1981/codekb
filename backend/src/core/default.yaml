@@ -243,6 +243,31 @@ gitcreds:
 # backward-compatible alias. Set either to false for local dev ONLY.
 authn:
   require_authentication: true
+  # Where a caller's identity comes from. "cognito" (default) verifies Amazon
+  # Cognito tokens. "proxy_jwt" trusts only a JWT that your own proxy puts in the
+  # header named below, verified against the key set at jwks_url; the header is
+  # ignored in every other mode. proxy_jwt needs require_authentication true and
+  # refuses to start without jwks_url, issuer and audience. Env: CODEKB_AUTHN_MODE.
+  mode: cognito
+  proxy:
+    # Env: CODEKB_AUTHN_PROXY_HEADER. Never X-User-Identity.
+    header: X-CodeKB-Identity
+    # Key set (JWKS) of the proxy's signing keys; https only. Env: CODEKB_AUTHN_PROXY_JWKS_URL.
+    jwks_url: ""
+    # Required "iss" claim. Env: CODEKB_AUTHN_PROXY_ISSUER.
+    issuer: ""
+    # Required "aud" claim. Env: CODEKB_AUTHN_PROXY_AUDIENCE.
+    audience: ""
+    # Claim that becomes the user id. Env: CODEKB_AUTHN_PROXY_SUBJECT_CLAIM.
+    subject_claim: sub
+    # Claim for the email; the user id is used when a token has none.
+    # Env: CODEKB_AUTHN_PROXY_EMAIL_CLAIM.
+    email_claim: email
+    # Claim holding a list of group names, or absent. Env: CODEKB_AUTHN_PROXY_GROUPS_CLAIM.
+    groups_claim: groups
+    # Accepted signature algorithms (asymmetric only). Env: CODEKB_AUTHN_PROXY_ALGORITHMS,
+    # comma-separated; it replaces this list.
+    algorithms: [RS256, ES256]
 
 # MCP sign-in relay: the pending sign-ins that let the callback land on any replica.
 oauth:

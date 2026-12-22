@@ -13,7 +13,7 @@ from ..service.audit_completion import AuditedChange, activated
 from ..service.audit_log import AuditActor, current_request_id, safe_text
 from ..service.codekb_service import CodeKBService
 from ..service.errors import AuditUnavailableError, SpaceBusyError
-from .auth import is_auth_enforced, require_current_user
+from .auth import authentication_mode, is_auth_enforced, require_current_user
 
 
 # Object id of a change that creates its object: the id exists only once the change has run.
@@ -21,7 +21,7 @@ NEW_OBJECT_ID = "new"
 
 
 def actor_from_request(request: Request) -> AuditActor:
-    auth_mode = "cognito" if is_auth_enforced() else "local_dev"
+    auth_mode = authentication_mode() if is_auth_enforced() else "local_dev"
     return AuditActor.from_identity(require_current_user(request), auth_mode)
 
 
