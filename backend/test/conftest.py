@@ -264,6 +264,37 @@ def mock_aws_services(mock_s3, mock_s3vectors, mock_bedrock_runtime, mock_kms):
         S3VectorsClient._bedrock_client = None
 
 
+def pytest_configure(config):
+    config.addinivalue_line(
+        "markers",
+        "real_source_cache_root: keep the production SOURCE_CACHE_ROOT (for the test "
+        "that pins its value) instead of a per-test directory",
+    )
+
+
+@pytest.fixture(autouse=True)
+def _isolate_source_cache_root(request, tmp_path_factory, monkeypatch):
+    """Point the source cache at a per-test directory instead of /tmp/codekb.
+
+    The pipelines clone and unpack into SOURCE_CACHE_ROOT, so without this every
+    run leaves directories in one machine-wide location and two test processes
+    corrupt each other's cache. The constant is bound in source_provider (read at
+    call time by SourceCodeProvider and the scratch sweep) and re-exported by
+    codekb_service (read by the refresh orchestrator), so both are patched.
+    """
+    if request.node.get_closest_marker("real_source_cache_root"):
+        yield
+        return
+
+    import src.service.codekb_service as codekb_service
+    import src.service.source_provider as source_provider
+
+    cache_root = tmp_path_factory.mktemp("source_cache")
+    monkeypatch.setattr(source_provider, "SOURCE_CACHE_ROOT", cache_root)
+    monkeypatch.setattr(codekb_service, "SOURCE_CACHE_ROOT", cache_root)
+    yield
+
+
 PIPELINE_THREAD_PREFIX = "codekb-pipeline-"
 PIPELINE_THREAD_JOIN_TIMEOUT_SECONDS = 10.0
 
