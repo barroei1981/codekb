@@ -21,7 +21,6 @@ import json
 import logging
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from .bedrock_guardrail import GuardrailTarget, get_guardrail_kwargs
 from .config import get_config, require_config
 from .llm_settings import (
     LlmSettings,
@@ -31,6 +30,7 @@ from .llm_settings import (
     resolve,
     settings_error_from_bedrock,
 )
+from .model_client import ClientPurpose, RuntimeClientOptions, invoke_guard_kwargs, runtime_client
 from .logging_utils import ConfigurationError
 
 logger = logging.getLogger(__name__)
@@ -97,16 +97,13 @@ def _probe_request(settings: LlmSettings) -> Dict[str, Any]:
 
 
 def _default_client() -> Any:
-    import boto3
-    from botocore.config import Config
-
-    return boto3.client(
-        "bedrock-runtime",
-        region_name=require_config("llm.providers.bedrock.region"),
-        config=Config(
+    return runtime_client(
+        ClientPurpose.PROBE,
+        require_config("llm.providers.bedrock.region"),
+        RuntimeClientOptions(
             connect_timeout=_PROBE_CONNECT_TIMEOUT_S,
             read_timeout=_PROBE_READ_TIMEOUT_S,
-            retries={"max_attempts": 1},
+            max_attempts=1,
         ),
     )
 
@@ -144,7 +141,7 @@ def probe_llm_settings(
             _record(members, STATUS_NOT_VERIFIED)
         return
 
-    guardrail_kwargs = get_guardrail_kwargs(GuardrailTarget.BOTO3_INVOKE_MODEL)
+    guardrail_kwargs = invoke_guard_kwargs()
     for (model_id, _), members in groups.items():
         first = members[0]
         names = ", ".join(s.workload.value for s in members)

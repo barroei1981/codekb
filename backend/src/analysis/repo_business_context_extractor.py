@@ -22,6 +22,12 @@ from ..core.llm_settings import (
     settings_error_from_bedrock,
 )
 from ..core.llm_settings import resolve as resolve_llm_settings
+from ..core.model_client import (
+    ClientPurpose,
+    RuntimeClientOptions,
+    invoke_guard_kwargs,
+    runtime_client,
+)
 from ..core.models import Component, ComponentType
 from ..core.token_usage import (
     TokenUsage,
@@ -31,7 +37,6 @@ from ..core.token_usage import (
 )
 from ..core.logging_utils import ConfigurationError, format_payload, get_logger
 from ..core.prompt_spotlighting import build_prompt
-from ..core.bedrock_guardrail import GuardrailTarget, get_guardrail_kwargs
 
 logger = get_logger(__name__)
 
@@ -315,12 +320,10 @@ Rules:
 
     def _get_bedrock_client(self):
         if self._bedrock_client is None:
-            import boto3
-            from botocore.config import Config
-
-            config = Config(read_timeout=self._bedrock_read_timeout)
-            self._bedrock_client = boto3.client(
-                "bedrock-runtime", region_name=self._bedrock_region, config=config
+            self._bedrock_client = runtime_client(
+                ClientPurpose.GENERATION,
+                self._bedrock_region,
+                RuntimeClientOptions(read_timeout=self._bedrock_read_timeout),
             )
         return self._bedrock_client
 
@@ -352,7 +355,7 @@ Rules:
             response = self._get_bedrock_client().invoke_model(
                 modelId=model_id,
                 body=body,
-                **get_guardrail_kwargs(GuardrailTarget.BOTO3_INVOKE_MODEL),
+                **invoke_guard_kwargs(),
             )
         except Exception as e:
             settings_error = settings_error_from_bedrock(e, self._llm)
