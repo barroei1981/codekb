@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 from botocore.exceptions import ClientError
 
 from ..analysis.git_ops import redact_git_url
+from ..analysis.run_checkpoint import CheckpointWriter
 from ..authz.repo_key import repo_key
 from ..core.logging_utils import get_logger
 from ..gitcreds.providers import get_provider
@@ -45,6 +46,9 @@ class SpaceRuns:
     def __init__(self, facade: "CodeKBService", kb_manager: KnowledgeBaseManager) -> None:
         self._facade = facade
         self.kb_manager = kb_manager
+        # Handed from the request that starts a refresh to its worker. The facade's worker
+        # signature is pinned, and the lock allows one refresh per space, so the space id is the key.
+        self._refresh_actor_subs: dict[str, str | None] = {}
 
     def start_analysis(
         self,
@@ -287,8 +291,9 @@ class SpaceRuns:
                 raise
             # Nothing has run yet, so a refresh that cannot start puts the READY
             # record back, as a 429 leaves it.
+            self._refresh_actor_subs[space_id] = actor_sub
             with self._facade._undo_unless_submitted(
-                slot, lambda: self._facade._write_status(space_id, prior_status)
+                slot, lambda: self._abandon_refresh(space_id, prior_status)
             ):
                 run_locked(
                     self._facade.space_lock,
@@ -307,6 +312,11 @@ class SpaceRuns:
             "message": "Space refresh started. Poll GET /api/spaces/{id}/status for progress.",
         }
 
+    def _abandon_refresh(self, space_id: str, prior_status: dict[str, Any]) -> None:
+        """Put the record back as it was before a refresh that could not start."""
+        self._refresh_actor_subs.pop(space_id, None)
+        self._facade._write_status(space_id, prior_status)
+
     def _run_refresh_pipeline(
         self,
         space_id: str,
@@ -318,7 +328,8 @@ class SpaceRuns:
 
         ``git_env`` carries the refreshing user's host-scoped git credential (or
         the credential-free base env), resolved by ``refresh_space``. ``control``
-        is checked at the refresh's safe points for a stop request.
+        is checked at the refresh's safe points for a stop request, and a run that has
+        one records a resume checkpoint.
 
         On uncaught exception, writes REFRESH_FAILED status and logs the error.
         """
@@ -335,6 +346,8 @@ class SpaceRuns:
                 codekb_service=self._facade,
                 git_env=git_env,
                 control=control,
+                checkpoint=self._checkpoint_writer(space_id, control),
+                refresh_actor_sub=self._refresh_actor_subs.pop(space_id, None),
             )
             result = orchestrator.run()
 
@@ -365,6 +378,11 @@ class SpaceRuns:
             }
             self._facade._fail_in_progress_refresh_steps(failed_status, now_iso)
             self._facade._write_status(space_id, failed_status)
+
+    def _checkpoint_writer(self, space_id: str, control: RunControl | None) -> CheckpointWriter | None:
+        if control is None:
+            return None
+        return CheckpointWriter(self._facade.space_lock.store, space_id, control.lease.record.run_id)
 
     def _fail_in_progress_refresh_steps(self, status: dict[str, Any], now_iso: str) -> None:
         """Mark the latest refresh run's in-progress steps failed; otherwise they spin forever."""

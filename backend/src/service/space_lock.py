@@ -21,7 +21,7 @@ from datetime import datetime, timedelta, timezone
 from functools import cache
 from typing import Any
 
-from ..analysis.errors import RunStopped
+from ..analysis.errors import LockLost, RunStopped
 from ..core.config import get_positive_int
 from ..core.logging_utils import ConfigurationError
 from ..persistence.conditional_store import ConditionalObjectStore, ConditionalStoreError
@@ -54,10 +54,6 @@ def current_replica_id() -> str:
     suffix = f"-{os.getpid()}-{_BOOT_ID[:8]}"
     host = socket.gethostname()[: _MAX_REPLICA_ID_LENGTH - len(suffix)]
     return f"{host}{suffix}"
-
-
-class LockLost(Exception):
-    """The lease is no longer held by this run: it expired and was taken over, or was deleted."""
 
 
 @dataclass(frozen=True)
@@ -155,6 +151,10 @@ class SpaceLock:
             renew_seconds=get_positive_int("coordination.lock.renew_seconds"),
             stop_poll_seconds=get_positive_int("coordination.lock.stop_poll_seconds"),
         )
+
+    @property
+    def store(self) -> ConditionalObjectStore:
+        return self._store
 
     def acquire(self, space_id: str, operation: str, run_id: str | None = None) -> LockLease:
         """Take the lock on a free or expired space; refuse naming the holder otherwise."""
@@ -405,6 +405,18 @@ class RunControl:
     @property
     def lease(self) -> LockLease:
         return self._keeper.lease
+
+    def mark_checkpoint(self) -> None:
+        """Flag the lock as holding a resume checkpoint. Raises LockLost if the lock moved on."""
+        try:
+            self._lock.mark_checkpoint(self.lease)
+        except ConditionalStoreError as error:
+            # Without the flag a sweeper cannot resume this run; it still ends as an expired one.
+            logger.warning(
+                "space_lock.mark_checkpoint_failed space=%s error=%s",
+                self._initial_lease.space_id,
+                error,
+            )
 
     def checkpoint(self, safe_point: str) -> None:
         """Raise LockLost when the lease is gone, RunStopped when a stop was requested."""

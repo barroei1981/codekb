@@ -11,6 +11,7 @@ from ...core.models import KnowledgeBase, RefreshPlan
 from ...core.token_usage import operation_usage, workload_record
 from ...vector.summarizer_stop import STOPPED_REASON, end_summary_on_stop
 from ..errors import RefreshFailed, RunStopped
+from .batch_record import BatchRecorder
 from .merge import rebase_merged_paths
 
 if TYPE_CHECKING:
@@ -122,6 +123,8 @@ def step_summarize_changed(ctx: RefreshContext) -> None:
     _last_progress_write = [0.0]
 
     def _on_progress(done: int, total: int) -> None:
+        if recorder is not None:
+            recorder.flush(summarizer.token_usage)
         now = _time.monotonic()
         if done > 0 and done < total and (now - _last_progress_write[0]) < 15.0:
             return
@@ -139,10 +142,16 @@ def step_summarize_changed(ctx: RefreshContext) -> None:
             },
         )
 
+    writer = ctx._checkpoint_writer
+    recorder = (
+        BatchRecorder(ctx.codekb_service, writer, ctx.space_id)
+        if writer is not None and writer.started
+        else None
+    )
     summarizer = TopDownSummarizer(
         str(clone_dir),
         ctx.space_id,
-        codekb_service=ctx.codekb_service,
+        codekb_service=recorder or ctx.codekb_service,
         on_progress=_on_progress,
         omit_low_business_relevance=ctx._business_behavior_enabled,
         language_directive=ctx.codekb_service._resolve_analysis_language(ctx.space_id),
@@ -180,6 +189,8 @@ def step_summarize_changed(ctx: RefreshContext) -> None:
             detail=f"Targeted summarization failed: {exc}",
         )
     finally:
+        if recorder is not None:
+            recorder.flush(summarizer.token_usage)
         # Restore repo-relative file paths and drop the merged
         # context so readers see the still-canonical prior KB until commit_kb.
         rebase_merged_paths(ctx, to_absolute=False)

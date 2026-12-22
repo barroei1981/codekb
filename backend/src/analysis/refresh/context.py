@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from ...service.codekb_service import CodeKBService
     from ...service.space_lock import RunControl
     from ...vector.s3_vectors_client import S3VectorsClient
+    from ..run_checkpoint import CheckpointWriter
 
 
 class RefreshContext(Protocol):
@@ -38,6 +39,9 @@ class RefreshContext(Protocol):
     LANGUAGE_SET_RECORDED_AT_FIELD: ClassVar[str]
     _business_behavior_enabled: bool
     _control: RunControl | None
+    _checkpoint_writer: CheckpointWriter | None
+    _refresh_actor_sub: str | None
+    _lease_lost: bool
 
     _clone_dir: Path | None
     _new_commit_hash: str | None

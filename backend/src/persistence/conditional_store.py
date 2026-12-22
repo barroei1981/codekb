@@ -55,6 +55,18 @@ class ConditionalObjectStore:
             raise ConditionalStoreError(f"create of {key} failed: {error}") from error
         return str(response["ETag"])
 
+    def put_json(self, key: str, body: dict[str, Any]) -> None:
+        """Write ``key`` unconditionally, replacing any earlier object."""
+        try:
+            self._s3.put_object(
+                Bucket=self._bucket,
+                Key=key,
+                Body=json.dumps(body).encode("utf-8"),
+                ContentType="application/json",
+            )
+        except (ClientError, BotoCoreError) as error:
+            raise ConditionalStoreError(f"write of {key} failed: {error}") from error
+
     def read_json(self, key: str) -> tuple[dict[str, Any], str] | None:
         """The parsed body and ETag of ``key``, or None when it does not exist."""
         try:
