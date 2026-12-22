@@ -1,9 +1,9 @@
 """Checkpoint of a space run in the KB bucket, so another replica can resume it after a crash.
 
-``spaces/{space_id}/refresh-checkpoint.json`` names the phases a refresh has completed. The
-outputs a later phase needs are objects under ``spaces/{space_id}/runs/{run_id}/``, written
-before the checkpoint says their phase is done. A write failure is logged and never fails the
-run: the run then ends where an unrecorded run always did.
+``spaces/{space_id}/{kind}-checkpoint.json`` names the phases a refresh or a first analysis has
+completed. The outputs a later phase needs are objects under ``spaces/{space_id}/runs/{run_id}/``,
+written before the checkpoint says their phase is done. A write failure is logged and never fails
+the run: the run then ends where an unrecorded run always did.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from functools import cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from ..core.token_usage import TokenUsage
 from ..persistence.conditional_store import ConditionalObjectStore, ConditionalStoreError
@@ -23,6 +23,7 @@ logger = logging.getLogger(__name__)
 
 SCHEMA_VERSION = 1
 REFRESH_KIND = "refresh"
+ANALYSIS_KIND = "analysis"
 _SOURCE_ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -30,8 +31,8 @@ def _utcnow_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _checkpoint_key(space_id: str) -> str:
-    return f"spaces/{space_id}/refresh-checkpoint.json"
+def _checkpoint_key(space_id: str, kind: str = REFRESH_KIND) -> str:
+    return f"spaces/{space_id}/{kind}-checkpoint.json"
 
 
 def _run_prefix(space_id: str, run_id: str) -> str:
@@ -120,6 +121,53 @@ class RefreshCheckpoint:
 
 
 @dataclass
+class AnalysisCheckpoint:
+    """A first analysis: what it was asked to do and which phases it has completed."""
+
+    run_id: str
+    code_fingerprint: str
+    source_kind: Literal["git", "upload"]
+    branch_requested: str | None
+    run_parameters: dict[str, Any]
+    actor_sub: str | None
+    completed_phases: list[str]
+    acquire: dict[str, Any] | None
+    started_at: str
+    updated_at: str
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "schema_version": SCHEMA_VERSION,
+            "kind": ANALYSIS_KIND,
+            "run_id": self.run_id,
+            "code_fingerprint": self.code_fingerprint,
+            "source_kind": self.source_kind,
+            "branch_requested": self.branch_requested,
+            "run_parameters": dict(self.run_parameters),
+            "actor_sub": self.actor_sub,
+            "completed_phases": list(self.completed_phases),
+            "acquire": self.acquire,
+            "started_at": self.started_at,
+            "updated_at": self.updated_at,
+        }
+
+    @classmethod
+    def from_json(cls, body: dict[str, Any]) -> AnalysisCheckpoint:
+        return cls(
+            run_id=body["run_id"],
+            code_fingerprint=body["code_fingerprint"],
+            source_kind=body["source_kind"],
+            branch_requested=body["branch_requested"],
+            run_parameters=dict(body["run_parameters"]),
+            actor_sub=body["actor_sub"],
+            completed_phases=list(body["completed_phases"]),
+            acquire=body["acquire"],
+            started_at=body["started_at"],
+            updated_at=body["updated_at"],
+        )
+
+
+@dataclass
 class ResumeState:
     """What a resuming run restores: the checkpoint, each completed phase's outputs, the summaries."""
 
@@ -133,11 +181,18 @@ class ResumeState:
 class CheckpointWriter:
     """Records the checkpoint, phase outputs and summarization batches of one run."""
 
-    def __init__(self, store: ConditionalObjectStore, space_id: str, run_id: str) -> None:
+    def __init__(
+        self,
+        store: ConditionalObjectStore,
+        space_id: str,
+        run_id: str,
+        kind: str = REFRESH_KIND,
+    ) -> None:
         self._store = store
         self._space_id = space_id
         self._run_id = run_id
-        self._checkpoint: RefreshCheckpoint | None = None
+        self._kind = kind
+        self._checkpoint: RefreshCheckpoint | AnalysisCheckpoint | None = None
         self._outputs_complete = True
 
     @property
@@ -148,12 +203,12 @@ class CheckpointWriter:
     def started(self) -> bool:
         return self._checkpoint is not None
 
-    def start(self, checkpoint: RefreshCheckpoint) -> None:
+    def start(self, checkpoint: RefreshCheckpoint | AnalysisCheckpoint) -> None:
         """Write the first checkpoint, replacing any left by an earlier run of the space."""
         if self._write_checkpoint(checkpoint):
             self._checkpoint = checkpoint
 
-    def adopt(self, checkpoint: RefreshCheckpoint) -> None:
+    def adopt(self, checkpoint: RefreshCheckpoint | AnalysisCheckpoint) -> None:
         """Continue a checkpoint read back by a resuming run; it is already stored."""
         self._checkpoint = checkpoint
 
@@ -169,10 +224,16 @@ class CheckpointWriter:
             self._outputs_complete = False
         return self._outputs_complete
 
-    def phase_completed(self, phase: str, outputs: dict[str, Any] | None = None) -> None:
+    def phase_completed(
+        self,
+        phase: str,
+        outputs: dict[str, Any] | None = None,
+        changes: dict[str, Any] | None = None,
+    ) -> None:
         """Store the phase's outputs, then add it to the completed phases.
 
-        A phase the checkpoint already names, one a resumed run runs again, is left as it was.
+        ``changes`` are checkpoint fields the phase fixes, written with the phase. A phase the
+        checkpoint already names, one a resumed run runs again, is left as it was.
         """
         if (
             self._checkpoint is None
@@ -186,11 +247,12 @@ class CheckpointWriter:
             self._checkpoint,
             completed_phases=[*self._checkpoint.completed_phases, phase],
             updated_at=_utcnow_iso(),
+            **(changes or {}),
         )
         if self._write_checkpoint(updated):
             self._checkpoint = updated
             logger.info(
-                "refresh.checkpoint",
+                f"{self._kind}.checkpoint",
                 extra={"space_id": self._space_id, "run_id": self._run_id, "phase": phase},
             )
 
@@ -203,33 +265,44 @@ class CheckpointWriter:
             {"descriptions": descriptions, "token_usage": usage.to_dict()},
         )
 
+    def component_batch_completed(
+        self, seq: int, component_ids: list[str], usage_delta: TokenUsage
+    ) -> None:
+        """Store the ids of one summarization batch and the usage spent since the previous one."""
+        if self._checkpoint is None:
+            return
+        self._put(
+            f"{_batch_prefix(self._space_id, self._run_id)}{seq:06d}.json",
+            {"component_ids": component_ids, "token_usage": usage_delta.to_dict()},
+        )
+
     def discard(self) -> None:
         """Delete the checkpoint, then every output of the run."""
         if self._checkpoint is None:
             return
         try:
-            self._store.delete(_checkpoint_key(self._space_id))
+            self._store.delete(_checkpoint_key(self._space_id, self._kind))
             prefix = _run_prefix(self._space_id, self._run_id)
             while keys := self._store.list_keys(prefix):
                 for key in keys:
                     self._store.delete(key)
         except ConditionalStoreError as error:
             logger.warning(
-                "refresh.checkpoint.discard_failed",
+                f"{self._kind}.checkpoint.discard_failed",
                 extra={"space_id": self._space_id, "run_id": self._run_id, "error": str(error)},
             )
             return
         self._checkpoint = None
 
-    def _write_checkpoint(self, checkpoint: RefreshCheckpoint) -> bool:
-        return self._put(_checkpoint_key(self._space_id), checkpoint.to_json())
+    def _write_checkpoint(self, checkpoint: RefreshCheckpoint | AnalysisCheckpoint) -> bool:
+        return self._put(_checkpoint_key(self._space_id, self._kind), checkpoint.to_json())
 
     def _put(self, key: str, body: dict[str, Any]) -> bool:
         try:
             self._store.put_json(key, body)
         except ConditionalStoreError as error:
             logger.warning(
-                "refresh.checkpoint.write_failed",
+                f"{self._kind}.checkpoint.write_failed",
                 extra={"space_id": self._space_id, "key": key, "error": str(error)},
             )
             return False
