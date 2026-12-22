@@ -125,8 +125,12 @@ class AnalysisOrchestrator:
         business_behavior_enabled: bool = False,
         on_business_context_status: Callable[[str, dict[str, Any] | None], None] | None = None,
         persisted_source_root: Path | None = None,
+        prior_business_context: dict[str, Any] | None = None,
     ) -> AnalysisContext:
         """Analyze new space and initialize all components.
+
+        ``prior_business_context`` is the result an interrupted run of this analysis already
+        obtained; with it the model is not called for the business context again.
 
         Args:
             directory: Directory to analyze
@@ -222,17 +226,21 @@ class AnalysisOrchestrator:
             if on_business_context_status:
                 on_business_context_status("in_progress", None)
             t0 = time.perf_counter()
-            extractor = RepoBusinessContextExtractor()
-            business_context = extractor.extract(
-                directory, knowledge_base.components, knowledge_base.call_graph
-            )
-            # Folded into the space_creation token record by the service.
-            usage_part = extractor.usage_part()
-            knowledge_base.analysis_metadata["business_context_usage"] = usage_part
+            tokens = {"input": 0, "output": 0}
+            if prior_business_context is None:
+                extractor = RepoBusinessContextExtractor()
+                business_context = extractor.extract(
+                    directory, knowledge_base.components, knowledge_base.call_graph
+                )
+                # Folded into the space_creation token record by the service.
+                usage_part = extractor.usage_part()
+                knowledge_base.analysis_metadata["business_context_usage"] = usage_part
+                tokens = TokenUsage.from_dict(usage_part.get("token_usage")).totals()
+            else:
+                business_context = prior_business_context
             if on_business_context_status:
                 on_business_context_status("completed", business_context)
             elapsed = time.perf_counter() - t0
-            tokens = TokenUsage.from_dict(usage_part.get("token_usage")).totals()
             logger.info(
                 f"[analyze_space] business context extraction done in {elapsed:.2f}s",
                 extra=_step_fields(
