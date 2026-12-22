@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Protocol
 
 from ..persistence.conditional_store import ConditionalObjectStore
+from .run_recovery import lease_sweeper_for
 from .space_lock import current_replica_id
 
 if TYPE_CHECKING:
@@ -80,4 +81,4 @@ def claim_daily(store: ConditionalObjectStore, job_name: str, day: date) -> bool
 
 def periodic_jobs(service: "CodeKBService") -> list[PeriodicJob]:
     """The jobs this replica runs on a timer."""
-    return []
+    return [lease_sweeper_for(service)]

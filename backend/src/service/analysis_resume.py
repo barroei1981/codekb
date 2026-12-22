@@ -448,9 +448,10 @@ def resume_analysis(facade: "CodeKBService", space_id: str, lease: "LockLease") 
 
     Returns once the run is submitted; the run then keeps the lease renewed and releases it.
     A space that is not resumable, or has resume switched off, has its checkpoint discarded and
-    its lock released. A checkpoint of other code is discarded and the analysis starts again from
-    the beginning. With every pipeline slot taken the lease is let run out, so the next sweep
-    tries again.
+    its lock released. A stop requested while the run waited for this resume ends it FAILED with
+    stop_reason stopped, with no pipeline slot and no model call. A checkpoint of other code is
+    discarded and the analysis starts again from the beginning. With every pipeline slot taken
+    the lease is let run out, so the next sweep tries again.
     """
     lock = facade.space_lock
     state = CheckpointLoader(lock.store, space_id).load_analysis()
@@ -463,6 +464,12 @@ def resume_analysis(facade: "CodeKBService", space_id: str, lease: "LockLease") 
         return
     assert status is not None
     checkpoint = state.checkpoint
+    if lease.record.stop_requested:
+        logger.info("analysis.resume.stopped", extra={"space_id": space_id})
+        facade.analysis_pipeline.end_stopped(space_id, failure_reason="stopped")
+        _discard_checkpoint(facade, space_id, state)
+        lock.release(lease)
+        return
     if not require_config("analysis.resume.enabled"):
         logger.info("analysis.resume.disabled", extra={"space_id": space_id})
         facade.analysis_pipeline._end_failed(

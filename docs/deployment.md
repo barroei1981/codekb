@@ -280,9 +280,15 @@ the CDK sizes tasks at 4 vCPU, 16 GB and 50 GiB.
   written a checkpoint is marked `resume_pending` and its lock is handed over, expired, so
   that another replica can continue it. Give the container at least
   `CODEKB_SHUTDOWN_DEADLINE_SECONDS` plus 5 seconds between `SIGTERM` and `SIGKILL`; the
-  default is 25 seconds. A replica that is killed without a signal leaves its space in
-  progress. On the first detailed status check after 12 hours without progress, CodeKB marks
-  it failed.
+  default is 25 seconds. A replica that is killed without a signal is noticed by the
+  others: they record its runs as failed with `failure_reason` `lease_expired` within the
+  lock lease (two minutes) plus the sweeper interval (one minute, see
+  [Coordination](configuration.md#coordination)). Every replica also sweeps once when it
+  starts. A run that has a checkpoint is resumed by the replica that finds it, unless
+  `CODEKB_REFRESH_RESUME_ENABLED` or `CODEKB_ANALYSIS_RESUME_ENABLED` is `false`. A stop
+  requested while such a run waits for its resume ends it stopped. Runs from a version
+  without locks are still marked failed on the first detailed status check after 12 hours
+  without progress.
 
 ### Audit log
 

@@ -1,4 +1,4 @@
-"""Ending runs whose replica is going away: the shutdown marking, and later the expired-lease sweep.
+"""Ending runs whose replica is gone: the shutdown marking and the expired-lease sweep.
 
 A run that holds a checkpoint is handed over, so another replica resumes it; any other run is
 recorded failed and its lock released.
@@ -8,11 +8,15 @@ from __future__ import annotations
 
 import logging
 import time
+import uuid
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, wait
+from dataclasses import dataclass
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from ..core.config import get_positive_int, require_config
-from .space_lock import LockLease, SpaceLock
+from .space_lock import LEASE_MARKER_PREFIX, LockLease, SpaceLock
 from .space_runs import STOPPABLE_OPERATIONS
 from .space_status_store import SpaceStatusStore
 
@@ -22,6 +26,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 SHUTDOWN_REASON = "shutdown"
+LEASE_EXPIRED_REASON = "lease_expired"
 _MAX_MARKING_THREADS = 16
 
 
@@ -118,3 +123,124 @@ def mark_runs_interrupted(service: "CodeKBService") -> int:
         deadline_seconds=get_positive_int("coordination.shutdown.deadline_seconds"),
     )
     return marker.mark_all()
+
+
+@dataclass(frozen=True)
+class SweepReport:
+    examined: int = 0
+    marked_failed: int = 0
+    resumed: int = 0
+    skipped_live: int = 0
+
+
+class LeaseSweeper:
+    """Finds the leases that ran out and ends or resumes the runs they belonged to.
+
+    Several replicas may sweep at once: only the one whose take-over of an expired lease
+    succeeds acts on it.
+    """
+
+    name = "lease_sweeper"
+
+    def __init__(
+        self,
+        lock: SpaceLock,
+        status_store: SpaceStatusStore,
+        resume: Callable[[str, LockLease], None] | None,
+        *,
+        clock: Callable[[], datetime],
+        interval_seconds: int,
+    ) -> None:
+        self._lock = lock
+        self._status_store = status_store
+        self._resume = resume
+        self._clock = clock
+        self.interval_seconds = interval_seconds
+
+    def run_once(self) -> None:
+        self.sweep_once()
+
+    def sweep_once(self) -> SweepReport:
+        """Sweep every listed lease once. A space that cannot be read is left for the next sweep."""
+        counts = {"examined": 0, "marked_failed": 0, "resumed": 0, "skipped_live": 0}
+        for key in self._lock.store.list_keys(LEASE_MARKER_PREFIX):
+            space_id = key.removeprefix(LEASE_MARKER_PREFIX).removesuffix(".json")
+            counts["examined"] += 1
+            try:
+                outcome = self._sweep_space(space_id, key)
+            except Exception:
+                logger.error("sweeper.space_failed space=%s", space_id, exc_info=True)
+                continue
+            if outcome is not None:
+                counts[outcome] += 1
+        logger.info(
+            "sweeper.run examined=%d marked=%d resumed=%d",
+            counts["examined"],
+            counts["marked_failed"],
+            counts["resumed"],
+        )
+        return SweepReport(**counts)
+
+    def _sweep_space(self, space_id: str, marker_key: str) -> str | None:
+        record = self._lock.peek(space_id)
+        if record is None:
+            self._lock.store.delete(marker_key)
+            return None
+        if not record.is_expired(self._clock()):
+            return "skipped_live"
+        resumable = (
+            record.checkpoint
+            and record.operation in STOPPABLE_OPERATIONS
+            and self._resume is not None
+        )
+        # A resumed run keeps its id: the checkpoint and its run records are filed under it.
+        lease = self._lock.take_over_expired(
+            space_id,
+            record.operation,
+            record.run_id if resumable else uuid.uuid4().hex,
+            carry_stop_request=resumable,
+        )
+        if lease is None:
+            return None
+        action = "resume" if resumable else "mark_failed"
+        logger.warning(
+            "sweeper.lease_expired space=%s operation=%s expired_at=%s action=%s",
+            space_id,
+            record.operation,
+            record.expires_at.isoformat(),
+            action,
+        )
+        if resumable:
+            assert self._resume is not None
+            self._resume(space_id, lease)
+            return "resumed"
+        self._status_store.record_interrupted(
+            space_id,
+            record.operation,
+            interrupted=(
+                "interrupted: the container running it stopped "
+                f"(lease expired at {record.expires_at.isoformat()})"
+            ),
+            failure_reason=LEASE_EXPIRED_REASON,
+            resume_pending=False,
+        )
+        self._lock.release(lease)
+        return "marked_failed"
+
+
+def lease_sweeper_for(service: "CodeKBService") -> LeaseSweeper:
+    """The sweeper of this replica: it resumes checkpointed runs through the service."""
+
+    def resume(space_id: str, lease: LockLease) -> None:
+        if lease.record.operation == "refresh":
+            service.space_runs.resume_refresh(space_id, lease)
+        else:
+            service.space_runs.resume_analysis(space_id, lease)
+
+    return LeaseSweeper(
+        service.space_lock,
+        service.status_store,
+        resume,
+        clock=service.space_lock.now,
+        interval_seconds=get_positive_int("coordination.sweeper.interval_seconds"),
+    )

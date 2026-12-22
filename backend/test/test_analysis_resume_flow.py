@@ -23,7 +23,9 @@ from src.service.analysis_resume import restore_source
 from src.service.codekb_service import CodeKBService
 from src.service.errors import PipelineCapacityError
 from src.service.pipeline_pool import pipeline_pool
+from src.service.run_recovery import mark_runs_interrupted
 from test import codekb_service_characterization_support as support
+from test.run_recovery_support import sweep_only, wait_for_status
 from test.characterization import build_fixture_repo, normalise, zip_fixture_repo
 from test.codekb_service_characterization_support import (
     BUCKET,
@@ -642,3 +644,65 @@ def test_resumed_summarization_reports_progress_over_the_original_total(
 
     assert {total for _, total in reported} == {status["vector_count"]}
     assert max(done for done, _ in reported) == status["vector_count"]
+
+
+def test_the_sweeper_resumes_an_analysis_interrupted_by_a_killed_container(
+    service, git_remote, isolated_vector_store
+):
+    expected = uninterrupted_outcome(service, git_remote, isolated_vector_store)
+    space_id, _ = create_space_and_die(service, die_at="summarize")
+
+    report = sweep_only(service, space_id)
+
+    assert report.resumed == 1
+    wait_for_status(service, space_id, "READY")
+    assert outcome_of(service, space_id, isolated_vector_store, git_remote) == expected
+
+
+def test_an_analysis_handed_over_at_shutdown_is_resumed_by_another_replica(
+    service, git_remote, isolated_vector_store
+):
+    expected = uninterrupted_outcome(service, git_remote, isolated_vector_store)
+    space_id, _ = create_space_and_die(service, die_at="summarize")
+
+    assert mark_runs_interrupted(service) == 1
+    pending = read_status(service, space_id)
+    assert (pending["status"], pending["failure_reason"], pending["resume_pending"]) == (
+        "FAILED",
+        "shutdown",
+        True,
+    )
+    CodeKBService._instance = None
+    other_replica = CodeKBService.instance()
+    report = sweep_only(other_replica, space_id)
+
+    assert report.resumed == 1
+    status = wait_for_status(other_replica, space_id, "READY")
+    assert "resume_pending" not in status and "failure_reason" not in status
+    assert outcome_of(other_replica, space_id, isolated_vector_store, git_remote) == expected
+
+
+def test_stop_while_resume_pending_ends_stopped_without_model_call(
+    service, git_remote, mock_bedrock_runtime
+):
+    space_id, _ = create_space_and_die(service, die_at="summarize")
+    calls_before = model_calls(mock_bedrock_runtime)
+
+    outcome = service.space_runs.stop_run(space_id)
+    with patch("src.service.analysis_resume.pipeline_pool", side_effect=AssertionError):
+        report = sweep_only(service, space_id)
+
+    assert (outcome.stopping, outcome.operation) == (True, "analysis")
+    assert report.resumed == 1
+    status = read_status(service, space_id)
+    assert (status["status"], status["stop_reason"], status["failure_reason"]) == (
+        "FAILED",
+        "stopped",
+        "stopped",
+    )
+    assert status["error"] == "Analysis stopped by user."
+    assert "resume_pending" not in status
+    assert read_checkpoint(service, space_id) is None
+    assert [key for key in space_keys(service, space_id) if "/runs/" in key] == []
+    assert service.space_lock.peek(space_id) is None
+    assert model_calls(mock_bedrock_runtime) == calls_before

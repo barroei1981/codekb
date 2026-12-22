@@ -111,15 +111,18 @@ class SpaceStatusStore:
         """End a run that is still marked running as failed, because its container stopped.
 
         ``interrupted`` completes the sentence "<run> <interrupted>". A refresh ends
-        REFRESH_FAILED and a first analysis FAILED. Returns False, writing nothing, when the
-        space is not marked running. Frozen spaces can be written here: this is the freeze's own write.
+        REFRESH_FAILED and a first analysis FAILED. Also ends a run recorded failed with
+        resume_pending, whose resume will not happen. Returns False, writing nothing, when the
+        space is neither. Frozen spaces can be written here: this is the freeze's own write.
         """
         status = self._facade._read_status(space_id)
-        if status is None or status.get("status") not in _RUNNING_STATUSES:
+        if status is None or not (
+            status.get("status") in _RUNNING_STATUSES or status.get("resume_pending")
+        ):
             return False
         now = datetime.now(timezone.utc).isoformat()
         ended = {
-            **status,
+            **{field: value for field, value in status.items() if field != "resume_pending"},
             "space_id": space_id,
             "failure_reason": failure_reason,
             "updated_at": now,

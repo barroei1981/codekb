@@ -141,7 +141,7 @@ class AnalysisPipeline:
 
         except RunStopped as stopped:
             logger.info("[worker] Analysis stopped for %s at %s", space_id, stopped.safe_point)
-            self._end_failed(space_id, STOPPED_ANALYSIS_ERROR, stop_reason=STOPPED_REASON)
+            self.end_stopped(space_id)
         except Exception as e:
             lease_lost = isinstance(e, LockLost)
             logger.error(f"[worker] Pipeline failed for {space_id}: {e}", exc_info=True)
@@ -250,13 +250,19 @@ class AnalysisPipeline:
         ctx.statistics = (self._facade._read_status(space_id) or {})["statistics"]
         return ctx
 
+    def end_stopped(self, space_id: str, **extra_fields: str) -> None:
+        """Write the terminal status of an analysis a user stopped."""
+        self._end_failed(
+            space_id, STOPPED_ANALYSIS_ERROR, stop_reason=STOPPED_REASON, **extra_fields
+        )
+
     def _end_failed(self, space_id: str, error: str, **extra_fields: str) -> None:
         """Write the terminal FAILED status, keeping what the space already recorded."""
         existing = self._facade._read_status(space_id) or {}
         # Keep existing fields so git_url + authz survive; a fresh dict would
         # drop git_url and make a failed private repo look like a public zip.
         failed_status: dict[str, Any] = {
-            **existing,
+            **{field: value for field, value in existing.items() if field != "resume_pending"},
             "space_id": space_id,
             "status": "FAILED",
             "error": error,
