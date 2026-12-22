@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68.0.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "codekb-cli"
+# Placeholder only, like backend/pyproject.toml: releases are tracked by git tags and CHANGELOG.md.
+version = "0.0.0"
+description = "Command-line client for CodeKB, over its MCP endpoint"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=1.30.0,<2.0.0",
+    "httpx>=0.28.1",
+]
+
+[project.scripts]
+codekb = "codekb_cli.main:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "ruff>=0.14.14",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "W", "F"]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"

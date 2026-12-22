@@ -13,6 +13,12 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- `codekb` command-line client in `clients/cli` (a separate Python project, not in the container
+  image): `codekb login` signs in through the OAuth relay with PKCE and a loopback redirect
+  (optionally with a Client ID Metadata Document), `codekb spaces list` and
+  `codekb query <tool>` run the MCP tools and print text or JSON, `CODEKB_TOKEN` and
+  `CODEKB_URL` serve CI, and the exit code says what failed (1 usage, 2 authentication, 3
+  server or network). A packaged skill file describes the commands to an AI coding assistant.
 - Opt-in `CODEKB_AUTHN_MODE=proxy_jwt`: CodeKB takes identity from a signed JWT that your own
   proxy puts in a configured header (`CODEKB_AUTHN_PROXY_HEADER`, default `X-CodeKB-Identity`),
   verified against `CODEKB_AUTHN_PROXY_JWKS_URL`, `CODEKB_AUTHN_PROXY_ISSUER` and
