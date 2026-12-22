@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import Any
 
+from ..analysis.errors import LockLost
 from .pipeline_pool import PipelineSlot
 from .space_lock import LeaseKeeper, LockLease, RunControl, SpaceLock
+
+logger = logging.getLogger(__name__)
 
 
 @contextmanager
@@ -56,6 +60,9 @@ def _run_holding_lease(
         if stoppable:
             kwargs["control"] = RunControl(lock, lease, keeper, poll_seconds=lock.stop_poll_seconds)
         job(*args, **kwargs)
+    except LockLost:
+        # Raised by a status write after the lock was surrendered at shutdown: the run is over.
+        logger.info("run.lease_lost space=%s", lease.space_id)
     finally:
         keeper.stop()
         lock.release(keeper.lease)

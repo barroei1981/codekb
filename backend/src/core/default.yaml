@@ -189,6 +189,15 @@ analysis:
     # Override: CODEKB_ANALYSIS_RESUME_ENABLED.
     enabled: true
 
+# Refresh — continuing an interrupted refresh
+refresh:
+  resume:
+    # Whether a replica continues a refresh interrupted by a restart, a deployment or a
+    # killed container from its last completed phase. When false, an interrupted refresh
+    # ends REFRESH_FAILED.
+    # Override: CODEKB_REFRESH_RESUME_ENABLED.
+    enabled: true
+
 # Storage — S3 and S3 Vectors backends
 storage:
   backend: s3_vectors
@@ -578,3 +587,10 @@ coordination:
     # How often (seconds) a running operation checks whether a stop was requested.
     # Override: CODEKB_LOCK_STOP_POLL_SECONDS.
     stop_poll_seconds: 5
+
+  shutdown:
+    # Seconds a replica that received SIGTERM spends recording its running analyses and
+    # refreshes as failed before it exits. Keep the time between SIGTERM and SIGKILL at least
+    # 5 seconds above it.
+    # Override: CODEKB_SHUTDOWN_DEADLINE_SECONDS.
+    deadline_seconds: 20

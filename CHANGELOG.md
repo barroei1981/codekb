@@ -13,6 +13,13 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- A replica that receives `SIGTERM` records its running analyses and refreshes as failed
+  with `failure_reason` `shutdown` before it exits, within
+  `CODEKB_SHUTDOWN_DEADLINE_SECONDS` (default 20 seconds), and releases their locks. A run
+  that wrote a resume checkpoint is marked `resume_pending` and its lock is handed over so
+  another replica can continue it. The new setting `CODEKB_REFRESH_RESUME_ENABLED` switches
+  the hand-over of a refresh off. Each lock is listed under `run-leases/` in the
+  knowledge-base bucket.
 - Space lock core: a per-space lease kept in the knowledge-base bucket with S3
   conditional writes, with its settings `CODEKB_LOCK_LEASE_SECONDS`,
   `CODEKB_LOCK_RENEW_SECONDS` and `CODEKB_LOCK_STOP_POLL_SECONDS` (see
