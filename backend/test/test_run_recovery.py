@@ -604,9 +604,8 @@ def test_the_service_sweeper_dispatches_a_checkpoint_to_the_resumer_of_its_kind(
 
 
 def test_the_sweeper_is_a_periodic_job_with_the_configured_interval(service):
-    [job] = periodic_jobs(service)
+    [job] = [job for job in periodic_jobs(service) if job.name == "lease_sweeper"]
 
-    assert job.name == "lease_sweeper"
     assert job.interval_seconds == 60
 
 

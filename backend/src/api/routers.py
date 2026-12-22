@@ -10,6 +10,7 @@ from .routes import (
     metrics,
     query,
     run_control,
+    schedules,
     search,
     spaces,
 )
@@ -21,6 +22,7 @@ def register_routers(app: FastAPI) -> None:
     app.include_router(analysis.router, prefix="/api/spaces", tags=["analysis"])
     app.include_router(query.router, prefix="/api/spaces", tags=["query"])
     app.include_router(run_control.router, prefix="/api/spaces", tags=["run-control"])
+    app.include_router(schedules.router, prefix="/api/spaces", tags=["schedules"])
     app.include_router(metrics.router, prefix="/api/metrics", tags=["metrics"])
     app.include_router(search.router, prefix="/api/search", tags=["search"])
     app.include_router(agent.router, prefix="/api/agent", tags=["agent"])

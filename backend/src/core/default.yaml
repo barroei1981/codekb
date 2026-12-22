@@ -597,6 +597,25 @@ coordination:
     # Override: CODEKB_SWEEPER_INTERVAL_SECONDS.
     interval_seconds: 60
 
+  scheduler:
+    # Whether this replica starts the scheduled refreshes that are due. Schedules are set per
+    # space through PUT /api/spaces/{id}/schedule. A deployment with no replica running at a
+    # slot's time runs no refresh for it.
+    # Override: CODEKB_SCHEDULER_ENABLED.
+    enabled: true
+
+    # How often (seconds) a replica checks which scheduled refreshes are due.
+    # Override: CODEKB_SCHEDULER_TICK_SECONDS.
+    tick_seconds: 60
+
+    # A slot missed by more than this many seconds (no replica was running) is not run later.
+    # Override: CODEKB_SCHEDULER_CATCH_UP_SECONDS.
+    catch_up_seconds: 300
+
+    # Days the records of past slots are kept, per space.
+    # Override: CODEKB_SCHEDULER_SLOT_RETENTION_DAYS.
+    slot_retention_days: 7
+
   shutdown:
     # Seconds a replica that received SIGTERM spends recording its running analyses and
     # refreshes as failed before it exits. Keep the time between SIGTERM and SIGKILL at least

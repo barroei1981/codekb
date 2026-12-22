@@ -90,6 +90,10 @@ ENV_OVERRIDES: Dict[str, str] = {
     "CODEKB_LOCK_RENEW_SECONDS": "coordination.lock.renew_seconds",
     "CODEKB_LOCK_STOP_POLL_SECONDS": "coordination.lock.stop_poll_seconds",
     "CODEKB_SWEEPER_INTERVAL_SECONDS": "coordination.sweeper.interval_seconds",
+    "CODEKB_SCHEDULER_ENABLED": "coordination.scheduler.enabled",
+    "CODEKB_SCHEDULER_TICK_SECONDS": "coordination.scheduler.tick_seconds",
+    "CODEKB_SCHEDULER_CATCH_UP_SECONDS": "coordination.scheduler.catch_up_seconds",
+    "CODEKB_SCHEDULER_SLOT_RETENTION_DAYS": "coordination.scheduler.slot_retention_days",
     "CODEKB_SHUTDOWN_DEADLINE_SECONDS": "coordination.shutdown.deadline_seconds",
     # Local source cache. The root is deliberately not configurable — see
     # SOURCE_CACHE_ROOT in service/source_provider.py.
@@ -170,6 +174,7 @@ BOOL_ENV_VARS: set = {
     "CODEKB_REQUIRE_AUTHORIZATION",
     "CODEKB_ANALYSIS_RESUME_ENABLED",
     "CODEKB_REFRESH_RESUME_ENABLED",
+    "CODEKB_SCHEDULER_ENABLED",
 }
 
 # Environment variables that EXTEND a list-valued config key instead of

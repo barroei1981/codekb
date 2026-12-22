@@ -133,6 +133,10 @@ the interrupted run, or resumes it when it wrote a checkpoint.
 | `CODEKB_LOCK_RENEW_SECONDS` | `30` | Seconds between lock renewals by a running operation |
 | `CODEKB_LOCK_STOP_POLL_SECONDS` | `5` | Seconds between a running operation's checks for a stop request |
 | `CODEKB_SWEEPER_INTERVAL_SECONDS` | `60` | Seconds between the sweeps in which a replica looks for runs whose lock ran out because their container died. A run is ended within `CODEKB_LOCK_LEASE_SECONDS` plus this long |
+| `CODEKB_SCHEDULER_ENABLED` | `true` | You do not want this replica to start scheduled refreshes. At least one replica with it on must be running at a slot's time |
+| `CODEKB_SCHEDULER_TICK_SECONDS` | `60` | Seconds between the checks for scheduled refreshes that are due |
+| `CODEKB_SCHEDULER_CATCH_UP_SECONDS` | `300` | A slot missed by more than this many seconds because no replica was running is not run later. Raise it to tolerate longer restarts |
+| `CODEKB_SCHEDULER_SLOT_RETENTION_DAYS` | `7` | Days the records of past slots (`spaces/<id>/schedule-slots/`) are kept |
 | `CODEKB_SHUTDOWN_DEADLINE_SECONDS` | `20` | Seconds a replica that received `SIGTERM` spends recording its running analyses and refreshes as failed (reason `shutdown`) before it exits. Give the container at least 5 seconds more between `SIGTERM` and `SIGKILL` |
 | `CODEKB_REFRESH_RESUME_ENABLED` | `true` | You want a refresh interrupted by a shutdown, a restart or a killed container to end `REFRESH_FAILED` instead of continuing from its last completed phase on another replica |
 | `CODEKB_ANALYSIS_RESUME_ENABLED` | `true` | You want an interrupted first analysis (restart, deployment, killed container) to end `FAILED` as before instead of continuing from its last completed phase on another replica |
