@@ -269,6 +269,20 @@ authn:
     # Accepted signature algorithms (asymmetric only). Env: CODEKB_AUTHN_PROXY_ALGORITHMS,
     # comma-separated; it replaces this list.
     algorithms: [RS256, ES256]
+  # Public host name of the deployment (env CODEKB_PUBLIC_DOMAIN).
+  public_domain: null
+  cognito:
+    # Sign-in settings, see docs/deployment.md#sign-in.
+    user_pool_id: null  # CODEKB_COGNITO_USER_POOL_ID
+    # CODEKB_COGNITO_REGION. When unset, storage.s3.region is used.
+    region: null
+    domain_url: null  # CODEKB_COGNITO_DOMAIN_URL
+    mcp_client_id: null  # CODEKB_COGNITO_MCP_CLIENT_ID
+    # Comma-separated app client IDs accepted as the token audience
+    # (CODEKB_COGNITO_APP_CLIENT_IDS).
+    app_client_ids: ""
+    # Federated provider to send users to (CODEKB_COGNITO_IDP_NAME). Empty means unset.
+    idp_name: null
 
 # MCP sign-in relay: the pending sign-ins that let the callback land on any replica.
 oauth:
@@ -289,6 +303,15 @@ oauth:
     # Seconds a validated document is reused before it is fetched again.
     # Override: CODEKB_OAUTH_CIMD_CACHE_SECONDS.
     cache_seconds: 300
+
+# HTTP server.
+server:
+  # Path prefix the app is served under (env CODEKB_ROOT_PATH). Empty means none.
+  root_path: ""
+  # Bind address and port of the `codekb-api` dev entry point only; the container
+  # starts uvicorn itself (env CODEKB_BIND_HOST, CODEKB_BIND_PORT).
+  bind_host: "127.0.0.1"
+  bind_port: 8000
 
 # Space authorization: access follows the caller's git permission. On by default.
 authz:
@@ -516,6 +539,9 @@ pricing:
 # Policy reaches the document it needs to protect without depending on any
 # particular infra. Every value here is overridable via CODEKB_SECURITY_* env vars.
 security:
+  # Extra host names accepted in the Host header, comma or whitespace separated,
+  # besides loopback (env CODEKB_TRUSTED_HOSTS).
+  trusted_hosts: ""
   headers:
     # Master switch. When false, no security headers are added.
     enabled: true
@@ -555,6 +581,12 @@ security:
     # HTTPS-only deployment on a dedicated host, set e.g.:
     #   "max-age=31536000; includeSubDomains"
     hsts: ""
+
+# Git
+git:
+  # Hosts CodeKB may clone from, comma or whitespace separated (env
+  # CODEKB_ALLOWED_GIT_HOSTS). Empty rejects every host, so Git URLs are disabled.
+  allowed_hosts: ""
 
 # Feature flags
 #

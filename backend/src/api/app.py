@@ -6,7 +6,6 @@ AWS:                   ECS Fargate running the same uvicorn command
 """
 
 import logging
-import os
 import time
 from pathlib import Path
 
@@ -26,6 +25,7 @@ from .oauth_relay import (  # noqa: F401  (the redirect helpers stay importable 
     _LOOPBACK_HOSTS,
     _is_redirect_allowed,
     _safe_base_url,
+    _trusted_request_hosts,
     register_oauth_relay,
 )
 from .routers import register_routers
@@ -549,7 +549,7 @@ class _RootPathStripMiddleware:
 # ASGI entrypoint. The FastAPI instance above stays `app` for route/middleware
 # registration and tests; uvicorn serves this wrapped object. When
 # CODEKB_ROOT_PATH is empty the wrapper delegates straight through.
-app = _RootPathStripMiddleware(app, os.environ.get("CODEKB_ROOT_PATH", ""))
+app = _RootPathStripMiddleware(app, get_config("server.root_path", ""))
 
 
 def main() -> None:
@@ -559,6 +559,6 @@ def main() -> None:
     # Loopback by default: this dev entry point runs with reload on the host.
     # The container image starts uvicorn itself (see the Dockerfile), where the
     # published port is the boundary. Set CODEKB_BIND_HOST to bind elsewhere.
-    host = os.environ.get("CODEKB_BIND_HOST", "127.0.0.1")
-    port = int(os.environ.get("CODEKB_BIND_PORT", "8000"))
+    host = get_config("server.bind_host", "127.0.0.1")
+    port = int(get_config("server.bind_port", 8000))
     uvicorn.run("src.api.app:app", host=host, port=port, reload=True)

@@ -23,6 +23,7 @@ from src.service.codekb_service import CodeKBService
 from src.core.file_utils import discard_directory
 from src.service.pipeline_pool import pipeline_pool
 from src.service.source_provider import SOURCE_CACHE_ROOT
+from test.config_reload_support import set_env_and_reload_config
 from test.bedrock_fakes import FakeBody, anthropic_bytes
 from test.characterization import (
     StatusRecorder,
@@ -290,7 +291,7 @@ def create_ready_space(tmp_path, mock_s3, service) -> str:
 def serve_git_url_from_local_repository(tmp_path, monkeypatch):
     """Serve GIT_URL from a local repository without touching the network."""
     repository = build_fixture_repo(tmp_path / "remote", FIXTURE_FILES)
-    monkeypatch.setenv("CODEKB_ALLOWED_GIT_HOSTS", GIT_HOST)
+    set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", GIT_HOST)
     real_getaddrinfo = socket.getaddrinfo
     real_run = subprocess.run
 

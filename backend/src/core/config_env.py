@@ -61,11 +61,21 @@ ENV_OVERRIDES: Dict[str, str] = {
     "CODEKB_COGNITO_REGION": "authn.cognito.region",
     "CODEKB_COGNITO_DOMAIN_URL": "authn.cognito.domain_url",
     "CODEKB_COGNITO_MCP_CLIENT_ID": "authn.cognito.mcp_client_id",
+    "CODEKB_COGNITO_APP_CLIENT_IDS": "authn.cognito.app_client_ids",
+    "CODEKB_COGNITO_IDP_NAME": "authn.cognito.idp_name",
+    "CODEKB_PUBLIC_DOMAIN": "authn.public_domain",
     # Security response headers
     "CODEKB_SECURITY_HEADERS_ENABLED": "security.headers.enabled",
     "CODEKB_SECURITY_CSP": "security.headers.content_security_policy",
     "CODEKB_SECURITY_CSP_REPORT_ONLY": "security.headers.csp_report_only",
     "CODEKB_SECURITY_HSTS": "security.headers.hsts",
+    "CODEKB_TRUSTED_HOSTS": "security.trusted_hosts",
+    # HTTP server
+    "CODEKB_ROOT_PATH": "server.root_path",
+    "CODEKB_BIND_HOST": "server.bind_host",
+    "CODEKB_BIND_PORT": "server.bind_port",
+    # Git hosts
+    "CODEKB_ALLOWED_GIT_HOSTS": "git.allowed_hosts",
     # Feature flags
     "CODEKB_ZIP_UPLOAD_ENABLED": "features.zip_upload_enabled",
     "CODEKB_ALLOW_CREDENTIALS_IN_GIT_URL": "features.allow_credentials_in_git_url",
@@ -195,6 +205,7 @@ STRICT_INT_ENV_VARS: set = workload_int_env_vars()
 # setting inherits instead of becoming "". An env var can't express YAML
 # null, and per-workload LLM settings rely on inheritance.
 EMPTY_IS_UNSET_ENV_VARS: set = {
+    "CODEKB_COGNITO_IDP_NAME",
     *defaults_env_overrides(),
     *workload_env_overrides(),
 }

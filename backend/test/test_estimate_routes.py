@@ -7,6 +7,7 @@ import pytest
 from fastapi import FastAPI
 from starlette.testclient import TestClient
 
+from test.config_reload_support import set_env_and_reload_config
 import src.api.auth as auth_mod
 import src.api.routes.estimates as estimate_routes
 from src.api.app import authz_exception_handler, pipeline_capacity_exception_handler
@@ -165,7 +166,7 @@ def test_exactly_one_of_git_url_and_estimate_id_is_required(client, body):
 
 
 def test_a_url_the_service_refuses_is_a_400(client, monkeypatch):
-    monkeypatch.setenv("CODEKB_ALLOWED_GIT_HOSTS", "git.example.test")
+    set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", "git.example.test")
 
     refused = client.post(
         "/api/spaces/estimate", json={"git_url": "https://elsewhere.example.org/a/b.git"}

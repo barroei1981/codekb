@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-import os
 from urllib.parse import urlparse
 
-from ..core.config import require_config
+from ..core.config import get_config, require_config
 from .errors import ServiceError
 from .outbound_address_policy import _assert_git_host_resolves_safely
 
@@ -17,13 +16,13 @@ _ALLOWED_GIT_HOSTS_ENV = "CODEKB_ALLOWED_GIT_HOSTS"
 
 
 def _allowed_git_hosts() -> frozenset[str]:
-    """Parse the required host allowlist from the environment.
+    """Parse the required host allowlist from the configuration.
 
     Empty when unset. validate_git_url treats an empty allowlist as fail-closed
     (reject every host), not as "no restriction". Hosts are lowercased; commas
     and whitespace both act as separators.
     """
-    raw = os.environ.get(_ALLOWED_GIT_HOSTS_ENV, "")
+    raw = get_config("git.allowed_hosts", "")
     tokens = raw.replace(",", " ").split()
     return frozenset(t.strip().lower() for t in tokens if t.strip())
 
