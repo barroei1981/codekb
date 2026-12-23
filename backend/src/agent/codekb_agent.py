@@ -24,12 +24,12 @@ from ..service.codekb_service import QUERYABLE_STATUSES, CodeKBService
 from ..core.logging_utils import get_logger, format_payload
 from ..core.token_usage import from_strands_metrics, pricing_url
 from ..core.config import require_config
-from ..core.llm_settings import Workload, anthropic_request_fields, settings_error_from_bedrock
+from ..core.llm_settings import Workload, anthropic_request_fields
 from ..core.model_client import strands_model
 from ..core.llm_settings import resolve as resolve_llm_settings
 from .answer_usage import AnswerUsage
 from .prompts import build_system_prompt
-from .stream_events import stop_model, tool_result_text
+from .stream_events import log_failed_query_usage, log_settings_error, stop_model, tool_result_text
 from ..core.prompt_spotlighting import wrap_untrusted_fields
 
 logger = get_logger(__name__)
@@ -475,6 +475,7 @@ def run_agent_query(
                 }
             ),
         )
+    agent = None
     try:
         llm = resolve_llm_settings(Workload.CHAT, model_id)
         agent = create_agent(space_ids, mode=mode, history=history, model_id=model_id)
@@ -493,7 +494,9 @@ def run_agent_query(
             logger.debug("Agent query full response:\n%s", format_payload(response_text))
         return response_text, updated_history, token_usage
     except Exception as e:
-        _log_settings_error(e, model_id)
+        log_settings_error(e, model_id)
+        if agent is not None:
+            log_failed_query_usage(agent, llm.model_id)
         logger.error(f"Agent query failed for spaces {space_ids or '<all>'}: {e}", exc_info=True)
         raise
 
@@ -664,7 +667,7 @@ async def stream_agent_query(
                 )
                 yield f"event: done\ndata: {done_data}\n\n"
     except Exception as e:
-        if _log_settings_error(e, model_id):
+        if log_settings_error(e, model_id):
             # The details (model, env var) are for operators, so they stay in
             # the log; the user gets what happened and who can fix it.
             message = (
@@ -674,26 +677,9 @@ async def stream_agent_query(
         else:
             message = str(e)
         logger.error(f"Agent stream failed: {e}", exc_info=True)
-        error_data = json.dumps({"error": message})
+        spent = usage.failed()
+        error_data = json.dumps({"error": message, **({"token_usage": spent} if spent else {})})
         yield f"event: error\ndata: {error_data}\n\n"
     except (asyncio.CancelledError, GeneratorExit):
         await stop_model(agent, events, usage)
         raise
-
-
-def _log_settings_error(exc: BaseException, model_id: str | None = None) -> bool:
-    """Log a clear error if ``exc`` is Bedrock rejecting the chat settings.
-
-    Returns True when it was. Resolving again is cheap and matches the settings
-    the agent was built with, since configuration doesn't change at runtime.
-    """
-    try:
-        settings_error = settings_error_from_bedrock(
-            exc, resolve_llm_settings(Workload.CHAT, model_id)
-        )
-    except Exception:  # pragma: no cover - never mask the original failure
-        return False
-    if settings_error is None:
-        return False
-    logger.error(str(settings_error))
-    return True

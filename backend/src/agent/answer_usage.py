@@ -17,7 +17,7 @@ class AnswerUsage:
     """What the model calls of one answer have used so far.
 
     Bedrock reports a call's usage at the end of its stream. A finished call is therefore exact,
-    and a call that was stopped has no reported usage at all: it is estimated, and marked so.
+    and a call that was stopped or broke off has none: it is estimated, and marked so.
     """
 
     def __init__(self) -> None:
@@ -25,7 +25,10 @@ class AnswerUsage:
         self._model_id = ""
         self._reported = TokenUsage()
         self._call_open = False
+        self._call_streaming = False
         self._streamed: list[str] = []
+        # Calls that broke off mid-answer and were then tried again.
+        self._abandoned = {"input": 0, "output": 0}
 
     def bind(self, agent: Agent, model_id: str) -> None:
         self._agent = agent
@@ -34,12 +37,16 @@ class AnswerUsage:
     def observe(self, event: dict[str, Any]) -> None:
         """Take in one event of ``Agent.stream_async``."""
         if event.get("start_event_loop"):
+            self._abandon_streaming_call()
             self._call_open = True
             self._streamed = []
         chunk = event.get("event")
         if not isinstance(chunk, dict):
             return
-        if "contentBlockDelta" in chunk:
+        if "messageStart" in chunk:
+            self._abandon_streaming_call()
+            self._call_open = self._call_streaming = True
+        elif "contentBlockDelta" in chunk:
             delta = chunk["contentBlockDelta"]["delta"]
             self._streamed.append(
                 delta.get("text")
@@ -54,15 +61,37 @@ class AnswerUsage:
                 input=reported.get("inputTokens", 0),
                 output=reported.get("outputTokens", 0),
             )
-            self._call_open = False
+            self._call_open = self._call_streaming = False
+
+    def _abandon_streaming_call(self) -> None:
+        if not self._call_streaming:
+            return
+        for side, tokens in (self._open_call_estimate() or {}).items():
+            self._abandoned[side] += tokens
+        self._call_streaming = False
+        self._streamed = []
 
     def stopped(self) -> dict[str, Any] | None:
         """The usage of an answer stopped now; None when no model call was made.
 
         ``estimated`` names the part of the totals that the provider did not report.
         """
+        return self._record(self._call_open)
+
+    def failed(self) -> dict[str, Any] | None:
+        """The usage of an answer that failed now, as ``stopped`` reports it.
+
+        A call that was refused before it streamed anything is not billed, so not estimated.
+        """
+        return self._record(self._call_streaming)
+
+    def _record(self, include_open_call: bool) -> dict[str, Any] | None:
         usage = TokenUsage().merge(self._reported)
-        estimate = self._open_call_estimate()
+        estimate = dict(self._abandoned)
+        for side, tokens in ((include_open_call and self._open_call_estimate()) or {}).items():
+            estimate[side] += tokens
+        if not any(estimate.values()):
+            estimate = {}
         if estimate:
             usage.add(self._model_id, **estimate)
         if usage.is_empty():
@@ -73,7 +102,7 @@ class AnswerUsage:
         return record
 
     def _open_call_estimate(self) -> dict[str, int] | None:
-        if not self._call_open or self._agent is None:
+        if self._agent is None:
             return None
         request = json.dumps(
             [

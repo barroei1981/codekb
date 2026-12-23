@@ -2218,6 +2218,8 @@ exports[`CreateSpace duplicate detection > lists the matching spaces in a modal 
 </div>"
 `;
 
+exports[`CreateSpace git validation > accepts a subdomain of an allowed host 1`] = `"<div />"`;
+
 exports[`CreateSpace git validation > refuses a host that is not on the allowed list 1`] = `
 "<div>
   <div

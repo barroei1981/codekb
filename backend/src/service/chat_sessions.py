@@ -101,6 +101,7 @@ class ChatSessions:
         stopped: bool,
         token_usage: dict[str, Any] | None,
         new_chat_id: str | None = None,
+        failed: bool = False,
     ) -> str:
         """Save the conversation after an answer and return the chat id.
 
@@ -129,6 +130,7 @@ class ChatSessions:
             updated_at=now,
             history=history,
             stopped=stopped,
+            failed=failed,
             token_usage=token_usage,
             # A chat saved before totals were kept has only its last answer's usage.
             usage_total=_added_usage(chat.get("usage_total", chat.get("token_usage")), token_usage),
@@ -152,6 +154,7 @@ class ChatSessions:
                 "updated_at",
                 "history",
                 "stopped",
+                "failed",
                 "token_usage",
                 "usage_total",
                 "mode",
@@ -223,7 +226,8 @@ async def persist_chat_stream(
     """Pass every event through and save the chat when the answer ends.
 
     The done event gains ``chat_id``; when the save fails it gains ``chat_saved: false``
-    instead, so the answer on screen is never lost. An error event saves nothing. A client
+    instead, so the answer on screen is never lost. An error event that reports token usage
+    saves the chat too, marked failed, and gains ``chat_id``; one without saves nothing. A client
     that goes away before either gets the text streamed so far saved, marked stopped. A new
     chat's id is sent first, in a chat event, because such a client never sees a done event.
     """
@@ -239,8 +243,27 @@ async def persist_chat_stream(
                 text = _payload_of("text", event)
                 if text is not None:
                     answer_parts.append(text["text"])
-                answer_ended = _payload_of("error", event) is not None
-                yield event
+                failure = _payload_of("error", event)
+                answer_ended = failure is not None
+                if failure is None or "token_usage" not in failure:
+                    yield event
+                    continue
+                try:
+                    failure["chat_id"] = await asyncio.to_thread(
+                        sessions.save_answer,
+                        subject,
+                        chat_id,
+                        turn,
+                        "".join(answer_parts),
+                        False,
+                        failure["token_usage"],
+                        new_chat_id,
+                        True,
+                    )
+                except (ConditionalStoreError, ChatNotFoundError):
+                    logger.error("chat not saved", extra={"chat_id": chat_id}, exc_info=True)
+                    failure["chat_saved"] = False
+                yield f"event: error\ndata: {json.dumps(failure)}\n\n"
                 continue
             answer_ended = True
             try:
