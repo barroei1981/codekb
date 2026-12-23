@@ -15,6 +15,7 @@ import Alert from "@cloudscape-design/components/alert";
 import ProgressBar from "@cloudscape-design/components/progress-bar";
 import { ApiError, GIT_CREDS_PATH, type AnalysisStatus } from "../../api/client";
 import { Breadcrumbs } from "./Breadcrumbs";
+import { TokenConsumptionTable } from "./TokenConsumptionTable";
 import { SpaceStatusIndicator } from "../../components/SpaceStatusIndicator";
 import { buildPipelineItems, getPipelineColumnDefs, PIPELINE_STEP_ORDER, REFRESH_STEP_ORDER } from "./PipelineSteps";
 import { BusinessContextPanel } from "./BusinessRelevance";
@@ -270,6 +271,9 @@ export function FailedView({ spaceId, status, flash, navigate, setDeleteVisible,
             )}
           </SpaceBetween>
         </Container>
+      )}
+      {status?.token_usage && (
+        <TokenConsumptionTable usage={status.token_usage} pricingUrl={status.pricing_url} model={status.bedrock_model} />
       )}
       {deleteModal}
     </SpaceBetween>
