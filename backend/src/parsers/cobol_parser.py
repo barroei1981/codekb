@@ -1,4 +1,4 @@
-"""COBOL parser: programs, sections and paragraphs, and what each PERFORMs.
+"""COBOL parser: programs, sections and paragraphs, and what each PERFORMs; copybooks.
 
 The grammar reads fixed-format source only. It has no node that holds the statements of a
 section or paragraph, so each one runs from its header to the line before the next header,
@@ -18,7 +18,8 @@ from ..core.models import (
     ParseDiagnostic,
     ParseDiagnosticKind,
 )
-from .base_parser import BaseLanguageParser
+from .base_parser import BaseLanguageParser, PreparedSource
+from .cobol_copybook import WrappedFragment, copybook_components, is_copybook, wrap_fragment
 
 logger = get_logger(__name__)
 
@@ -31,7 +32,16 @@ class CobolParser(BaseLanguageParser):
 
     def __init__(self) -> None:
         self._diagnostics: List[ParseDiagnostic] = []
-        self._file_path = Path()
+        # Set while the file being read is a copybook, from prepare_source to extraction.
+        self._fragment: Optional[WrappedFragment] = None
+
+    def prepare_source(self, source_code: bytes) -> PreparedSource:
+        self._fragment = wrap_fragment(source_code) if is_copybook(source_code) else None
+        if self._fragment is None:
+            return PreparedSource(source_code, None, [])
+        return PreparedSource(
+            self._fragment.source, None, [], line_offset=self._fragment.header_lines
+        )
 
     def get_call_node_types(self) -> List[str]:
         return ["label"]
@@ -52,6 +62,8 @@ class CobolParser(BaseLanguageParser):
         self, root_node: Any, source_code: bytes, file_path: Path
     ) -> List[Component]:
         self._file_path = file_path
+        if self._fragment is not None:
+            return copybook_components(self, root_node, self._fragment, file_path)
         return self._program_components(root_node, file_path)
 
     def extract_function_parameters(
@@ -108,7 +120,7 @@ class CobolParser(BaseLanguageParser):
         for index, header in enumerate(headers):
             kind = _HEADERS[header.type]
             words = self._get_node_text_simple(header).replace(".", " ").split()
-            header_name = self._valid_name(header, words[0] if words else "")
+            header_name = self.valid_name(header, words[0] if words else "")
             if header_name is None:
                 continue
             component_id = self.make_id(file_path, header_name, parent_local_id=program_id)
@@ -134,24 +146,43 @@ class CobolParser(BaseLanguageParser):
         decorators: List[str],
         parent_id: Optional[str],
     ) -> Component:
-        """A component from the line of ``node`` to ``end_line``, both included."""
-        end_line = max(end_line, node.start_point[0] + 1)
-        attributes = ComponentAttributes(
-            signature=signature,
-            line_count=end_line - node.start_point[0],
-            decorators=decorators,
-        )
-        component = self._create_component(
+        """A FUNCTION from the line of ``node`` to ``end_line``, both included."""
+        line = node.start_point[0] + 1
+        return self.cobol_component(
             component_id,
             ComponentType.FUNCTION,
-            node,
             self._file_path,
-            "cobol",
-            attributes,
+            (line, max(end_line, line)),
+            signature,
+            decorators,
             parent_id,
         )
-        component.end_line_number = end_line
-        return component
+
+    def cobol_component(
+        self,
+        component_id: str,
+        component_type: ComponentType,
+        file_path: Path,
+        lines: tuple[int, int],
+        signature: str,
+        decorators: List[str],
+        parent_id: Optional[str],
+    ) -> Component:
+        """A component over ``lines``, the first and the last, both included."""
+        return Component(
+            id=component_id,
+            type=component_type,
+            file_path=file_path,
+            line_number=lines[0],
+            end_line_number=lines[1],
+            language="cobol",
+            attributes=ComponentAttributes(
+                signature=signature,
+                line_count=lines[1] - lines[0] + 1,
+                decorators=decorators,
+            ),
+            parent_component=parent_id,
+        )
 
     def _headers(self, division: Any) -> List[Any]:
         """The section and paragraph headers of a procedure division, in source order."""
@@ -172,7 +203,7 @@ class CobolParser(BaseLanguageParser):
             for node in division.named_children:
                 if node.type == "program_name":
                     text = self._get_node_text_simple(node).strip("\"'")
-                    return self._valid_name(node, text)
+                    return self.valid_name(node, text)
         return None
 
     def _ended_names(self, program: Any) -> List[str]:
@@ -184,7 +215,7 @@ class CobolParser(BaseLanguageParser):
             if node.type == "program_name"
         ]
 
-    def _valid_name(self, node: Any, text: str) -> Optional[str]:
+    def valid_name(self, node: Any, text: str) -> Optional[str]:
         """``text`` upper-cased, or None with a diagnostic when it is not a COBOL name."""
         name = text.upper()
         if _NAME.fullmatch(name):

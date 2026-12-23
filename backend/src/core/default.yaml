@@ -94,7 +94,7 @@ analysis:
         - "*.gr.dart"
         - "*.mocks.dart"
     cobol:
-      # Fixed-format source. .cpy files that hold a program are parsed; copybooks are not yet.
+      # Fixed-format source. A file without an IDENTIFICATION DIVISION is indexed as a copybook.
       extensions: [".cbl", ".cob", ".cobol", ".cpy"]
       parser: "tree-sitter-language-pack"
     jcl:

@@ -5,6 +5,7 @@ This module provides a wrapper around Tree-sitter parsers for parsing
 source code files and extracting structural information.
 """
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Dict, Any, Set, Optional
 import re
@@ -238,8 +239,10 @@ class TreeSitterWrapper:
             # Parse with Tree-sitter
             parser = self.parsers[language]
             parse_errors = []
+            line_offset = 0
             if language_parser is not None:
                 prepared = language_parser.prepare_source(source_code)
+                line_offset = prepared.line_offset
                 source_code, parse_errors = prepared.source, prepared.errors
                 parser = prepared.parser or parser
             try:
@@ -288,6 +291,11 @@ class TreeSitterWrapper:
             # this was already visiting every node for `node_count`, so collection
             # is folded in rather than added as a second walk.
             node_count, diagnostics = self._count_nodes_and_diagnostics(root_node, file_path)
+            if line_offset:
+                diagnostics = [
+                    replace(diagnostic, line=max(diagnostic.line - line_offset, 1))
+                    for diagnostic in diagnostics
+                ]
             if parser_diagnostics:
                 # One channel, kept in document order: a reader of this list
                 # does not have to know which producer found what.

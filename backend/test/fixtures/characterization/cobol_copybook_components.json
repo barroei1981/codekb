@@ -1,0 +1,234 @@
+{
+  "components": [
+    {
+      "decorators": [
+        "copybook"
+      ],
+      "file": "CUSTREC.cpy",
+      "id": "CUSTREC",
+      "lines": [
+        1,
+        14
+      ],
+      "signature": "COPYBOOK CUSTREC",
+      "type": "function"
+    },
+    {
+      "decorators": [],
+      "file": "CUSTREC.cpy",
+      "id": "CUSTREC.CUST-COUNT",
+      "lines": [
+        14,
+        14
+      ],
+      "signature": "77 CUST-COUNT PIC 9(4)",
+      "type": "variable"
+    },
+    {
+      "decorators": [],
+      "file": "CUSTREC.cpy",
+      "id": "CUSTREC.CUSTOMER-RECORD",
+      "lines": [
+        2,
+        13
+      ],
+      "signature": "01 CUSTOMER-RECORD 66 CUST-KEY RENAMES CUST-ID",
+      "type": "class"
+    },
+    {
+      "decorators": [],
+      "file": "CUSTREC.cpy",
+      "id": "CUSTREC.CUSTOMER-RECORD.CUST-BALANCES",
+      "lines": [
+        9,
+        9
+      ],
+      "signature": "05 CUST-BALANCES PIC S9(7)V99 OCCURS 12 TIMES",
+      "type": "variable"
+    },
+    {
+      "decorators": [],
+      "file": "CUSTREC.cpy",
+      "id": "CUSTREC.CUSTOMER-RECORD.CUST-ID",
+      "lines": [
+        3,
+        3
+      ],
+      "signature": "05 CUST-ID PIC 9(8)",
+      "type": "variable"
+    },
+    {
+      "decorators": [],
+      "file": "CUSTREC.cpy",
+      "id": "CUSTREC.CUSTOMER-RECORD.CUST-ID-ALPHA",
+      "lines": [
+        10,
+        10
+      ],
+      "signature": "05 CUST-ID-ALPHA PIC X REDEFINES CUST-STATUS",
+      "type": "variable"
+    },
+    {
+      "decorators": [],
+      "file": "CUSTREC.cpy",
+      "id": "CUSTREC.CUSTOMER-RECORD.CUST-NAME",
+      "lines": [
+        4,
+        6
+      ],
+      "signature": "05 CUST-NAME",
+      "type": "variable"
+    },
+    {
+      "decorators": [],
+      "file": "CUSTREC.cpy",
+      "id": "CUSTREC.CUSTOMER-RECORD.CUST-NAME.CUST-FIRST",
+      "lines": [
+        5,
+        5
+      ],
+      "signature": "10 CUST-FIRST PIC X(20)",
+      "type": "variable"
+    },
+    {
+      "decorators": [],
+      "file": "CUSTREC.cpy",
+      "id": "CUSTREC.CUSTOMER-RECORD.CUST-NAME.CUST-LAST",
+      "lines": [
+        6,
+        6
+      ],
+      "signature": "10 CUST-LAST PIC X(20)",
+      "type": "variable"
+    },
+    {
+      "decorators": [],
+      "file": "CUSTREC.cpy",
+      "id": "CUSTREC.CUSTOMER-RECORD.CUST-STATUS",
+      "lines": [
+        7,
+        8
+      ],
+      "signature": "05 CUST-STATUS PIC X",
+      "type": "variable"
+    },
+    {
+      "decorators": [],
+      "file": "CUSTREC.cpy",
+      "id": "CUSTREC.CUSTOMER-RECORD.CUST-STATUS.CUST-ACTIVE",
+      "lines": [
+        8,
+        8
+      ],
+      "signature": "88 CUST-ACTIVE VALUE 'A'",
+      "type": "constant"
+    },
+    {
+      "decorators": [],
+      "file": "CUSTREC.cpy",
+      "id": "CUSTREC.CUSTOMER-RECORD.FILLER#1",
+      "lines": [
+        11,
+        11
+      ],
+      "signature": "05 FILLER#1 PIC X(4)",
+      "type": "variable"
+    },
+    {
+      "decorators": [],
+      "file": "CUSTREC.cpy",
+      "id": "CUSTREC.CUSTOMER-RECORD.FILLER#2",
+      "lines": [
+        12,
+        12
+      ],
+      "signature": "05 FILLER#2 PIC X(2)",
+      "type": "variable"
+    },
+    {
+      "decorators": [
+        "copybook"
+      ],
+      "file": "FREEREC.cpy",
+      "id": "FREEREC",
+      "lines": [
+        1,
+        3
+      ],
+      "signature": "COPYBOOK FREEREC",
+      "type": "function"
+    },
+    {
+      "decorators": [
+        "copybook"
+      ],
+      "file": "NESTCOPY.cpy",
+      "id": "NESTCOPY",
+      "lines": [
+        1,
+        3
+      ],
+      "signature": "COPYBOOK NESTCOPY",
+      "type": "function"
+    },
+    {
+      "decorators": [],
+      "file": "NESTCOPY.cpy",
+      "id": "NESTCOPY.ORDER-RECORD",
+      "lines": [
+        1,
+        2
+      ],
+      "signature": "01 ORDER-RECORD",
+      "type": "class"
+    },
+    {
+      "decorators": [],
+      "file": "NESTCOPY.cpy",
+      "id": "NESTCOPY.ORDER-RECORD.ORDER-ID",
+      "lines": [
+        2,
+        2
+      ],
+      "signature": "05 ORDER-ID PIC 9(8)",
+      "type": "variable"
+    },
+    {
+      "decorators": [
+        "copybook"
+      ],
+      "file": "PROCFRAG.cpy",
+      "id": "PROCFRAG",
+      "lines": [
+        1,
+        3
+      ],
+      "signature": "COPYBOOK PROCFRAG",
+      "type": "function"
+    },
+    {
+      "decorators": [
+        "program"
+      ],
+      "file": "PROGINCPY.cpy",
+      "id": "PROGCPY",
+      "lines": [
+        1,
+        3
+      ],
+      "signature": "PROGRAM-ID. PROGCPY",
+      "type": "function"
+    },
+    {
+      "decorators": [],
+      "file": "PROGINCPY.cpy",
+      "id": "PROGCPY.MAIN-PARA",
+      "lines": [
+        4,
+        5
+      ],
+      "signature": "PARAGRAPH MAIN-PARA",
+      "type": "function"
+    }
+  ]
+}

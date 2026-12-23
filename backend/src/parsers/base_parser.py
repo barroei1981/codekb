@@ -67,6 +67,8 @@ class PreparedSource(NamedTuple):
     source: bytes
     parser: Optional[Any]
     errors: List[str]
+    # Lines put ahead of the file, which the grammar's line numbers have to be moved back by.
+    line_offset: int = 0
 
 
 class BaseLanguageParser(ABC):
