@@ -295,29 +295,30 @@ def _isolate_source_cache_root(request, tmp_path_factory, monkeypatch):
     yield
 
 
-PIPELINE_THREAD_PREFIX = "codekb-pipeline-"
-PIPELINE_THREAD_JOIN_TIMEOUT_SECONDS = 10.0
+BACKGROUND_THREAD_PREFIXES = ("codekb-pipeline-", "codekb-shutdown-mark", "lease-keeper-")
+BACKGROUND_THREAD_JOIN_TIMEOUT_SECONDS = 10.0
 
 
 @pytest.fixture(autouse=True)
-def _pipeline_threads_end_with_their_test():
-    """Fail a test that leaves a background pipeline thread running.
+def _background_threads_end_with_their_test():
+    """Fail a test that leaves a pipeline, shutdown-marking or lease-keeper thread running.
 
     A job thread logs "Pipeline finished" and releases its space lock after the
     job body returns, so a test that only waited for the job's own signal can end
     first. The thread then writes into a later test's captured logs, or releases
-    its lock against a mocked bucket that is already gone. Joining here, after the
-    test's own fixtures are undone, closes that window for every test.
+    its lock against a mocked bucket that is already gone. A marking thread past its
+    deadline deletes keys while a later test lists them, which moto raises as KeyError.
+    Joining here, after the test's own fixtures are undone, closes that window.
     """
     yield
-    deadline = time.monotonic() + PIPELINE_THREAD_JOIN_TIMEOUT_SECONDS
+    deadline = time.monotonic() + BACKGROUND_THREAD_JOIN_TIMEOUT_SECONDS
     still_running = []
     for thread in threading.enumerate():
-        if thread.name.startswith(PIPELINE_THREAD_PREFIX):
+        if thread.name.startswith(BACKGROUND_THREAD_PREFIXES):
             thread.join(max(0.0, deadline - time.monotonic()))
             if thread.is_alive():
                 still_running.append(thread.name)
-    assert not still_running, f"pipeline threads still running after the test: {still_running}"
+    assert not still_running, f"background threads still running after the test: {still_running}"
 
 
 @pytest.fixture(autouse=True)

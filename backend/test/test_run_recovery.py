@@ -20,6 +20,7 @@ from src.service.run_recovery import (
     mark_runs_interrupted,
 )
 from src.service.space_lock import LEASE_MARKER_PREFIX, SpaceLock, lease_marker_key
+from test.conftest import BACKGROUND_THREAD_PREFIXES
 
 SPACE_IDS = [*(f"a{index}" for index in range(10)), "r1", "s1", "o1", "m1", "fresh"]
 RUNNING_REFRESH_STEPS = [{"step": "parse_changed", "status": "in_progress"}]
@@ -243,8 +244,10 @@ def test_runs_unfinished_at_the_deadline_are_logged_and_left_to_the_sweeper(serv
     hold(service, lock, "a1", "analysis", checkpoint=False)
     release_marking = threading.Event()
     real_peek = lock.peek
+    marking_threads: list[str] = []
 
     def blocked_peek(space_id):
+        marking_threads.append(threading.current_thread().name)
         release_marking.wait(timeout=10)
         return real_peek(space_id)
 
@@ -255,6 +258,8 @@ def test_runs_unfinished_at_the_deadline_are_logged_and_left_to_the_sweeper(serv
         release_marking.set()
 
     assert "shutdown.mark.deadline_exceeded unfinished=1" in caplog.text
+    # The name conftest joins: this thread is still writing when the test returns.
+    assert marking_threads[0].startswith(BACKGROUND_THREAD_PREFIXES)
 
 
 def test_a_failing_store_does_not_raise_from_marking(service, lock, caplog):
