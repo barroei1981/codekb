@@ -28,6 +28,8 @@ logger = logging.getLogger(__name__)
 SHUTDOWN_REASON = "shutdown"
 LEASE_EXPIRED_REASON = "lease_expired"
 _MAX_MARKING_THREADS = 16
+# A marking thread can outlive mark_all, which waits no longer than the deadline.
+MARKING_THREAD_NAME_PREFIX = "codekb-shutdown-mark"
 
 
 def resume_enabled(operation: str) -> bool:
@@ -70,7 +72,10 @@ class ShutdownMarker:
         return marked
 
     def _mark_in_parallel(self, leases: list[LockLease]) -> int:
-        executor = ThreadPoolExecutor(max_workers=min(_MAX_MARKING_THREADS, len(leases)))
+        executor = ThreadPoolExecutor(
+            max_workers=min(_MAX_MARKING_THREADS, len(leases)),
+            thread_name_prefix=MARKING_THREAD_NAME_PREFIX,
+        )
         futures = [executor.submit(self._mark_one, lease) for lease in leases]
         finished, unfinished = wait(futures, timeout=self._deadline_seconds)
         executor.shutdown(wait=False, cancel_futures=True)

@@ -564,6 +564,8 @@ class TestMarkSpaceDeleting:
         codekb_service.mark_space_deleting("ready-to-delete-space")
 
         assert codekb_service._read_status("ready-to-delete-space").get("status") == "DELETING"
+        # The lock is held for delete_space, which this test never calls.
+        codekb_service.status_store.locks_held_across_calls.release("ready-to-delete-space")
 
 
 class TestComponentSource:
