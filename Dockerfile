@@ -70,6 +70,22 @@ COPY backend/src/core/default.yaml src/core/default.yaml
 # -c constraints.txt pins the fully-resolved tree to exact versions.
 RUN pip install --no-cache-dir -c constraints.txt .
 
+# The COBOL grammar is downloaded here, checked against a pinned checksum, and never at run time.
+# CODEKB_COBOL_GRAMMAR=disabled builds without it; a mirror is named by CODEKB_GRAMMAR_MANIFEST_URL.
+ARG CODEKB_COBOL_GRAMMAR=enabled
+ARG CODEKB_GRAMMAR_MANIFEST_URL=
+# Empty keeps the checksums pinned in grammar_fetch.py.
+ARG TSLP_BUNDLE_SHA256_X86_64=
+ARG TSLP_BUNDLE_SHA256_AARCH64=
+COPY backend/src/core/grammar_fetch.py /tmp/grammar_fetch.py
+RUN mkdir -p /opt/codekb/grammars && \
+    if [ "$CODEKB_COBOL_GRAMMAR" != "disabled" ]; then \
+        python /tmp/grammar_fetch.py --dest /opt/codekb/grammars --languages cobol \
+            ${TSLP_BUNDLE_SHA256_X86_64:+--bundle-sha256 "linux-x86_64=$TSLP_BUNDLE_SHA256_X86_64"} \
+            ${TSLP_BUNDLE_SHA256_AARCH64:+--bundle-sha256 "linux-aarch64=$TSLP_BUNDLE_SHA256_AARCH64"} \
+            ${CODEKB_GRAMMAR_MANIFEST_URL:+--manifest-url "$CODEKB_GRAMMAR_MANIFEST_URL"}; \
+    fi
+
 # ── Layer 2: the real source (changes often; the install above is cached) ─
 COPY backend/src/ src/
 
@@ -90,6 +106,11 @@ RUN dnf install -y python3.11 git shadow-utils && \
 # which exists here too.
 COPY --from=builder /opt/venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
+
+# Root-owned, so read-only to the app. Nothing fills the cache directory: nothing downloads.
+COPY --from=builder /opt/codekb/grammars /opt/codekb/grammars
+ENV TREE_SITTER_LANGUAGE_PACK_LIBS_DIR=/opt/codekb/grammars \
+    TREE_SITTER_LANGUAGE_PACK_CACHE_DIR=/tmp/codekb-grammar-cache
 
 WORKDIR /app
 

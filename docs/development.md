@@ -138,6 +138,26 @@ root**, not `backend/`. It has three stages:
    `backend/src/api/app.py` looks for it. The runtime has no compilers, and it
    runs as an unprivileged `codekb` user (uid 10001).
 
+The builder stage also downloads the COBOL grammar from the
+tree-sitter-language-pack release on github.com, checks the bundle against a
+pinned SHA-256 and passes only the COBOL library to the runtime stage. The running
+container downloads nothing.
+
+| Build argument | Value |
+| --- | --- |
+| `CODEKB_COBOL_GRAMMAR` | `disabled` to build without the grammar; COBOL files are then reported as skipped. Default `enabled` |
+| `CODEKB_GRAMMAR_MANIFEST_URL` | Manifest of a mirror, for a build host without access to github.com |
+| `TSLP_BUNDLE_SHA256_X86_64`, `TSLP_BUNDLE_SHA256_AARCH64` | Replace the checksums pinned in `backend/src/core/grammar_fetch.py` |
+
+A source run and the tests need the same library. Fetch it once from `backend/`
+(Linux on x86_64 or aarch64, or an Apple silicon Mac), then name the directory in
+the environment:
+
+```bash
+uv run python -m src.core.grammar_fetch --dest ~/.cache/codekb-grammars --languages cobol
+export TREE_SITTER_LANGUAGE_PACK_LIBS_DIR="$HOME/.cache/codekb-grammars"
+```
+
 Because the SPA is a build stage, the image always serves the UI. It cannot be
 built API-only, and there is no separate step to stage the frontend first.
 
