@@ -294,3 +294,13 @@ class TestRetrieveScoped:
         assert sorted(len(c) for c in chunks) == [50, 200]  # the two chunks
         # Global 3 nearest are the highest indices (smallest 1000-i), from chunk 2.
         assert [r["key"] for r in results] == ["s249::1", "s248::1", "s247::1"]
+
+    def test_equal_distances_from_one_query_are_ordered_by_key(self):
+        for stored in ([("a::2", 0.5), ("a::1", 0.5)], [("a::1", 0.5), ("a::2", 0.5)]):
+            client, _, _ = self._client({"a": stored})
+
+            results = client.retrieve_with_metadata_filter(
+                "q", {"space_id": {"$in": ["a"]}}, top_k=5
+            )
+
+            assert [r["key"] for r in results] == ["a::1", "a::2"]

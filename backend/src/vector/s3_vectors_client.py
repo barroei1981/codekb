@@ -29,6 +29,11 @@ def _log_aws_call(api: str, request: Dict[str, Any], response: Any = None) -> No
         logger.debug("AWS %s response:\n%s", api, format_payload(response))
 
 
+def _nearest_first(result: Dict[str, Any]) -> tuple[float, str]:
+    """Sort key of a search result: distance, then key, so ties keep one order."""
+    return result.get("distance", float("inf")), str(result.get("key", ""))
+
+
 class S3VectorsClient:
     _bedrock_client = None
     # Guards lazy creation of the shared class-level Bedrock client below.
@@ -290,7 +295,8 @@ class S3VectorsClient:
             raise
 
         elapsed_ms = (time.perf_counter() - t0) * 1000
-        results = response.get("vectors", [])
+        # The service leaves the order of equal distances open.
+        results = sorted(response.get("vectors", []), key=_nearest_first)
         logger.debug(
             f"query_vectors returned {len(results)} result(s) in {elapsed_ms:.1f}ms (top_k={top_k})"
         )
@@ -341,8 +347,7 @@ class S3VectorsClient:
             ]
             for fut in as_completed(futures):
                 merged.extend(fut.result())  # a chunk error propagates and fails the search
-        # Nearest first; key breaks ties so the order is stable across runs.
-        merged.sort(key=lambda r: (r.get("distance", float("inf")), str(r.get("key", ""))))
+        merged.sort(key=_nearest_first)
         return merged[:top_k]
 
     def get_vector(self, key: str) -> Optional[Dict[str, Any]]:

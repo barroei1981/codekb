@@ -146,7 +146,8 @@ def mock_s3vectors():
         returnMetadata: bool = True,
     ) -> Dict[str, Any]:
         results = []
-        for key, vec_data in list(vectors_store.items())[:topK]:
+        # Every distance is equal here, so the key decides which vectors make the top K.
+        for key, vec_data in sorted(vectors_store.items())[:topK]:
             result = {"key": key}
             if returnDistance:
                 result["distance"] = 0.5  # mock

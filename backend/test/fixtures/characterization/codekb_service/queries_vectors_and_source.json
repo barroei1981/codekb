@@ -15,30 +15,15 @@
     "semantic_search": [
       {
         "distance": 0.5,
-        "key": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+        "key": "<space-id>::parser_test_python<266492eba1bf>.Calculator.__init__",
         "metadata": {
           "business_relevance_contributions": {},
           "business_relevance_reasons": [],
           "business_relevance_signals": {},
-          "component_id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
-          "description": "Describes parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+          "component_id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.__init__",
+          "description": "Describes parser_test_python<266492eba1bf>.Calculator.__init__",
           "file_path": "<tmp>/<space-id>/parser_test_python.py",
-          "line_number": 67,
-          "space_id": "<space-id>",
-          "type": "method"
-        }
-      },
-      {
-        "distance": 0.5,
-        "key": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid",
-        "metadata": {
-          "business_relevance_contributions": {},
-          "business_relevance_reasons": [],
-          "business_relevance_signals": {},
-          "component_id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid",
-          "description": "Describes parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid",
-          "file_path": "<tmp>/<space-id>/parser_test_python.py",
-          "line_number": 70,
+          "line_number": 42,
           "space_id": "<space-id>",
           "type": "method"
         }
@@ -54,6 +39,21 @@
           "description": "Describes parser_test_python<266492eba1bf>.Calculator._validate",
           "file_path": "<tmp>/<space-id>/parser_test_python.py",
           "line_number": 54,
+          "space_id": "<space-id>",
+          "type": "method"
+        }
+      },
+      {
+        "distance": 0.5,
+        "key": "<space-id>::parser_test_python<266492eba1bf>.Calculator.add",
+        "metadata": {
+          "business_relevance_contributions": {},
+          "business_relevance_reasons": [],
+          "business_relevance_signals": {},
+          "component_id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.add",
+          "description": "Describes parser_test_python<266492eba1bf>.Calculator.add",
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "line_number": 46,
           "space_id": "<space-id>",
           "type": "method"
         }
