@@ -103,7 +103,15 @@ def test_read_missing_key_is_none(audit_store):
     assert audit_store.read("audit/2031/03/28/000000000000Z-missing.json") is None
 
 
-def test_store_exposes_no_way_to_change_or_delete_an_entry():
+def test_store_exposes_no_way_to_change_an_entry_or_delete_one_but_a_whole_day():
     public = {name for name in dir(AuditStore) if not name.startswith("_")}
 
-    assert public == {"day_prefix", "entry_key", "list_day", "put", "read"}
+    assert public == {
+        "day_prefix",
+        "days_before",
+        "delete_day",
+        "entry_key",
+        "list_day",
+        "put",
+        "read",
+    }

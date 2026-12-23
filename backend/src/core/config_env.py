@@ -110,6 +110,9 @@ ENV_OVERRIDES: Dict[str, str] = {
     "CODEKB_AUDIT_QUERY_MAX_DAYS": "audit.query_max_days",
     "CODEKB_CHATS_ENABLED": "chats.enabled",
     "CODEKB_CHATS_MAX_BYTES": "chats.max_bytes",
+    "CODEKB_AUDIT_RETENTION_DAYS": "audit.retention_days",
+    "CODEKB_CHATS_RETENTION_DAYS": "chats.retention_days",
+    "CODEKB_RETENTION_RUN_AT_UTC": "retention.run_at_utc",
     # Service runtime
     "CODEKB_MAX_CACHED_SPACES": "service.max_cached_spaces",
     "CODEKB_PIPELINE_POOL_SIZE": "service.pipeline_pool_size",

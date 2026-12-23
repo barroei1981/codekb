@@ -55,6 +55,9 @@ For sign-in settings, see [Deploying to AWS → Sign-in](deployment.md#sign-in).
 | `CODEKB_AUDIT_QUERY_MAX_DAYS` | `31` | You want `GET /api/audit` to accept a longer or shorter time range. It is also the most days one request scans before it returns a partial page with a `next_cursor` |
 | `CODEKB_CHATS_ENABLED` | `true` | You do not want the text users type into Agent Hopper stored. `false` saves nothing, lists no chats and answers `404` on the chat endpoints. Chats are saved per user in the knowledge-base bucket under `chats/` and only their owner can read them |
 | `CODEKB_CHATS_MAX_BYTES` | `1048576` | Saved chats should be larger or smaller. A chat over the limit loses its oldest question and answer pairs when it is saved and is marked truncated |
+| `CODEKB_AUDIT_RETENTION_DAYS` | `365` | Audit entries should be kept for a shorter or longer time. Whole days older than this many days are deleted by the daily retention job and by nothing else. Must be at least `1`; startup fails otherwise. See [Audit log and saved chats](#audit-log-and-saved-chats) |
+| `CODEKB_CHATS_RETENTION_DAYS` | `90` | Saved chats should be kept for a shorter or longer time. A chat not updated for this many days is deleted by the daily retention job. Must be at least `1`; startup fails otherwise. See [Audit log and saved chats](#audit-log-and-saved-chats) |
+| `CODEKB_RETENTION_RUN_AT_UTC` | `03:00` | The retention job should run at another time of day. `HH:MM` in UTC; the job runs at the first check after this time, on one replica per day |
 | `CODEKB_OAUTH_RELAY_TTL_SECONDS` | `600` | A person needs more than ten minutes to sign in to an MCP client. The pending sign-in is kept in the knowledge-base bucket under `oauth-relay/` for this long. See [Security](security.md#sign-in) |
 | `CODEKB_OAUTH_CIMD_ENABLED` | `true` | You do not want MCP clients to identify themselves with a Client ID Metadata Document URL. `false` refuses every URL `client_id` with `invalid_client` and removes `client_id_metadata_document_supported` from the server metadata. Dynamic client registration is not affected. See [Security](security.md#network-access) |
 | `CODEKB_OAUTH_CIMD_TIMEOUT_SECONDS` | `5` | Seconds the fetch of a client's metadata document may take in all |
@@ -79,6 +82,12 @@ For sign-in settings, see [Deploying to AWS → Sign-in](deployment.md#sign-in).
 | `CODEKB_ROOT_PATH` | unset | CodeKB is served under a path prefix. See [Deploying to AWS → Network](deployment.md#network) |
 | `CODEKB_LOG_LEVEL` | `WARNING` in `.env.example`, `INFO` if unset | `DEBUG` adds truncated payload dumps; see [Logs](#logs) |
 | `CODEKB_THIRD_PARTY_LOG_LEVEL` | `WARNING` | Level for the AWS SDK, HTTP client and Strands loggers. `DEBUG` logs every AWS request and response |
+
+## Audit log and saved chats
+
+Audit entries and saved chats hold personal data, so both have a retention period. Once a day, one replica runs the retention job at the time in `CODEKB_RETENTION_RUN_AT_UTC`. It deletes every audit day that is older than `CODEKB_AUDIT_RETENTION_DAYS` and every chat that was last updated more than `CODEKB_CHATS_RETENTION_DAYS` days ago. The job is the only way audit entries are removed. If a replica stops mid-run, the next day's run deletes whatever is still past its period.
+
+The knowledge-base bucket is versioned. A deleted entry or chat therefore stays readable as a noncurrent version until a lifecycle rule expires it. The reference deployment expires noncurrent versions under `audit/` and `chats/` after one day; for a reused bucket, see [Reuse existing storage](deployment.md#reuse-existing-storage-or-a-user-pool).
 
 ## Models
 
