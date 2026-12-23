@@ -42,6 +42,7 @@
           "file": "<tmp>/<space-id>/parser_test_python.py",
           "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid",
           "lines": "70-71",
+          "name_ambiguous": false,
           "source": "        def filter_valid(item):\n            return self._validate(item)\n",
           "type": "method"
         }
@@ -49,6 +50,8 @@
       "file": "<tmp>/<space-id>/parser_test_python.py",
       "id": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
       "lines": "67-74",
+      "link_basis": "inferred_from_source_names",
+      "name_ambiguous": false,
       "source": "    def process_with_nested(self, items):\n        \"\"\"Method with nested function.\"\"\"\n\n        def filter_valid(item):\n            return self._validate(item)\n\n        valid_items = [i for i in items if filter_valid(i)]\n        return sum(valid_items)\n",
       "type": "method"
     },
@@ -97,6 +100,7 @@
     },
     "get_max_depth": 2,
     "show_dependencies": {
+      "ambiguous_dependencies": [],
       "circular_dependencies": [],
       "component": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
       "coupling_strength": "low",
@@ -105,7 +109,9 @@
       "direct_dependencies": [
         "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid"
       ],
+      "link_basis": "inferred_from_source_names",
       "member_references": [],
+      "name_ambiguous": false,
       "transitive_dependencies": [
         "<space-id>::parser_test_python<266492eba1bf>.Calculator._validate"
       ]
@@ -120,6 +126,7 @@
           "conditional_info": null,
           "file_location": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested:73",
           "line_number": 73,
+          "name_ambiguous": false,
           "sequence_number": 1
         },
         {
@@ -129,10 +136,12 @@
           "conditional_info": null,
           "file_location": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid:71",
           "line_number": 71,
+          "name_ambiguous": false,
           "sequence_number": 2
         }
       ],
       "incomplete": false,
+      "link_basis": "inferred_from_source_names",
       "start_component": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
       "total_depth": 2
     },

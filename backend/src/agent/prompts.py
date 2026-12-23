@@ -18,6 +18,15 @@ _VOCABULARY_KEY = "agent.vocabulary"
 _INSTRUCTIONS_HEADING = "## Deployment instructions (from the operator of this CodeKB deployment)"
 _GLOSSARY_HEADING = "## Glossary (terms used in this organisation; use these meanings in answers)"
 
+_LINK_GUIDANCE = """
+## How far to trust call links
+Every link from trace_flow and show_dependencies is inferred from names in the source; none was
+observed at run time. Say so when you report callers, callees or flows. A result marked
+name_ambiguous (or listed in ambiguous_dependencies) rests on a name several components share:
+present it as unconfirmed, and check it in the source before relying on it. A missing link does
+not prove that nothing calls or is affected.
+"""
+
 CHAT_PROMPT = """You are CodeKB Agent (Hopper), an AI-powered code analysis assistant.
 
 You help developers understand codebases by using the analysis tools available to you.
@@ -128,6 +137,9 @@ For each component in the blast radius:
 - If the codebase doesn't have enough context to fully answer, say so explicitly.
 - Be thorough but structured. Developers should be able to follow your plan step by step.
 """
+
+CHAT_PROMPT += _LINK_GUIDANCE
+IMPACT_ANALYSIS_PROMPT += _LINK_GUIDANCE
 
 # Map mode names to prompts
 MODE_PROMPTS = {

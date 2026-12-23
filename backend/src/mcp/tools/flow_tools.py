@@ -6,6 +6,7 @@ from typing import Dict, Any
 from mcp.server.fastmcp import Context
 
 from ...service.codekb_service import CodeKBService
+from ...service.insight_shared import INFERRED_NOTE
 from ...core.config import require_config
 from ...core.prompt_spotlighting import wrap_external, wrap_external_fields
 from .common import gate_space_read, parse_component_input, with_error_handling
@@ -16,6 +17,9 @@ async def trace_flow(
     component: str, depth: int = 10, raw_output: bool = False, ctx: Context = None
 ) -> str:
     """Trace the complete execution flow starting from a function, showing all function calls it makes.
+
+    Every link is inferred from names in the source and none is proven; a step marked "shared
+    name" may lead to another component of the same name, or be missing.
 
     Use this to understand what happens when a function executes: which functions it calls,
     which functions those call, etc. Shows the full call chain up to the specified depth.
@@ -43,7 +47,8 @@ async def show_dependencies(component: str, raw_output: bool = False, ctx: Conte
     """Show what a component depends on (outgoing dependencies) and what depends on it (incoming).
 
     Use this to understand a component's relationships: what it calls (dependencies) and
-    what calls it (dependents). Useful for impact analysis and understanding coupling.
+    what calls it (dependents). For what a change can reach, use impact_of_change instead.
+    Every link is inferred from names in the source and none is proven.
 
     Args:
         component: Fully qualified component name with space prefix (e.g., 'my-space::module.function').
@@ -72,6 +77,7 @@ async def get_call_graph_with_source(
 
     Use this when you need to understand not just WHAT functions are called, but also HOW they work.
     Returns the call graph structure plus the complete source code of every function involved.
+    Every link is inferred from names in the source and none is proven.
     Perfect for deep analysis, AI summarization, or understanding complex workflows.
 
     Args:
@@ -90,7 +96,7 @@ async def get_call_graph_with_source(
     if call_graph is None:
         return f"Component '{component_name}' not found or is not a function/method."
 
-    output = [f"Call Graph for: {component_name}", "=" * 60, ""]
+    output = [f"Call Graph for: {component_name}", INFERRED_NOTE, "=" * 60, ""]
     seen = set()
     _format_call_graph(call_graph, output, indent=0, raw=raw_output, seen=seen)
     return "\n".join(output)
@@ -98,11 +104,14 @@ async def get_call_graph_with_source(
 
 # ── formatting helpers ──────────────────────────────────────────────────
 
+_SHARED_STEP = "  [uncertain: shared name]"
+
 
 def _format_flow(flow: dict) -> str:
     """Format a flow dict for human-readable output."""
     lines = [
         "Execution Flow:",
+        f"   {INFERRED_NOTE}",
         f"   Start: {flow.get('start_component', '?')}",
         f"   Steps: {len(flow.get('flow_steps', []))}",
         f"   Depth: {flow.get('total_depth', 0)}",
@@ -116,6 +125,7 @@ def _format_flow(flow: dict) -> str:
         indent = "   " + "  " * step.get("depth", 0)
         lines.append(
             f"   {i + 1:2d}. {indent}{step.get('caller', '?')} --> {step.get('component', '?')}"
+            + _SHARED_STEP * step["name_ambiguous"]
         )
     if len(steps) > 15:
         lines.append(f"   ... and {len(steps) - 15} more steps")
@@ -128,15 +138,18 @@ def _format_dependencies(deps: dict) -> str:
     transitive = deps.get("transitive_dependencies", [])
     lines = [
         f"Dependencies for {deps.get('component', '?')}:",
+        f"   {INFERRED_NOTE}",
         f"   Direct: {len(direct)}",
         f"   Transitive: {len(transitive)}",
         f"   Depth: {deps.get('dependency_depth', 0)}",
         f"   Coupling: {deps.get('coupling_strength', '?')}",
     ]
+    if deps["name_ambiguous"]:
+        lines.append("   [shared name: callers may be missing or wrong]")
     if direct:
         lines.append("\n   Direct Dependencies:")
         for dep in direct[:10]:
-            lines.append(f"     {dep}")
+            lines.append(f"     {dep}" + _SHARED_STEP * (dep in deps["ambiguous_dependencies"]))
         if len(direct) > 10:
             lines.append(f"     ... and {len(direct) - 10} more")
     lines.extend(_format_member_references(deps.get("member_references", [])))
@@ -186,13 +199,14 @@ def _format_call_graph(
     seen.add(func_id)
 
     prefix = "  " * indent
+    mark = _SHARED_STEP * node["name_ambiguous"]
     if raw:
-        output.append(f"{prefix}{node['id']} ({node['type']})")
+        output.append(f"{prefix}{node['id']} ({node['type']}){mark}")
         output.append(f"{prefix}SOURCE:")
         for line in wrap_external(node["source"]).split("\n"):
             output.append(f"{prefix}  {line}")
     else:
-        output.append(f"{prefix}├─ {node['id']}")
+        output.append(f"{prefix}├─ {node['id']}{mark}")
         output.append(f"{prefix}│  Type: {node['type']}")
         output.append(f"{prefix}│  Location: {node['file']}:{node['lines']}")
         output.append(f"{prefix}│  Source:")

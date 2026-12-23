@@ -11,6 +11,7 @@ from ..core.logging_utils import get_logger
 from ..persistence.knowledge_base_manager import KnowledgeBaseManager
 from ..flow.member_references import RECORDS_KEY
 from .errors import SpaceNotFoundError
+from .insight_shared import label_call_graph, label_dependencies, label_flow
 from .source_provider import SourceCodeProvider
 
 if TYPE_CHECKING:
@@ -236,7 +237,7 @@ class ComponentQueries:
         if not comp:
             return None
         flow = ctx.flow_analyzer.trace_execution_flow(comp.id, depth)
-        return flow.to_dict() if flow else None
+        return label_flow(ctx, flow.to_dict()) if flow else None
 
     def show_dependencies(self, space_id: str, component: str) -> dict[str, Any] | None:
         """Show dependencies for a component."""
@@ -252,7 +253,7 @@ class ComponentQueries:
             (record for record in records if record["source_id"] == comp.id),
             key=lambda record: record["line"],
         )
-        return {**deps.to_dict(), RECORDS_KEY: references}
+        return label_dependencies(ctx, {**deps.to_dict(), RECORDS_KEY: references})
 
     def get_call_graph_with_source(
         self, space_id: str, component_id: str, depth: int
@@ -296,7 +297,7 @@ class ComponentQueries:
                 component_id, depth, source_root
             )
             if source_root.is_dir():
-                return result, None
+                return result and label_call_graph(ctx, result), None
             if attempt == 1:
                 logger.info(
                     f"Source tree for '{space_id}' vanished while building a call graph "
