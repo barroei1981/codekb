@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "repos": {
+    "python": {
+      "files": [
+        "parser_test_python.py"
+      ]
+    },
+    "typescript": {
+      "files": [
+        "parser_test_typescript.ts",
+        "parser_test_javascript.js"
+      ]
+    },
+    "jvm": {
+      "files": [
+        "parser_test_java.java",
+        "parser_test_java_comprehensive.java",
+        "parser_test_kotlin.kt"
+      ]
+    },
+    "dart": {
+      "files": [
+        "parser_test_dart.dart",
+        "parser_test_dart_declaring_constructors.dart",
+        "parser_test_dart_directives.dart",
+        "parser_test_dart_grammar_upgrade.dart",
+        "parser_test_dart_unparseable.dart"
+      ]
+    },
+    "mixed": {
+      "files": [
+        "parser_test_c.c",
+        "parser_test_cloudformation.json",
+        "parser_test_cloudformation.yaml",
+        "parser_test_cpp.cpp",
+        "parser_test_csharp.cs",
+        "parser_test_dart.dart",
+        "parser_test_dart_declaring_constructors.dart",
+        "parser_test_dart_directives.dart",
+        "parser_test_dart_grammar_upgrade.dart",
+        "parser_test_dart_unparseable.dart",
+        "parser_test_go.go",
+        "parser_test_gradle.gradle",
+        "parser_test_groovy.groovy",
+        "parser_test_java.java",
+        "parser_test_java_comprehensive.java",
+        "parser_test_javascript.js",
+        "parser_test_kotlin.kt",
+        "parser_test_objc.m",
+        "parser_test_php.php",
+        "parser_test_python.py",
+        "parser_test_ruby.rb",
+        "parser_test_rust.rs",
+        "parser_test_scala.scala",
+        "parser_test_sql.sql",
+        "parser_test_swift.swift",
+        "parser_test_terraform.tf",
+        "parser_test_typescript.ts",
+        "parser_test_vue_helper.ts",
+        "parser_test_vue_js.vue",
+        "parser_test_vue_template_only.vue",
+        "parser_test_vue_ts.vue"
+      ]
+    }
+  }
+}

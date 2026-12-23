@@ -99,6 +99,17 @@ To remove build outputs and dependency installs (`__pycache__`, `node_modules`,
 `cdk.out` and so on), run `./scripts/clean.sh`. It keeps virtual environments
 unless you pass `--venv`; `--dry-run` lists what it would remove.
 
+### Analysis benchmark
+
+After a parser change, compare the analysis of the parser fixtures with the recorded
+baseline. It runs offline, with no model call and no AWS credentials:
+
+```bash
+cd backend
+uv run python -m test.benchmark_analysis            # exit 1 when a count differs
+uv run python -m test.benchmark_analysis --update-baseline
+```
+
 ## How the image is built
 
 Two details are worth knowing before you change the `Dockerfile` or the backend
