@@ -23,7 +23,9 @@ async function openEstimate() {
     </QueryClientProvider>
   );
   await act(async () => {});
-  await user.type(screen.getByPlaceholderText('https://github.com/org/repo.git'), 'https://github.com/acme/widgets.git');
+  // Pasted, not typed: a keystroke re-renders the whole form, which a busy machine cannot do 35 times in time.
+  await user.click(screen.getByPlaceholderText('https://github.com/org/repo.git'));
+  await user.paste('https://github.com/acme/widgets.git');
   await user.click(screen.getByRole('button', { name: t('createSpace.continue') }));
   return user;
 }

@@ -100,6 +100,12 @@ function arrange({
 }
 
 async function expectGolden(name: string) {
+  // A progress bar announces its percentage a moment after it renders; the golden holds both.
+  await waitFor(() => {
+    for (const announcer of document.querySelectorAll('[class*="awsui_announcer"]')) {
+      expect(announcer).toHaveTextContent(/%$/);
+    }
+  });
   await expect(renderedDom(document.body)).toMatchFileSnapshot(`./__snapshots__/SpaceDetail/${name}.html`);
 }
 
