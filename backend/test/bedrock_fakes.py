@@ -101,9 +101,11 @@ class CapturingBedrockClient(FakeBedrockClient):
     def __init__(self, payload: dict[str, Any]):
         super().__init__(payload)
         self.last_body: str | None = None
+        self.last_model_id: str | None = None
 
     def invoke_model(self, **kwargs: Any) -> dict[str, Any]:
         self.last_body = kwargs["body"]
+        self.last_model_id = kwargs["modelId"]
         return super().invoke_model(**kwargs)
 
     def sent_body(self) -> dict[str, Any]:

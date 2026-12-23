@@ -80,6 +80,7 @@ class SpaceOverviews:
                 space_id=space_id,
                 on_progress=_on_progress,
                 language_directive=self._facade._resolve_overview_language(space_id),
+                model_override=current.get("model_id"),
             )
             result = generator.generate_all()
 

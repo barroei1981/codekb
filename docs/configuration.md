@@ -207,6 +207,17 @@ CDK deployment every allowed id must be covered by the task role's Bedrock
 grant (Anthropic Claude foundation models and this account's inference
 profiles); an id outside it is reported at startup as an access error.
 
+### Choosing a model for a space
+
+A user who can change a space chooses one of the allowed models for it with
+`PUT /api/spaces/{space_id}/settings` and the body `{"model_id": "<id>"}`; `null` clears the
+choice. The answer names the choice and the model the space's runs use. An id that isn't
+allowed is refused with HTTP 400 and nothing is saved. The space's summaries and overview
+documents use the chosen model from the next run, and the change is audited as
+`space.settings.model`. A refresh or overview run of a space whose chosen model has since left
+the allowed list fails with `[settings] model '<id>' is no longer allowed`; it never falls back
+to the default.
+
 ## AI gateway
 
 A deployment can send text-generation calls (summaries, business context, overviews

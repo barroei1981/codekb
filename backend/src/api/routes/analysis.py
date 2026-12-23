@@ -125,6 +125,8 @@ class AnalysisStatus(BaseModel):
     # None when no operation holds the space.
     lock: SpaceLockView | None = None
     refresh_schedule: dict | None = None
+    # The model the space chose for its summaries; None means the deployment default.
+    model_id: str | None = None
 
 
 @router.post("/{space_id}/refresh", status_code=202, response_model=None)

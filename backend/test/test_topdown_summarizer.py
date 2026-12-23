@@ -2,6 +2,9 @@ import logging
 
 import pytest
 
+import src.core.config as config_module
+from src.core.config import ConfigurationManager
+from src.core.llm_settings import Workload, resolve
 from src.vector.topdown_summarizer import (
     TopDownSummarizer,
     _OUTCOME_OK,
@@ -13,6 +16,9 @@ from test.bedrock_fakes import (
     FakeBedrockClient,
     anthropic_body,
 )
+
+
+CHOSEN_MODEL = "eu.anthropic.claude-haiku-5-5"
 
 
 class FakeRelevanceService:
@@ -65,6 +71,35 @@ class TestTopDownSummarizerRelevanceFiltering:
 
         assert result == ["space::low"]
         assert summarizer.stats["skipped_low_business_relevance"] == 0
+
+
+class TestSpaceModelOverride:
+    def test_space_model_override_reaches_invoke_model(self, monkeypatch):
+        monkeypatch.setenv("CODEKB_LLM_ALLOWED_MODELS", CHOSEN_MODEL)
+        manager = ConfigurationManager()
+        manager.load_configuration()
+        monkeypatch.setattr(config_module, "_config_manager", manager)
+        summarizer = TopDownSummarizer(
+            "/tmp/project",
+            "space",
+            codekb_service=FakeRelevanceService({}),
+            model_override=CHOSEN_MODEL,
+        )
+        summarizer._bedrock_client = CapturingBedrockClient(anthropic_body("ok"))
+
+        summarizer._call_bedrock("prompt", "input")
+
+        assert summarizer._bedrock_client.last_model_id == CHOSEN_MODEL
+
+    def test_without_an_override_the_deployment_default_is_used(self):
+        summarizer = TopDownSummarizer(
+            "/tmp/project", "space", codekb_service=FakeRelevanceService({})
+        )
+        summarizer._bedrock_client = CapturingBedrockClient(anthropic_body("ok"))
+
+        summarizer._call_bedrock("prompt", "input")
+
+        assert summarizer._bedrock_client.last_model_id == resolve(Workload.SUMMARIZATION).model_id
 
 
 class TestTopDownSummarizerTokenCapture:

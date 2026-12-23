@@ -163,6 +163,7 @@ def step_summarize_changed(ctx: RefreshContext) -> None:
         on_progress=_on_progress,
         omit_low_business_relevance=ctx._business_behavior_enabled,
         language_directive=ctx.codekb_service._resolve_analysis_language(ctx.space_id),
+        model_override=ctx.prior_status.get("model_id"),
     )
     end_summary_on_stop(summarizer, ctx._control)
     if ctx._resume is not None:

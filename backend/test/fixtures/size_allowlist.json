@@ -16,7 +16,7 @@
     "backend/src/parsers/javascript_parser.py": 1377,
     "backend/src/core/models.py": 1306,
     "frontend/src/pages/HyperspaceDetail.tsx": 1180,
-    "backend/src/vector/topdown_summarizer.py": 1045,
+    "backend/src/vector/topdown_summarizer.py": 1018,
     "frontend/src/pages/AgentChat.tsx": 1023,
     "backend/src/parsers/ruby_parser.py": 974,
     "frontend/src/pages/CreateSpace.tsx": 967,

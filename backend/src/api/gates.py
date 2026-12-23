@@ -35,6 +35,7 @@ ROUTE_ACTIONS: dict[str, str] = {
     "set_schedule": "space.schedule.set",
     "remove_schedule": "space.schedule.remove",
     "put_ignore_patterns": "space.settings.ignore_patterns",
+    "put_space_settings": "space.settings.model",
 }
 
 

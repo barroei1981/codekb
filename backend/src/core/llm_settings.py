@@ -195,6 +195,25 @@ def allowed_models() -> list[str]:
     return list(dict.fromkeys([*configured, *workload_models]))
 
 
+def resolve_space_model(workload: Workload, model_id: Optional[str]) -> LlmSettings:
+    """Like :func:`resolve` for a model a space stored earlier.
+
+    A stored model that has left the allowed list since fails the run; it never falls
+    back to the default.
+
+    Raises:
+        ConfigurationError: the stored model is no longer allowed, or as for :func:`resolve`.
+    """
+    from .logging_utils import ConfigurationError
+
+    try:
+        return resolve(workload, model_id)
+    except ModelNotAllowed as error:
+        raise ConfigurationError(
+            f"[settings] model '{error.model_id}' is no longer allowed"
+        ) from error
+
+
 def _configured_model_id(workload_cfg: Dict[str, Any], defaults_cfg: Dict[str, Any]) -> Any:
     """The model id the configuration gives a workload, before any per-call choice."""
     for raw in (workload_cfg.get("model_id"), defaults_cfg.get("model_id")):
