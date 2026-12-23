@@ -5,11 +5,15 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import AsyncGenerator
+from types import SimpleNamespace
 from typing import Any
 
 from strands import Agent
 
+from ..core.llm_settings import Workload, settings_error_from_bedrock
+from ..core.llm_settings import resolve as resolve_llm_settings
 from ..core.prompt_spotlighting import publicize_markers
+from ..core.token_usage import from_strands_metrics
 from .answer_usage import AnswerUsage
 
 logger = logging.getLogger(__name__)
@@ -26,6 +30,31 @@ def tool_result_text(result: dict) -> str:
     # Display-only: swap the internal markers the model saw for the public
     # pair, so the internal boundary never leaves the backend.
     return publicize_markers("\n".join(parts))
+
+
+def log_settings_error(exc: BaseException, model_id: str | None = None) -> bool:
+    """Log a clear error if ``exc`` is Bedrock rejecting the chat settings.
+
+    Returns True when it was. Resolving again is cheap and matches the settings
+    the agent was built with, since configuration doesn't change at runtime.
+    """
+    try:
+        settings_error = settings_error_from_bedrock(
+            exc, resolve_llm_settings(Workload.CHAT, model_id)
+        )
+    except Exception:  # pragma: no cover - never mask the original failure
+        return False
+    if settings_error is None:
+        return False
+    logger.error(str(settings_error))
+    return True
+
+
+def log_failed_query_usage(agent: Agent, model_id: str) -> None:
+    """Log what a query that failed had used; its caller gets an error and no usage."""
+    result = SimpleNamespace(metrics=agent.event_loop_metrics)
+    usage = from_strands_metrics(result, model_id).to_dict()
+    logger.info("agent query failed, token usage: %s", usage)
 
 
 async def stop_model(agent: Agent, events: AsyncGenerator[Any, None], usage: AnswerUsage) -> None:

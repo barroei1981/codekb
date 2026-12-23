@@ -20,6 +20,8 @@ export interface SavedChat extends ChatSummary {
     totals?: { input: number; output: number; total: number };
     estimated?: { input: number; output: number };
   } | null;
+  /** True when the last answer failed. */
+  failed?: boolean;
   /** Usage of every answer of the chat, per model. */
   usage_total?: SavedChat["token_usage"];
   pricing_url?: string;

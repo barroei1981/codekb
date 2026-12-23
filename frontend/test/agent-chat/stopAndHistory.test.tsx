@@ -199,6 +199,21 @@ describe('the id of a new chat', () => {
     expect(sentBody(fetchSpy, 1).chat_id).toBeUndefined();
   });
 
+  it('is kept when the server saved the failed answer', async () => {
+    const fetchSpy = brokenReply((controller) => {
+      controller.enqueue(event('error', { error: 'model failed', chat_id: 'c5' }));
+      controller.close();
+    });
+    const user = renderChat();
+    await chooseAllSpaces(user);
+    await ask(user, 'hello');
+    await waitFor(() => expect(apiMock.listChats).toHaveBeenCalledTimes(2));
+
+    await ask(user, 'again');
+
+    expect(sentBody(fetchSpy, 1).chat_id).toBe('c5');
+  });
+
   it('is dropped when the server does not know it', async () => {
     const fetchSpy = hangingReply('The ledger starts in', 'c5');
     const user = renderChat();

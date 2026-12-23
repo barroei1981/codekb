@@ -141,6 +141,10 @@ class AnalysisPipeline:
                     spent_usage=spent_usage,
                 )
 
+            if summarize and summary_stats is None:
+                # A failed summarization returns no stats to take its tokens from.
+                self._record_usage(space_id, spent_usage)
+
             # Step 5: Save & finalize
             _checkpoint(control, "finalize")
             self._facade._finalize_pipeline(
@@ -153,7 +157,7 @@ class AnalysisPipeline:
         except Exception as e:
             lease_lost = isinstance(e, LockLost)
             logger.error(f"[worker] Pipeline failed for {space_id}: {e}", exc_info=True)
-            self._end_failed(space_id, str(e))
+            self._end_failed(space_id, str(e), **self._usage_fields(space_id, spent_usage))
         finally:
             # A run that lost its lease leaves the checkpoint to the replica that took it over.
             if not lease_lost:
@@ -262,22 +266,29 @@ class AnalysisPipeline:
 
     def end_stopped(self, space_id: str, spent_usage: dict[str, Any] | None = None) -> None:
         """Write the terminal status of an analysis a user stopped, with the tokens it spent."""
-        record: dict[str, Any] = {}
-        creation_usage = operation_usage((spent_usage or {}).values())
-        if creation_usage:
-            creation_usage["generated_at"] = datetime.now(timezone.utc).isoformat()
-            existing = self._facade._read_status(space_id) or {}
-            record["token_usage"] = {
-                **(existing.get("token_usage") or {}),
-                "space_creation": creation_usage,
-            }
         self._end_failed(
             space_id,
             STOPPED_ANALYSIS_ERROR,
             stop_reason=STOPPED_REASON,
             failure_reason=STOPPED_REASON,
-            **record,
+            **self._usage_fields(space_id, spent_usage or {}),
         )
+
+    def _usage_fields(self, space_id: str, spent_usage: dict[str, Any]) -> dict[str, Any]:
+        """The status fields that record the tokens a first analysis spent; empty for none."""
+        creation_usage = operation_usage(spent_usage.values())
+        if not creation_usage:
+            return {}
+        creation_usage["generated_at"] = datetime.now(timezone.utc).isoformat()
+        existing = self._facade._read_status(space_id) or {}
+        recorded = existing.get("token_usage") or {}
+        return {"token_usage": {**recorded, "space_creation": creation_usage}}
+
+    def _record_usage(self, space_id: str, spent_usage: dict[str, Any]) -> None:
+        fields = self._usage_fields(space_id, spent_usage)
+        if fields:
+            status = self._facade._read_status(space_id) or {}
+            self._facade._write_status(space_id, {**status, **fields})
 
     def _end_failed(self, space_id: str, error: str, **extra_fields: Any) -> None:
         """Write the terminal FAILED status, keeping what the space already recorded."""
@@ -512,7 +523,9 @@ class AnalysisPipeline:
         # per-operation token_usage map so later operations (overview, refresh)
         # add their own keys without clobbering this one.
         token_usage = existing_status.get("token_usage") or {}
-        creation_usage = self._facade._creation_usage(summary_stats, kb)
+        creation_usage = token_usage.get("space_creation") or self._facade._creation_usage(
+            summary_stats, kb
+        )
         if creation_usage:
             creation_usage["generated_at"] = datetime.now(timezone.utc).isoformat()
             token_usage["space_creation"] = creation_usage

@@ -32,6 +32,7 @@ import CopyButton from "../components/CopyButton";
 import CodeBlock, { languageFromPath } from "../components/CodeBlock";
 import ModelSelect from "../components/ModelSelect";
 import TokenUsageBadge, { type TokenUsageInfo } from "./agent-chat/TokenUsageBadge";
+import { requestErrorMessage } from "./agent-chat/requestErrorMessage";
 import { addStoppedUsage, savedMessages } from "./agent-chat/stoppedAnswer";
 import ChatHistoryPanel from "./agent-chat/ChatHistoryPanel";
 import { CHAT_LIST_KEY } from "./agent-chat/useChatHistory";
@@ -621,6 +622,9 @@ export default function AgentChat() {
             } else if (eventType === "text") {
               fullText += data.text;
               setStreamingText(fullText);
+            } else if (eventType === "error" && data.chat_id) {
+              setChatId(data.chat_id);
+              void queryClient.invalidateQueries({ queryKey: CHAT_LIST_KEY });
             } else if (eventType === "done") {
               doneReceived = true;
               appendAnswer({
@@ -668,15 +672,7 @@ export default function AgentChat() {
           );
         }
       } else {
-        if (e instanceof ApiError && e.isExpiredCredentials) {
-          setError(t("agentChat.reconnectToken", { message: e.message }));
-        } else if (e instanceof ApiError && e.isAuthz) {
-          // Other authz denials (hyperspace_access_denied, read_denied): the
-          // authz-aware message names the blocked member spaces.
-          setError(e.displayMessage);
-        } else {
-          setError(e.message || t("agentChat.requestFailed"));
-        }
+        setError(requestErrorMessage(e, t));
       }
     } finally {
       setLoading(false);
