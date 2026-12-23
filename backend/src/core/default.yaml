@@ -40,6 +40,9 @@ analysis:
     scala:
       extensions: [".scala", ".sc"]
       parser: "tree-sitter-scala"
+    groovy:
+      extensions: [".groovy", ".gradle"]
+      parser: "tree-sitter-groovy"
     go:
       extensions: [".go"]
       parser: "tree-sitter-go"
@@ -94,8 +97,6 @@ analysis:
       extensions: [".hs"]
     clojure:
       extensions: [".clj", ".cljs", ".cljc"]
-    groovy:
-      extensions: [".groovy", ".gradle"]
     shell:
       extensions: [".sh", ".bash", ".zsh"]
     powershell:

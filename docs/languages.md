@@ -9,6 +9,7 @@ CodeKB parses supported languages into components:
 | C# | |
 | Dart | See [Dart notes](#dart) |
 | Go | |
+| Groovy | `.groovy`, `.gradle`; see [Groovy notes](#groovy) |
 | Java | |
 | JavaScript | |
 | Kotlin | |
@@ -45,3 +46,11 @@ Know these limits before relying on a Dart space, especially its call edges:
 
 Classes, mixins, extensions, extension types and typedefs are all stored as
 `class` components; the signature shows which one it is.
+
+## Groovy
+
+A script with top-level statements, every `.gradle` file included, has one
+`<script>` component that holds those calls. The Groovy grammar has limits: an
+untyped parameter is reported as a parse error (its name is kept), and inside a
+method a command without parentheses followed by a string (`println "done"`) is
+not seen as a call.

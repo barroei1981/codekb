@@ -211,6 +211,7 @@
           "csharp",
           "dart",
           "go",
+          "groovy",
           "java",
           "javascript",
           "kotlin",

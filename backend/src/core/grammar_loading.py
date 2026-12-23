@@ -42,6 +42,7 @@ GRAMMARS: dict[str, GrammarSpec] = {
         # constructors, which the name-trust check refuses. See docs/languages.md.
         GrammarSpec("dart", "tree_sitter_dart"),
         GrammarSpec("scala", "tree_sitter_scala"),
+        GrammarSpec("groovy", "tree_sitter_groovy"),
     )
 }
 

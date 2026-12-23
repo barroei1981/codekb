@@ -39,6 +39,7 @@ dependencies = [
     # it cannot parse.
     "tree-sitter-dart==0.1.0",
     "tree-sitter-scala>=0.26.15",
+    "tree-sitter-groovy>=0.1.2",
     "pyyaml>=6.0",
     "boto3[crt]>=1.28.0",
     "python-dotenv>=1.0.0",

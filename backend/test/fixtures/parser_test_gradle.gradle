@@ -1,0 +1,15 @@
+plugins {
+    id 'java'
+}
+
+dependencies {
+    implementation 'com.example:lib:1.0'
+}
+
+def configureTask(String name) {
+    println name
+}
+
+tasks.register('hello') {
+    configureTask('hello')
+}

@@ -19,6 +19,7 @@ from .ruby_parser import RubyParser
 from .terraform_parser import TerraformParser
 from .dart_parser import DartParser
 from .scala_parser import ScalaParser
+from .groovy_parser import GroovyParser
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +43,7 @@ class ParserFactory:
         "terraform": TerraformParser,
         "dart": DartParser,
         "scala": ScalaParser,
+        "groovy": GroovyParser,
     }
 
     @classmethod

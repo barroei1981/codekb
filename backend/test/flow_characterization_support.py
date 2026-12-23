@@ -35,6 +35,7 @@ LANGUAGE_FIXTURES: dict[str, tuple[str, ...]] = {
         "parser_test_dart_unparseable.dart",
     ),
     "go": ("parser_test_go.go",),
+    "groovy": ("parser_test_groovy.groovy", "parser_test_gradle.gradle"),
     "java": ("parser_test_java.java", "parser_test_java_comprehensive.java"),
     "javascript": ("parser_test_javascript.js",),
     "kotlin": ("parser_test_kotlin.kt",),

@@ -24,6 +24,7 @@ from .go_flow_support import (
     extract_go_parameter_types,
     get_go_parameter_names,
 )
+from .groovy_flow_support import extract_groovy_assignment_type
 from .java_flow_support import (
     extract_java_assignment_type,
     extract_java_parameter_types,
@@ -158,6 +159,14 @@ def extract_local_variable_types(
         # Python: assignment node
         if in_range and language == "python" and node.type == "assignment":
             var_name, type_name = extract_python_assignment_type(
+                node, analyzer._get_node_text_simple
+            )
+            if var_name and type_name:
+                var_types[var_name] = type_name
+
+        # Groovy: local_variable_declaration
+        elif in_range and language == "groovy" and node.type == "local_variable_declaration":
+            var_name, type_name = extract_groovy_assignment_type(
                 node, analyzer._get_node_text_simple
             )
             if var_name and type_name:
