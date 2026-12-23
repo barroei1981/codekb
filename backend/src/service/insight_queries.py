@@ -17,11 +17,17 @@ from pydantic import BaseModel, Field, model_validator
 from ..analysis.orchestrator import AnalysisContext
 from ..core.config import get_config, require_config
 from ..core.logging_utils import get_logger
-from ..core.models import SPACE_SEP, Component, derive_display_name
+from ..core.models import SPACE_SEP, Component
 from ..flow.member_references import RECORDS_KEY
 from .errors import SpaceNotFoundError
+from .insight_documents import DocumentQueries
 from .insight_reachability import ReachabilityQueries
-from .insight_shared import LINK_BASIS, components_by_path, components_with_shared_names
+from .insight_shared import (
+    LINK_BASIS,
+    components_by_path,
+    components_with_shared_names,
+    find_components,
+)
 from .unified_diff import ChangedBlock, ChangedFile, parse
 
 if TYPE_CHECKING:
@@ -71,7 +77,7 @@ class _SpaceTargets:
         self.matched_by.setdefault(component_id, set()).add(how)
 
 
-class InsightQueries(ReachabilityQueries):
+class InsightQueries(ReachabilityQueries, DocumentQueries):
     """Read-only questions about the call graph, cached with the space's context."""
 
     def __init__(self, facade: "CodeKBService") -> None:
@@ -201,22 +207,12 @@ class InsightQueries(ReachabilityQueries):
             for component in by_path.get(path, ()):
                 match.found_files.add(path)
                 match.add(component.id, "file")
-        if request.components:
-            by_id = {component.id: component for component in components}
-            by_display_name: dict[str, list[str]] = {}
-            for component in components:
-                by_display_name.setdefault(_display_name(component), []).append(component.id)
-            for name in request.components:
-                found = [i for i in (name, f"{space_id}{SPACE_SEP}{name}") if i in by_id]
-                found = found or by_display_name.get(name.removeprefix(f"{space_id}{SPACE_SEP}"), [])
-                how = "component"
-                if not found:
-                    path = name.removeprefix(f"{space_id}{SPACE_SEP}")
-                    found = [component.id for component in by_path.get(path, ())]
-                    how = "file"
-                for component_id in found:
-                    match.found_components.add(name)
-                    match.add(component_id, how)
+        for name in request.components or ():
+            found = find_components(space_id, context, name)
+            is_file = name.removeprefix(f"{space_id}{SPACE_SEP}") in by_path
+            for component_id in found:
+                match.found_components.add(name)
+                match.add(component_id, "file" if is_file else "component")
 
         for changed in changes:
             _match_change(match, changed, by_path)
@@ -242,15 +238,6 @@ class InsightQueries(ReachabilityQueries):
             while len(context.insight_cache) >= int(get_config("insight.cache_entries_per_space")):
                 context.insight_cache.pop(next(iter(context.insight_cache)))
             context.insight_cache[key] = value
-
-
-def _display_name(component: Component) -> str:
-    return derive_display_name(
-        component.id,
-        component.language,
-        parent_component=component.parent_component,
-        accessor_kind=component.attributes.accessor_kind,
-    )
 
 
 def _overlaps(component: Component, lines: tuple[int, int]) -> bool:

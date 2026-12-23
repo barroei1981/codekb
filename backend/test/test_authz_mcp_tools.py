@@ -262,3 +262,15 @@ def test_impact_of_change_gates_each_space():
         out = _call(insight_tools.impact_of_change("s1::foo,s2::bar"))
     assert "do not have access" in out.lower()
     svc.insight.impact_across.assert_not_called()
+
+
+def test_related_documents_requires_read():
+    svc = MagicMock()
+    svc.read_status.return_value = {"space_id": "s1", "visibility": "private"}
+    stack, svc, _ = _env(
+        svc=svc, extra={"src.mcp.tools.common.repo_access.can_read": {"side_effect": ReadDenied()}}
+    )
+    with stack:
+        out = _call(insight_tools.related_documents("s1::foo"))
+    assert "do not have access" in out.lower()
+    svc.insight.document_links.assert_not_called()

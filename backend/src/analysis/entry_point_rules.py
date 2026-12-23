@@ -29,6 +29,22 @@ _JVM_TEST = re.compile(r"@(Test|ParameterizedTest)\b")
 _NEST_ROUTE = re.compile(r"@(Get|Post|Put|Patch|Delete)\(")
 _SCRIPT_ROUTE_CALL = re.compile(r"\b(app|router)\.(get|post|put|patch|delete|use)\(")
 _SCRIPT_TEST_FILE = re.compile(r"\.(test|spec)\.[cm]?[jt]sx?$")
+_PYTHON_DECORATOR_ROUTE = re.compile(
+    r"""@(\w+)\.(get|post|put|patch|delete|route)\(\s*["']([^"']*)["']([^\n]*(?:\n[^@\n][^\n]*)*)"""
+)
+_PYTHON_PREFIX = re.compile(
+    r"""(\w+)\s*=\s*(?:APIRouter|Blueprint)\([^)]*?\b(?:url_)?prefix\s*=\s*["']([^"']*)["']"""
+)
+_JVM_MAPPING = re.compile(
+    r"""@(Get|Post|Put|Patch|Delete)Mapping\b(?:\(\s*(?:(?:value|path)\s*=\s*)?["']([^"']*)["'])?"""
+)
+_JVM_PREFIX = re.compile(r"""@RequestMapping\(\s*(?:(?:value|path)\s*=\s*)?["']([^"']*)["']""")
+_NEST_MAPPING = re.compile(r"""@(Get|Post|Put|Patch|Delete)\(\s*(?:["']([^"']*)["'])?""")
+_NEST_PREFIX = re.compile(r"""@Controller\(\s*["']([^"']*)["']""")
+_SCRIPT_REGISTRATION = re.compile(
+    r"""\b(?:app|router)\.(get|post|put|patch|delete)\(\s*["'`]([^"'`]*)["'`](.*)"""
+)
+_PARAMETER = re.compile(r"\{[^/]*?\}|<[^/]*?>|:\w+")
 _SCRIPT_EXPORT_LIST = re.compile(r"\bexport\s*(default\b|\{)|\bmodule\.exports\b|\bexports\.\w")
 
 
@@ -184,3 +200,48 @@ def classify_entry_points(
 def is_test_component(component: Component, source_lines: list[str]) -> bool:
     kinds = classify_entry_points(component.language, source_lines, [component])
     return kinds.get(component.id) == TEST
+
+
+def normalise_route(route: str) -> str:
+    """A route with every parameter written as ``{}`` and no trailing slash."""
+    return "/" + _PARAMETER.sub("{}", route).strip("/")
+
+
+def _joined(prefix: str, path: str) -> str:
+    return normalise_route(f"{prefix.rstrip('/')}/{path.lstrip('/')}")
+
+
+def routes_of(
+    language: str, source_lines: list[str], line_number: int, name: str
+) -> list[tuple[str, str]]:
+    """The HTTP method and normalised route of the handler declared at ``line_number``.
+
+    Only a prefix written in the same file is added; one given where a router is mounted
+    is not seen.
+    """
+    language = flow_language(language)
+    source = "\n".join(source_lines)
+    block = _declaration_block(source_lines, line_number)
+    found: list[tuple[str, str]] = []
+    if language == "python":
+        prefixes = dict(_PYTHON_PREFIX.findall(source))
+        for router, method, path, rest in _PYTHON_DECORATOR_ROUTE.findall(block):
+            methods = [method]
+            if method == "route":
+                listed = re.search(r"methods\s*=\s*[\[(]([^\])]*)", rest)
+                methods = re.findall(r"\w+", listed[1]) if listed else ["get"]
+            route = _joined(prefixes.get(router, ""), path)
+            found.extend((each.upper(), route) for each in methods)
+    elif language in ("java", "kotlin"):
+        prefix = _JVM_PREFIX.search(source)
+        for method, path in _JVM_MAPPING.findall(block):
+            found.append((method.upper(), _joined(prefix[1] if prefix else "", path)))
+    elif language in ("typescript", "javascript"):
+        prefix = _NEST_PREFIX.search(source)
+        for method, path in _NEST_MAPPING.findall(block):
+            found.append((method.upper(), _joined(prefix[1] if prefix else "", path)))
+        for line in source_lines:
+            registration = _SCRIPT_REGISTRATION.search(line)
+            if registration and re.search(rf"(?<![\w.]){re.escape(name)}(?![\w(])", registration[3]):
+                found.append((registration[1].upper(), normalise_route(registration[2])))
+    return found

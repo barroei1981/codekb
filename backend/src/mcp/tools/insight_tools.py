@@ -1,4 +1,4 @@
-"""Change impact tool — delegates to CodeKBService."""
+"""Change impact and document link tools — delegate to CodeKBService."""
 
 import asyncio
 import json
@@ -10,7 +10,7 @@ from ...core.models import SPACE_SEP
 from ...core.prompt_spotlighting import wrap_external, wrap_external_fields
 from ...service.codekb_service import CodeKBService
 from ...service.insight_queries import MAX_DIFF_BYTES, ImpactRequest
-from .common import gate_space_read, with_error_handling
+from .common import gate_space_read, parse_component_input, with_error_handling
 
 
 @with_error_handling
@@ -55,6 +55,29 @@ async def impact_of_change(
     if raw_output:
         return json.dumps(wrap_external_fields(report))
     return _format_impact(report)
+
+
+@with_error_handling
+async def related_documents(component: str, ctx: Context = None) -> str:
+    """List the design documents, ADRs and API operations linked to a component, or the code a
+    document component is about.
+
+    A link is a match of a name or of a route in the text, not a verified fact; `ambiguous`
+    means that other candidates matched too.
+
+    Args:
+        component: 'space_id::component', 'space_id::path/to/file' or a document component id.
+    """
+    space_id, name = parse_component_input(component)
+    await asyncio.to_thread(gate_space_read, ctx, space_id)
+    links = await asyncio.to_thread(CodeKBService.instance().insight.document_links, space_id, name)
+    if links is None:
+        return f"Component '{name}' not found."
+    note = " The source could not be read, so the list may be incomplete."
+    heading = f"Linked by name or route, not verified.{note * links.source_unavailable}"
+    if not links.items:
+        return f"{heading}\nNo link found. That does not prove that no document covers it."
+    return f"{heading}\n{wrap_external(json.dumps(links.items, indent=2))}"
 
 
 def _format_impact(report: dict[str, Any]) -> str:
