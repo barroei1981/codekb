@@ -22,6 +22,7 @@ from .scala_parser import ScalaParser
 from .groovy_parser import GroovyParser
 from .vue_parser import VueParser
 from .sql_parser import SqlParser
+from .swift_parser import SwiftParser
 from .cloudformation_parser import CloudFormationParser
 
 logger = logging.getLogger(__name__)
@@ -49,6 +50,7 @@ class ParserFactory:
         "groovy": GroovyParser,
         "vue": VueParser,
         "sql": SqlParser,
+        "swift": SwiftParser,
         "cloudformation": CloudFormationParser,
     }
 

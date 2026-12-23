@@ -1,0 +1,408 @@
+{
+  "call_depths": [
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_swift<0a5557601645>.Greeter.greet"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_swift<0a5557601645>.Printer.output"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_swift<0a5557601645>.Registry.lookup"
+    },
+    {
+      "depth": 2,
+      "id": "flow-characterization::parser_test_swift<0a5557601645>.Service.farewell"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_swift<0a5557601645>.Service.format"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_swift<0a5557601645>.Service.make"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_swift<0a5557601645>.topLevel"
+    }
+  ],
+  "call_graph": {
+    "flow-characterization::parser_test_swift<0a5557601645>.Greeter.greet": [],
+    "flow-characterization::parser_test_swift<0a5557601645>.Printer.output": [],
+    "flow-characterization::parser_test_swift<0a5557601645>.Registry.lookup": [],
+    "flow-characterization::parser_test_swift<0a5557601645>.Service.farewell": [
+      [
+        "flow-characterization::parser_test_swift<0a5557601645>.Service.greet",
+        43
+      ]
+    ],
+    "flow-characterization::parser_test_swift<0a5557601645>.Service.format": [],
+    "flow-characterization::parser_test_swift<0a5557601645>.Service.greet": [
+      [
+        "flow-characterization::parser_test_swift<0a5557601645>.Printer",
+        24
+      ],
+      [
+        "flow-characterization::parser_test_swift<0a5557601645>.Printer.output",
+        25
+      ],
+      [
+        "flow-characterization::parser_test_swift<0a5557601645>.Service.format",
+        26
+      ],
+      [
+        "flow-characterization::parser_test_swift<0a5557601645>.Registry.lookup",
+        27
+      ],
+      [
+        "flow-characterization::parser_test_swift<0a5557601645>.Service.format",
+        29
+      ]
+    ],
+    "flow-characterization::parser_test_swift<0a5557601645>.Service.make": [
+      [
+        "flow-characterization::parser_test_swift<0a5557601645>.Service",
+        37
+      ],
+      [
+        "flow-characterization::parser_test_swift<0a5557601645>.Printer",
+        37
+      ]
+    ],
+    "flow-characterization::parser_test_swift<0a5557601645>.topLevel": []
+  },
+  "call_graph_built": true,
+  "callable_components": 8,
+  "circular": [],
+  "components_by_depth": [
+    {
+      "count": 6,
+      "depth": 0,
+      "ids": [
+        "flow-characterization::parser_test_swift<0a5557601645>.Greeter.greet",
+        "flow-characterization::parser_test_swift<0a5557601645>.Printer.output",
+        "flow-characterization::parser_test_swift<0a5557601645>.Registry.lookup",
+        "flow-characterization::parser_test_swift<0a5557601645>.Service.format",
+        "flow-characterization::parser_test_swift<0a5557601645>.Service.make",
+        "flow-characterization::parser_test_swift<0a5557601645>.topLevel"
+      ]
+    },
+    {
+      "count": 1,
+      "depth": 1,
+      "ids": [
+        "flow-characterization::parser_test_swift<0a5557601645>.Service.greet"
+      ]
+    },
+    {
+      "count": 1,
+      "depth": 2,
+      "ids": [
+        "flow-characterization::parser_test_swift<0a5557601645>.Service.farewell"
+      ]
+    }
+  ],
+  "dart_inferred_named_param_types": [],
+  "dependencies": {
+    "flow-characterization::parser_test_swift<0a5557601645>.Printer": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_swift<0a5557601645>.Printer",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_swift<0a5557601645>.Printer.output": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_swift<0a5557601645>.Printer.output",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_swift<0a5557601645>.Service.greet"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_swift<0a5557601645>.Registry.lookup": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_swift<0a5557601645>.Registry.lookup",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_swift<0a5557601645>.Service.greet"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_swift<0a5557601645>.Service": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_swift<0a5557601645>.Service",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_swift<0a5557601645>.Service.farewell": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_swift<0a5557601645>.Service.farewell",
+      "coupling_strength": "low",
+      "dependency_depth": 2,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_swift<0a5557601645>.Service.greet"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::parser_test_swift<0a5557601645>.Printer",
+        "flow-characterization::parser_test_swift<0a5557601645>.Printer.output",
+        "flow-characterization::parser_test_swift<0a5557601645>.Registry.lookup",
+        "flow-characterization::parser_test_swift<0a5557601645>.Service.format"
+      ]
+    },
+    "flow-characterization::parser_test_swift<0a5557601645>.Service.format": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_swift<0a5557601645>.Service.format",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_swift<0a5557601645>.Service.greet"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_swift<0a5557601645>.Service.greet": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet",
+      "coupling_strength": "medium",
+      "dependency_depth": 1,
+      "dependents": [
+        "flow-characterization::parser_test_swift<0a5557601645>.Service.farewell"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_swift<0a5557601645>.Printer",
+        "flow-characterization::parser_test_swift<0a5557601645>.Printer.output",
+        "flow-characterization::parser_test_swift<0a5557601645>.Service.format",
+        "flow-characterization::parser_test_swift<0a5557601645>.Registry.lookup"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_swift<0a5557601645>.Service.make": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_swift<0a5557601645>.Service.make",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_swift<0a5557601645>.Service",
+        "flow-characterization::parser_test_swift<0a5557601645>.Printer"
+      ],
+      "transitive_dependencies": []
+    }
+  },
+  "edges": 8,
+  "entry_points": [
+    "flow-characterization::parser_test_swift<0a5557601645>.Service.farewell",
+    "flow-characterization::parser_test_swift<0a5557601645>.Service.greet",
+    "flow-characterization::parser_test_swift<0a5557601645>.Service.make"
+  ],
+  "fixtures": [
+    "parser_test_swift.swift"
+  ],
+  "flow_cut_at_depth_one": {
+    "flow-characterization::parser_test_swift<0a5557601645>.Service.farewell": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_swift<0a5557601645>.Service.farewell",
+          "component": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_swift<0a5557601645>.Service.farewell:43",
+          "line_number": 43,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": true,
+      "start_component": "flow-characterization::parser_test_swift<0a5557601645>.Service.farewell",
+      "total_depth": 1
+    }
+  },
+  "flows": {
+    "flow-characterization::parser_test_swift<0a5557601645>.Service.farewell": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_swift<0a5557601645>.Service.farewell",
+          "component": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_swift<0a5557601645>.Service.farewell:43",
+          "line_number": 43,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet",
+          "component": "flow-characterization::parser_test_swift<0a5557601645>.Printer",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet:24",
+          "line_number": 24,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet",
+          "component": "flow-characterization::parser_test_swift<0a5557601645>.Printer.output",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet:25",
+          "line_number": 25,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet",
+          "component": "flow-characterization::parser_test_swift<0a5557601645>.Service.format",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet:26",
+          "line_number": 26,
+          "sequence_number": 4
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet",
+          "component": "flow-characterization::parser_test_swift<0a5557601645>.Registry.lookup",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet:27",
+          "line_number": 27,
+          "sequence_number": 5
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet",
+          "component": "flow-characterization::parser_test_swift<0a5557601645>.Service.format",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet:29",
+          "line_number": 29,
+          "sequence_number": 6
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_swift<0a5557601645>.Service.farewell",
+      "total_depth": 6
+    },
+    "flow-characterization::parser_test_swift<0a5557601645>.Service.greet": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet",
+          "component": "flow-characterization::parser_test_swift<0a5557601645>.Printer",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet:24",
+          "line_number": 24,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet",
+          "component": "flow-characterization::parser_test_swift<0a5557601645>.Printer.output",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet:25",
+          "line_number": 25,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet",
+          "component": "flow-characterization::parser_test_swift<0a5557601645>.Service.format",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet:26",
+          "line_number": 26,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet",
+          "component": "flow-characterization::parser_test_swift<0a5557601645>.Registry.lookup",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet:27",
+          "line_number": 27,
+          "sequence_number": 4
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet",
+          "component": "flow-characterization::parser_test_swift<0a5557601645>.Service.format",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet:29",
+          "line_number": 29,
+          "sequence_number": 5
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_swift<0a5557601645>.Service.greet",
+      "total_depth": 5
+    },
+    "flow-characterization::parser_test_swift<0a5557601645>.Service.make": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_swift<0a5557601645>.Service.make",
+          "component": "flow-characterization::parser_test_swift<0a5557601645>.Service",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_swift<0a5557601645>.Service.make:37",
+          "line_number": 37,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_swift<0a5557601645>.Service.make",
+          "component": "flow-characterization::parser_test_swift<0a5557601645>.Printer",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_swift<0a5557601645>.Service.make:37",
+          "line_number": 37,
+          "sequence_number": 2
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_swift<0a5557601645>.Service.make",
+      "total_depth": 2
+    }
+  },
+  "inferred_param_types": {},
+  "language": "swift",
+  "max_depth": 2,
+  "parsed_trees_kept_after_build": 0,
+  "reverse_call_graph": {
+    "flow-characterization::parser_test_swift<0a5557601645>.Printer": [
+      "flow-characterization::parser_test_swift<0a5557601645>.Service.greet",
+      "flow-characterization::parser_test_swift<0a5557601645>.Service.make"
+    ],
+    "flow-characterization::parser_test_swift<0a5557601645>.Printer.output": [
+      "flow-characterization::parser_test_swift<0a5557601645>.Service.greet"
+    ],
+    "flow-characterization::parser_test_swift<0a5557601645>.Registry.lookup": [
+      "flow-characterization::parser_test_swift<0a5557601645>.Service.greet"
+    ],
+    "flow-characterization::parser_test_swift<0a5557601645>.Service": [
+      "flow-characterization::parser_test_swift<0a5557601645>.Service.make"
+    ],
+    "flow-characterization::parser_test_swift<0a5557601645>.Service.format": [
+      "flow-characterization::parser_test_swift<0a5557601645>.Service.greet",
+      "flow-characterization::parser_test_swift<0a5557601645>.Service.greet"
+    ],
+    "flow-characterization::parser_test_swift<0a5557601645>.Service.greet": [
+      "flow-characterization::parser_test_swift<0a5557601645>.Service.farewell"
+    ]
+  },
+  "schema_version": 1
+}

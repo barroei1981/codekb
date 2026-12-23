@@ -69,6 +69,7 @@
         "rust",
         "scala",
         "sql",
+        "swift",
         "terraform",
         "typescript",
         "vue"
@@ -89,6 +90,7 @@
         "rust": 0,
         "scala": 0,
         "sql": 0,
+        "swift": 0,
         "terraform": 0,
         "vue": 0
       },
@@ -110,6 +112,7 @@
         "rust",
         "scala",
         "sql",
+        "swift",
         "terraform",
         "vue"
       ]

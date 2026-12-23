@@ -53,6 +53,7 @@ from .rust_flow_support import (
     get_rust_parameter_names,
 )
 from .scala_flow_support import extract_scala_assignment_type
+from .swift_flow_support import extract_swift_assignment_type
 from .typescript_flow_support import (
     extract_typescript_assignment_type,
     extract_typescript_parameter_types,
@@ -169,6 +170,14 @@ def extract_local_variable_types(
         # Groovy: local_variable_declaration
         elif in_range and language == "groovy" and node.type == "local_variable_declaration":
             var_name, type_name = extract_groovy_assignment_type(
+                node, analyzer._get_node_text_simple
+            )
+            if var_name and type_name:
+                var_types[var_name] = type_name
+
+        # Swift: property_declaration (let x = Foo())
+        elif in_range and language == "swift" and node.type == "property_declaration":
+            var_name, type_name = extract_swift_assignment_type(
                 node, analyzer._get_node_text_simple
             )
             if var_name and type_name:
