@@ -133,7 +133,7 @@ def compile_pattern(pattern: str, *, origin: str) -> Optional[_ExcludeRule]:
 _CHARACTER_CLASS = re.compile(r"\[[^\]]+\]")
 
 
-def _line_rejection(line: str, origin: str) -> Optional[str]:
+def line_rejection(line: str, origin: str) -> Optional[str]:
     if len(line) > MAX_LINE_LENGTH:
         return f"line longer than {MAX_LINE_LENGTH} characters"
     if _CHARACTER_CLASS.search(line):
@@ -157,7 +157,7 @@ def parse_ignore_lines(text: str, *, origin: str) -> Tuple[List[str], List[Patte
         line = raw_line.strip()
         if not line or line.startswith("#"):
             continue
-        reason = _line_rejection(line, origin)
+        reason = line_rejection(line, origin)
         if reason is None:
             valid_lines.append(line)
         else:

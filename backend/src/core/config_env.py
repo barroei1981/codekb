@@ -11,6 +11,7 @@ from .llm_settings import (
 # Mapping of environment variables to config dot-paths
 ENV_OVERRIDES: Dict[str, str] = {
     "CODEKB_EXCLUDE_PATTERNS_EXTRA": "analysis.exclude_patterns",
+    "CODEKB_ANALYSIS_LANGUAGE_PATH_PATTERNS": "analysis.language_path_patterns",
     "CODEKB_ANALYSIS_RESUME_ENABLED": "analysis.resume.enabled",
     "CODEKB_REFRESH_RESUME_ENABLED": "refresh.resume.enabled",
     "CODEKB_MAX_SYMLINKS": "analysis.max_symlinks",

@@ -31,6 +31,28 @@ Files in other languages are skipped, and the space shows how many. Tests, build
 output and AI-agent folders are excluded by default; see
 [How do exclusion patterns work?](faq.md#how-do-exclusion-patterns-work).
 
+## Mainframe members
+
+These extensions are recognised. A language without a parser is counted as
+skipped, and the space shows how many:
+
+| Language | Extensions |
+|---|---|
+| cobol | `.cbl`, `.cob`, `.cobol`, `.cpy` |
+| jcl | `.jcl`, `.proc`, `.prc` |
+| rpg | `.rpg`, `.rpgle`, `.sqlrpgle` |
+| pl-i | `.pli`, `.pl1` |
+| hlasm | `.hlasm`, `.mlc` |
+| assembler | `.asm` |
+| rexx | `.rexx`, `.rex` |
+| bms | `.bms` |
+| natural | `.nsp`, `.nsn`, `.nss`, `.nsh`, `.nsl`, `.nsg`, `.nsa`, `.nsc`, `.nsm` |
+
+`.asm` is counted as `assembler`; a path pattern can map a folder to `hlasm`.
+Members without an extension are recognised only through
+[language path patterns](configuration.md#language-path-patterns). RPG, PL/I,
+HLASM, assembler, REXX, BMS and Natural are counted only.
+
 ## Dart
 
 Know these limits before relying on a Dart space, especially its call edges:

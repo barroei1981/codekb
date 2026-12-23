@@ -128,6 +128,26 @@ organisation of the account, because CodeKB lists the organisations to check
 permissions. Read access follows the repository; refresh, delete and overview
 regeneration need the Edit policies or Manage permissions right on it.
 
+## Language path patterns
+
+Mainframe members often have no extension. `analysis.language_path_patterns`, or
+`CODEKB_ANALYSIS_LANGUAGE_PATH_PATTERNS` holding the same list as JSON, gives
+such members a language by their path in the repository:
+
+```json
+[{"pattern": "COBOL.SRC/*", "language": "cobol"}, {"pattern": "zos/asm/*", "language": "hlasm"}]
+```
+
+- `pattern` uses the exclusion-pattern syntax without `!`, at most 512 characters.
+- `language` is a key of `supported_languages` or `unsupported_languages`.
+- The list holds at most 200 entries. An invalid entry stops the service at
+  start-up, with the entry's position and reason in the log.
+- A file's language is decided in this order: exclusions, then the path patterns
+  (the first match wins), then the extension, then the content for languages that
+  are recognised by content.
+- The list is recorded on a space when it is created and kept for its life; a
+  change applies to spaces created afterwards.
+
 ## Per-repository exclusions (`.codekbignore`)
 
 A repository can exclude more files from analysis with a `.codekbignore` file at

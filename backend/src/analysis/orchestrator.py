@@ -12,6 +12,7 @@ from .repo_business_context_extractor import RepoBusinessContextExtractor
 from ..persistence.knowledge_base_manager import KnowledgeBaseManager
 from ..core.link_resolver import SkippedLink
 from ..core.codekb_ignore import ignore_set_for_space, ignore_status_fields
+from ..core.language_patterns import language_patterns_for_space
 from ..core.models import KnowledgeBase, ComponentType
 from ..core.logging_utils import get_logger
 from ..core.token_usage import TokenUsage
@@ -188,6 +189,7 @@ class AnalysisOrchestrator:
             SimpleBusinessBehaviorAnalyzer() if business_behavior_enabled else None
         )
         analyzer = CodeAnalyzer(catalog, exclude_patterns=ignore_set_for_space({}, directory))
+        analyzer._file_scanner.set_language_patterns(language_patterns_for_space({}), directory)
         if extracted_links:
             analyzer._file_scanner.report_extracted_links(
                 [SkippedLink(**link) for link in extracted_links]

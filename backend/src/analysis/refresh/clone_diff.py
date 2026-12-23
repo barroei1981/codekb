@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 from ...core.link_resolver import LinkResolver, skip_metadata
 from ...core.codekb_ignore import ignore_set_for_refresh
 from ...core.file_utils import FileScanner, discard_directory
+from ...core.language_patterns import language_patterns_for_refresh
 from ...core.logging_utils import get_logger
 from ...core.models import ChangeType, FileChange, Component
 from ..errors import GitCommandError, RefreshFailed
@@ -348,6 +349,7 @@ def space_scanner(ctx: RefreshContext, languages: set[str] | None = None) -> Fil
     """
     assert ctx._clone_dir is not None, "clone step must set _clone_dir"
     scanner = FileScanner(exclude_patterns=ignore_set_for_refresh(ctx.prior_status, ctx._clone_dir))
+    scanner.set_language_patterns(language_patterns_for_refresh(ctx.prior_status), ctx._clone_dir)
     if languages is not None:
         scanner.set_available_languages(languages)
     return scanner
