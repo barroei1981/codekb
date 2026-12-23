@@ -3,6 +3,9 @@ import * as s3 from "aws-cdk-lib/aws-s3";
 import * as s3vectors from "aws-cdk-lib/aws-s3vectors";
 import { Construct } from "constructs";
 
+/** Key prefixes of the KB bucket that hold audit entries and saved chats. */
+const PERSONAL_DATA_PREFIXES = ["audit/", "chats/"];
+
 export interface StorageStackProps extends cdk.StackProps {
   /** Lowercased name prefix, e.g. "codekb-alpha" (projectName + stage). */
   resourcePrefix: string;
@@ -59,6 +62,19 @@ export class StorageStack extends cdk.Stack {
             props.kbBucketVersionRetentionDays,
           ),
         },
+        // Personal data: a deleted audit entry or chat must stop being readable
+        // as a noncurrent version soon after the retention job or an
+        // administrator purge deletes it. S3 honours the shorter of two
+        // overlapping expirations, so the bucket-wide rule above is unchanged
+        // for knowledge bases.
+        ...PERSONAL_DATA_PREFIXES.map(
+          (prefix): s3.LifecycleRule => ({
+            id: `${prefix.replace("/", "")}-noncurrent-expiry`,
+            prefix,
+            noncurrentVersionExpiration: cdk.Duration.days(1),
+            expiredObjectDeleteMarker: true,
+          }),
+        ),
       ],
       // The "Upload zip" flow PUTs the source archive straight to a presigned
       // S3 URL from the browser — a cross-origin request that S3 rejects
