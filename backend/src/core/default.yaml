@@ -304,6 +304,18 @@ authz:
   admin_subjects: []
   admin_groups: []
 
+# Agent Hopper prompt additions set by the operator of the deployment. Both are empty
+# by default, which leaves the prompts as they are. The text is sent to the model with
+# every chat and is trusted: it sits outside the spotlighted repository content.
+agent:
+  # Instructions added to the system prompt, at most 8000 characters. Newlines are allowed.
+  # Env: CODEKB_AGENT_CUSTOM_INSTRUCTIONS
+  custom_instructions: ""
+  # Terms and their meanings, listed in the system prompt as a glossary: at most 200 terms,
+  # a term of 1 to 80 characters, a meaning of 1 to 500, terms unique ignoring case.
+  # Env: CODEKB_AGENT_VOCABULARY, one "term: meaning" per line.
+  vocabulary: {}
+
 # MCP tools exposed to coding agents.
 mcp:
   # Page size for the list_spaces / list_hyperspaces MCP tools. These tools

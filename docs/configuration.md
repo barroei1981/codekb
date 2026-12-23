@@ -12,6 +12,7 @@ your shell instead.
 - [Settings to decide on](#settings-to-decide-on)
 - [Models](#models)
 - [Thinking, effort and per-workload models](#thinking-effort-and-per-workload-models)
+- [Agent Hopper instructions and vocabulary](#agent-hopper-instructions-and-vocabulary)
 - [Coordination](#coordination)
 - [Logs](#logs)
 
@@ -180,6 +181,33 @@ uses. While the gateway is down, a call fails with "The AI gateway could not be
 reached." after those retries; after 5 consecutive failures every generation call fails
 at once, and one call per minute is let through to find out whether the gateway is
 back. The CDK task role already allows `bedrock:ApplyGuardrail` on the guardrail.
+
+## Agent Hopper instructions and vocabulary
+
+A deployment can add its own instructions to the Agent Hopper system prompts and give
+Agent Hopper a vocabulary of terms with their meanings. Both are empty by default, and
+with both empty the prompts are exactly the ones CodeKB ships.
+
+| Variable | Default | Change it when |
+| --- | --- | --- |
+| `CODEKB_AGENT_CUSTOM_INSTRUCTIONS` | empty | You want Agent Hopper to follow house rules, such as the language or tone of answers. Text, newlines allowed, at most 8000 characters |
+| `CODEKB_AGENT_VOCABULARY` | empty | Your organisation uses terms the model would misread. One `term: meaning` per line, for example `PSP: payment service provider` |
+
+The instructions follow the line that names the loaded spaces, under the heading
+"Deployment instructions", and the vocabulary follows under "Glossary", one line per term
+sorted by term. Both apply to chat and impact analysis. Limits, checked at startup (the
+service refuses to start and names the setting): at most 200 terms, a term of 1 to 80
+characters, a meaning of 1 to 500, terms unique ignoring case, and no text that looks like
+a CodeKB data marker. Line breaks inside a term or meaning become spaces.
+
+Set the same keys as `agent.custom_instructions` and `agent.vocabulary` in
+`backend/src/core/default.yaml` to use a YAML mapping (`PSP: payment service provider`)
+when you build your own image. CodeKB has no configuration override file.
+
+This text is trusted instruction from the deployment operator. It is not treated as
+repository content, so write only what you want the model to follow. It reaches the model
+provider with every chat, so keep secrets out of it. Startup logs only the number of
+characters and terms, never the text.
 
 ## Coordination
 

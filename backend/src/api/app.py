@@ -36,6 +36,7 @@ from ..core.logging_utils import (
     format_payload,
 )
 from ..core.config import load_config, get_config
+from ..agent.prompts import validate_agent_customisation
 from ..core.bedrock_guardrail import validate_guardrail_config
 from ..core.llm_startup_check import validate_llm_settings
 from ..core.model_client import validate_gateway_config
@@ -76,6 +77,9 @@ _LLM_SETTINGS = validate_llm_settings()
 # Refuse to boot when an AI gateway is configured but would carry text without the
 # guardrail, or its URL, protocol or key variable is unusable. No-op when it is off.
 validate_gateway_config()
+
+# Refuse to boot on invalid Agent Hopper instructions or vocabulary.
+validate_agent_customisation()
 
 # Refuse an unsafe authorization config. No-op when the switch is off.
 from ..authz.startup import validate_authz_startup  # noqa: E402

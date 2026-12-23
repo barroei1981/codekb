@@ -13,6 +13,10 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- Deployment instructions and a vocabulary for Agent Hopper: `CODEKB_AGENT_CUSTOM_INSTRUCTIONS` adds
+  text to the system prompts and `CODEKB_AGENT_VOCABULARY` lists terms with their meanings as a
+  glossary. Both are empty by default, which leaves the prompts unchanged, and startup fails on
+  text over the limits or text that looks like a data marker.
 - Agent Hopper chat requests can name a model with `model_id`, chosen from the models the
   deployment allows: the workload models plus `CODEKB_LLM_ALLOWED_MODELS`. Any other id is refused
   with 400. `GET /api/config` lists the allowed models and each workload's default, the chat

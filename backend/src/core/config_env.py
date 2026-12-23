@@ -33,6 +33,8 @@ ENV_OVERRIDES: Dict[str, str] = {
     **workload_env_overrides(),
     "CODEKB_LLM_STARTUP_CHECK": "llm.startup_check",
     "CODEKB_LLM_ALLOWED_MODELS": "llm.allowed_models",
+    "CODEKB_AGENT_CUSTOM_INSTRUCTIONS": "agent.custom_instructions",
+    "CODEKB_AGENT_VOCABULARY": "agent.vocabulary",
     # Legacy web chat extended thinking
     "CODEKB_BEDROCK_REASONING": "llm.workloads.chat.reasoning",
     "CODEKB_BEDROCK_REASONING_BUDGET_TOKENS": "llm.workloads.chat.reasoning_budget_tokens",
