@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from ...core.link_resolver import is_unsafe_link_member
 from ...core.codekb_ignore import ignore_status_fields
+from ...core.language_patterns import applied_pattern_fields
 from ...core.logging_utils import get_logger
 from ...core.models import ChangeType
 from ..errors import RefreshFailed
@@ -322,6 +323,8 @@ def step_commit_kb(ctx: RefreshContext) -> None:
     if statistics is not None:
         extra["statistics"] = statistics
     extra.update(ctx._language_set_record_fields(swap_succeeded=result.success))
+    if result.success:
+        extra.update(applied_pattern_fields(ctx.prior_status))
     if ctx._clone_dir is not None:
         extra.update(ignore_status_fields(ctx._clone_dir, ctx.space_id, ctx.prior_status))
 

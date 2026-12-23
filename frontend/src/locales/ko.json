@@ -1102,6 +1102,30 @@
       "loadFailed": "제외 패턴을 불러오지 못했습니다.",
       "saveFailed": "패턴을 저장할 수 없습니다: {{message}}",
       "tooLong": "저장되지 않았습니다. 최대 {{patterns}}줄, 한 줄당 {{characters}}자까지 입력할 수 있습니다."
+    },
+    "languagePatterns": {
+      "title": "언어 패턴",
+      "help": "확장자가 없는 파일을 경로로 언어에 지정합니다(예: COBOL.SRC/*를 COBOL로). 다음 새로 고침부터 적용됩니다.",
+      "pattern": "경로 패턴",
+      "language": "언어",
+      "add": "패턴 추가",
+      "remove": "제거",
+      "deploymentHeading": "배포에서 설정됨",
+      "spaceHeading": "이 스페이스에서 설정됨",
+      "none": "패턴 없음",
+      "readOnly": "이 패턴은 볼 수만 있고 변경할 수 없습니다.",
+      "save": "언어 패턴 저장",
+      "saved": "저장했습니다. 다음 새로 고침에서 이 패턴을 사용합니다.",
+      "loadFailed": "언어 패턴을 불러오지 못했습니다.",
+      "saveFailed": "패턴을 저장하지 못했습니다: {{message}}",
+      "invalid": {
+        "empty": "항목 {{index}}: 패턴이 비어 있습니다.",
+        "too_long": "항목 {{index}}: 패턴이 512자를 넘습니다.",
+        "negation_not_allowed": "항목 {{index}}: 언어 패턴에는 '!'를 사용할 수 없습니다.",
+        "invalid_glob": "항목 {{index}}: 패턴이 올바르지 않습니다.",
+        "unknown_language": "항목 {{index}}: 알 수 없는 언어입니다.",
+        "limit": "패턴은 최대 200개까지 허용됩니다."
+      }
     }
   },
   "modelSelector": {

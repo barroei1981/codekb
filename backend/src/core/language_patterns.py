@@ -12,6 +12,9 @@ logger = get_logger(__name__)
 
 CONFIG_KEY = "analysis.language_path_patterns"
 STATUS_FIELD = "language_path_patterns"
+SPACE_STATUS_FIELD = "space_language_patterns"
+# The list the last committed run applied; a difference makes the next refresh re-read members.
+APPLIED_STATUS_FIELD = "applied_language_patterns"
 MAX_PATTERNS = 200
 
 
@@ -119,15 +122,45 @@ def _usable_patterns(entries: Sequence[Any]) -> list[LanguagePathPattern]:
     return [_compiled(entry) for entry in usable]
 
 
-def language_patterns_for_space(status: Mapping[str, Any]) -> list[LanguagePathPattern]:
-    """The patterns recorded in the space status, or the configured list for a first analysis."""
+def _pattern_entries(status: Mapping[str, Any]) -> list[Any]:
+    """The space's own entries, then the ones recorded from the deployment at its creation."""
     recorded = status.get(STATUS_FIELD)
-    return _usable_patterns(configured_language_patterns() if recorded is None else recorded)
+    deployment = configured_language_patterns() if recorded is None else recorded
+    return [*status.get(SPACE_STATUS_FIELD, []), *deployment]
+
+
+def language_patterns_for_space(status: Mapping[str, Any]) -> list[LanguagePathPattern]:
+    """The patterns of a space; a status with no recorded list is a first analysis."""
+    return _usable_patterns(_pattern_entries(status))
+
+
+def _refresh_entries(prior_status: Mapping[str, Any]) -> list[Any]:
+    """Like ``_pattern_entries``; a space with no recorded list has no deployment patterns."""
+    return _pattern_entries({STATUS_FIELD: [], **prior_status})
 
 
 def language_patterns_for_refresh(prior_status: Mapping[str, Any]) -> list[LanguagePathPattern]:
-    """Like ``language_patterns_for_space``; a space with no recorded list has no patterns."""
-    return language_patterns_for_space({STATUS_FIELD: [], **prior_status})
+    return _usable_patterns(_refresh_entries(prior_status))
+
+
+def _applied_entries(prior_status: Mapping[str, Any]) -> list[Any]:
+    return prior_status.get(APPLIED_STATUS_FIELD, prior_status.get(STATUS_FIELD, []))
+
+
+def applied_language_patterns(prior_status: Mapping[str, Any]) -> list[LanguagePathPattern]:
+    """The patterns the space's committed knowledge base was built with."""
+    return _usable_patterns(_applied_entries(prior_status))
+
+
+def language_patterns_changed(prior_status: Mapping[str, Any]) -> bool:
+    return _applied_entries(prior_status) != _refresh_entries(prior_status)
+
+
+def applied_pattern_fields(prior_status: Mapping[str, Any]) -> dict[str, list[Any]]:
+    """The status.json field a committed refresh records; nothing while nothing changed."""
+    if not language_patterns_changed(prior_status):
+        return {}
+    return {APPLIED_STATUS_FIELD: _refresh_entries(prior_status)}
 
 
 def recorded_pattern_fields() -> dict[str, list[Any]]:

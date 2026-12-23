@@ -5,11 +5,13 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ...core.language_patterns import applied_language_patterns, language_patterns_changed
 from ...core.logging_utils import get_logger
 from ...core.models import ChangeType, FileChange, KnowledgeBase
 from .paths import DART_SUFFIX
 
 if TYPE_CHECKING:
+    from ...core.file_utils import FileScanner
     from .context import RefreshContext
 
 logger = get_logger(__name__)
@@ -73,10 +75,12 @@ def step_language_set(ctx: RefreshContext) -> None:
         )
 
     ctx._language_upgrade_languages = languages
-    ctx._injected_added_paths = frozenset(injected)
-    ctx._file_changes = list(ctx._file_changes) + [
-        FileChange(path, ChangeType.ADDED) for path in injected
-    ]
+    injected_changes = [FileChange(path, ChangeType.ADDED) for path in injected]
+    remapped = remapped_member_changes(ctx, clone_dir, set(injected))
+    injected_changes += remapped
+    # Every path added here keeps a same-commit refresh from ending as unchanged.
+    ctx._injected_added_paths = frozenset(change.path for change in injected_changes)
+    ctx._file_changes = list(ctx._file_changes) + injected_changes
 
     report = {
         "case": ctx._language_set_case,
@@ -85,6 +89,7 @@ def step_language_set(ctx: RefreshContext) -> None:
         "reprocessed_languages": languages,
         "files_by_language": per_language_counts,
         "files_injected": len(injected),
+        **({"files_remapped": len(remapped)} if remapped else {}),
     }
 
     ctx.codekb_service._update_pipeline_status(
@@ -107,6 +112,34 @@ def step_language_set(ctx: RefreshContext) -> None:
             "refresh.language_set.done",
             extra={"space_id": ctx.space_id, **report},
         )
+
+
+def remapped_member_changes(
+    ctx: RefreshContext, clone_dir: Path, already_injected: set[str]
+) -> list[FileChange]:
+    """The unchanged members whose language differs because the space's path patterns changed."""
+    if not language_patterns_changed(ctx.prior_status):
+        return []
+
+    languages = set(ctx._current_language_set)
+    before_scanner = ctx._space_scanner(languages)
+    before_scanner.set_language_patterns(applied_language_patterns(ctx.prior_status), clone_dir)
+    before = _languages_by_path(before_scanner, clone_dir)
+    after = _languages_by_path(ctx._space_scanner(languages), clone_dir)
+
+    skipped = already_injected | {change.path for change in ctx._file_changes}
+    return [
+        FileChange(path, ChangeType.MODIFIED if path in before else ChangeType.ADDED)
+        for path in sorted(before.keys() | after.keys())
+        if before.get(path) != after.get(path) and path not in skipped
+    ]
+
+
+def _languages_by_path(scanner: FileScanner, clone_dir: Path) -> dict[str, str | None]:
+    return {
+        file_path.relative_to(clone_dir).as_posix(): scanner.detect_language(file_path)
+        for file_path in scanner.scan_directory(clone_dir)
+    }
 
 
 def compute_current_language_set(ctx: RefreshContext) -> list[str]:

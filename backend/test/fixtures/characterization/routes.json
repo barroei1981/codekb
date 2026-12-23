@@ -228,6 +228,18 @@
     ]
   ],
   [
+    "/api/spaces/{space_id}/language-patterns",
+    [
+      "GET"
+    ]
+  ],
+  [
+    "/api/spaces/{space_id}/language-patterns",
+    [
+      "PUT"
+    ]
+  ],
+  [
     "/api/spaces/{space_id}/overview/{doc_key}",
     [
       "GET"

@@ -1102,6 +1102,30 @@
       "loadFailed": "除外パターンの読み込みに失敗しました。",
       "saveFailed": "パターンを保存できませんでした: {{message}}",
       "tooLong": "保存されていません。{{patterns}} 行以内、1 行 {{characters}} 文字以内にしてください。"
+    },
+    "languagePatterns": {
+      "title": "言語パターン",
+      "help": "拡張子のないファイルをパスで言語に割り当てます(例: COBOL.SRC/* を COBOL に)。次回の更新から適用されます。",
+      "pattern": "パスパターン",
+      "language": "言語",
+      "add": "パターンを追加",
+      "remove": "削除",
+      "deploymentHeading": "デプロイで設定",
+      "spaceHeading": "このスペースで設定",
+      "none": "パターンはありません",
+      "readOnly": "このパターンは表示のみ可能で、変更はできません。",
+      "save": "言語パターンを保存",
+      "saved": "保存しました。次回の更新でこのパターンが使われます。",
+      "loadFailed": "言語パターンを読み込めませんでした。",
+      "saveFailed": "パターンを保存できませんでした: {{message}}",
+      "invalid": {
+        "empty": "項目 {{index}}: パターンが空です。",
+        "too_long": "項目 {{index}}: パターンが 512 文字を超えています。",
+        "negation_not_allowed": "項目 {{index}}: 言語パターンでは '!' を使用できません。",
+        "invalid_glob": "項目 {{index}}: パターンが無効です。",
+        "unknown_language": "項目 {{index}}: 不明な言語です。",
+        "limit": "パターンは最大 200 件です。"
+      }
     }
   },
   "modelSelector": {

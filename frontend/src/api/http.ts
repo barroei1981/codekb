@@ -9,6 +9,12 @@ export interface InvalidLine {
   reason: string;
 }
 
+/** One rejected entry of a submitted list, by its 0-based position. */
+export interface InvalidEntry {
+  index: number;
+  reason: string;
+}
+
 /**
  * A failed API response, carrying the HTTP status and — for authorization
  * failures — the body `error` code and its extras. The space-authorization
@@ -31,6 +37,7 @@ export class ApiError extends Error {
   operation?: string;
   updateUrl?: string;
   invalidLines?: InvalidLine[];
+  invalidEntries?: InvalidEntry[];
   inaccessibleSpaceIds?: string[];
   retryAfter?: number;
 
@@ -44,6 +51,7 @@ export class ApiError extends Error {
     this.operation = body?.operation;
     this.updateUrl = body?.update_url;
     this.invalidLines = body?.invalid_lines;
+    this.invalidEntries = body?.invalid_entries;
     this.inaccessibleSpaceIds = body?.inaccessible_space_ids;
     this.retryAfter = retryAfter;
   }
