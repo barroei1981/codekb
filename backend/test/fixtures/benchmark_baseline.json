@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-23T19:56:09+00:00",
+  "repos": {
+    "dart": {
+      "seconds": 0.017,
+      "components_by_type": {
+        "class": 19,
+        "constant": 16,
+        "constructor": 6,
+        "enum": 5,
+        "function": 12,
+        "method": 33,
+        "variable": 5
+      },
+      "flows": 6,
+      "parse_errors": 3
+    },
+    "jvm": {
+      "seconds": 0.028,
+      "components_by_type": {
+        "class": 18,
+        "constant": 3,
+        "constructor": 4,
+        "enum": 2,
+        "function": 2,
+        "interface": 2,
+        "method": 64,
+        "variable": 6
+      },
+      "flows": 12,
+      "parse_errors": 0
+    },
+    "mixed": {
+      "seconds": 0.235,
+      "components_by_type": {
+        "class": 90,
+        "constant": 71,
+        "constructor": 24,
+        "enum": 15,
+        "function": 108,
+        "interface": 11,
+        "method": 261,
+        "module": 2,
+        "variable": 49
+      },
+      "flows": 172,
+      "parse_errors": 5
+    },
+    "python": {
+      "seconds": 0.053,
+      "components_by_type": {
+        "class": 2,
+        "constant": 2,
+        "function": 5,
+        "method": 9,
+        "variable": 6
+      },
+      "flows": 11,
+      "parse_errors": 0
+    },
+    "typescript": {
+      "seconds": 0.038,
+      "components_by_type": {
+        "class": 10,
+        "constant": 12,
+        "constructor": 4,
+        "function": 32,
+        "interface": 1,
+        "method": 44,
+        "variable": 6
+      },
+      "flows": 23,
+      "parse_errors": 0
+    }
+  }
+}
