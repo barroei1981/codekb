@@ -100,6 +100,9 @@ from .type_inference import get_parameter_names, resolve_call_with_types
 
 logger = get_logger(__name__)
 
+# Raise when the rules that draw call edges change: a refresh then rebuilds older graphs.
+CALL_GRAPH_VERSION = 2
+
 
 class FlowAnalyzer(IFlowAnalyzer):
     """

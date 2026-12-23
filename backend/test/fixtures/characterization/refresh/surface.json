@@ -22,6 +22,7 @@
     "_file_changes: list",
     "_generated_file_paths_excluded: set",
     "_generated_files_excluded: dict",
+    "_graph_rebuild_only: bool",
     "_injected_added_paths: frozenset",
     "_injected_part_paths: frozenset",
     "_kb_committed: bool",

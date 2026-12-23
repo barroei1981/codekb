@@ -85,6 +85,7 @@ class RefreshContext(Protocol):
     _caches_dropped: bool
     _refresh_errors: dict[str, str]
     _summarization_skipped: bool
+    _graph_rebuild_only: bool
 
     _refresh_token_usage: dict[str, Any] | None
     _refresh_region: str | None

@@ -15,6 +15,7 @@ from ..core.config import require_config
 from ..core.language_patterns import recorded_pattern_fields
 from ..core.file_utils import discard_directory
 from ..core.logging_utils import get_logger
+from ..flow.flow_analyzer import CALL_GRAPH_VERSION
 from ..vector.document_summarizer import summarize_documents
 from ..vector.summarizer_stop import STOPPED_REASON, end_summary_on_stop
 from .analysis_resume import (
@@ -491,6 +492,7 @@ class AnalysisPipeline:
             "exclude_patterns": list(require_config("analysis.exclude_patterns")),
             **recorded_pattern_fields(),
             **ctx.ignore_status,
+            "call_graph_version": CALL_GRAPH_VERSION,
             "vector_count": summary_stats["total_analyzed"] if summary_stats else 0,
             **(
                 {"skipped_link_count": kb.analysis_metadata["skipped_link_count"]}

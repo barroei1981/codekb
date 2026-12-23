@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 from ..core.file_utils import FileScanner, discard_directory
 from ..core.logging_utils import get_logger
+from ..flow.flow_analyzer import CALL_GRAPH_VERSION
 from ..flow.member_references import MemberReference
 from ..core.models import (
     Component,
@@ -182,6 +183,7 @@ class RefreshOrchestrator:
         self._caches_dropped: bool = False
         self._refresh_errors: dict[str, str] = {}
         self._summarization_skipped: bool = False
+        self._graph_rebuild_only: bool = False
 
         # Bedrock token consumption captured during summarize_changed. Persisted
         # as the recurring space_refresh cost record on the terminal status and
@@ -294,14 +296,17 @@ class RefreshOrchestrator:
         # reprocesses them. Runs before parse_changed, which parses them.
         self._run_phase("language_set", self._step_language_set)
 
-        # Nothing to update unless a grammar was added or an ended run's writes need redoing.
+        # Nothing to update unless a grammar was added, an ended run's writes need redoing or
+        # the stored call graph was drawn by older rules.
         if (
             same_commit
             and not self._injected_added_paths
             and self.prior_status.get("status") not in ("REFRESH_FAILED", "STOPPED")
         ):
-            self._finish_unchanged()
-            return
+            if self.prior_status.get("call_graph_version") == CALL_GRAPH_VERSION:
+                self._finish_unchanged()
+                return
+            self._graph_rebuild_only = True
 
         # Step 4: Parse components from added/modified files. Unchanged files
         # are skipped entirely — their components are preserved from the prior KB.

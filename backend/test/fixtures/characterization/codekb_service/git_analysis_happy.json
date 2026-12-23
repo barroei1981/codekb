@@ -8,6 +8,7 @@
         "region": "us-east-1"
       },
       "branch": "main",
+      "call_graph_version": 2,
       "component_count": 52,
       "created_at": "<time>",
       "exclude_patterns": [
@@ -193,6 +194,7 @@
         "region": "us-east-1"
       },
       "branch": "main",
+      "call_graph_version": 2,
       "component_count": 52,
       "created_at": "<time>",
       "exclude_patterns": [
