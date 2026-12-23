@@ -62,6 +62,8 @@
   "agentChat": {
     "disabled": "Agent Hopper is disabled on this instance.",
     "tokensEstimated": "Includes an estimate of {{input}} input and {{output}} output tokens: the interrupted model call reports none.",
+    "answerFailed": "The answer failed: {{message}}",
+    "failedNote": "The answer above failed and is incomplete.",
     "tokensBadge": "{{total}} tokens",
     "tokensInOut": "{{input}} in / {{output}} out",
     "estimateCost": "estimate cost",

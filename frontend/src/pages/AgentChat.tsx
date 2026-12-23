@@ -33,7 +33,7 @@ import CodeBlock, { languageFromPath } from "../components/CodeBlock";
 import ModelSelect from "../components/ModelSelect";
 import TokenUsageBadge, { type TokenUsageInfo } from "./agent-chat/TokenUsageBadge";
 import { requestErrorMessage } from "./agent-chat/requestErrorMessage";
-import { addStoppedUsage, savedMessages } from "./agent-chat/stoppedAnswer";
+import { addStoppedUsage, failedAnswer, savedMessages } from "./agent-chat/stoppedAnswer";
 import ChatHistoryPanel from "./agent-chat/ChatHistoryPanel";
 import { CHAT_LIST_KEY } from "./agent-chat/useChatHistory";
 import { conversationToMarkdown } from "./agent-chat/conversationMarkdown";
@@ -92,6 +92,7 @@ interface ChatMessage {
   pricingUrl?: string;
   modelId?: string;
   stopped?: boolean;
+  failed?: boolean;
 }
 
 /** Copy button styled for dark code blocks — light text on a translucent background. */
@@ -530,8 +531,8 @@ export default function AgentChat() {
       // Build history from existing UI messages (user + assistant text only)
       const history = messages.map((m) => ({
         role: m.role,
-        // An answer stopped before its first word still has to hold its turn.
-        content: m.content || t("agentChat.stoppedNote"),
+        // An answer stopped or failed before its first word still has to hold its turn.
+        content: m.content || t(m.failed ? "agentChat.failedNote" : "agentChat.stoppedNote"),
       }));
       if (history.length > 0) {
         body.history = history;
@@ -622,9 +623,10 @@ export default function AgentChat() {
             } else if (eventType === "text") {
               fullText += data.text;
               setStreamingText(fullText);
-            } else if (eventType === "error" && data.chat_id) {
-              setChatId(data.chat_id);
-              void queryClient.invalidateQueries({ queryKey: CHAT_LIST_KEY });
+            } else if (eventType === "error") {
+              doneReceived = true;
+              setError(t("agentChat.answerFailed", { message: data.error }));
+              if (fullText || data.token_usage) appendAnswer(failedAnswer(fullText, steps, data));
             } else if (eventType === "done") {
               doneReceived = true;
               appendAnswer({
@@ -635,10 +637,11 @@ export default function AgentChat() {
                 pricingUrl: data.pricing_url as string | undefined,
                 modelId: data.model_id,
               });
-              if (data.chat_id) {
-                setChatId(data.chat_id);
-                void queryClient.invalidateQueries({ queryKey: CHAT_LIST_KEY });
-              }
+            }
+            // Sent once the chat is saved: by done, and by an error that had usage to keep.
+            if ((eventType === "done" || eventType === "error") && data.chat_id) {
+              setChatId(data.chat_id);
+              void queryClient.invalidateQueries({ queryKey: CHAT_LIST_KEY });
             }
             eventType = "";
           }
@@ -911,8 +914,8 @@ export default function AgentChat() {
                         <AgentMarkdown text={msg.content} />
                       )}
                     </ChatBubble>
-                    {msg.stopped && (
-                      <Box variant="small" color="text-body-secondary">{t("agentChat.stoppedNote")}</Box>
+                    {(msg.failed || msg.stopped) && (
+                      <Box variant="small" color="text-body-secondary">{t(msg.failed ? "agentChat.failedNote" : "agentChat.stoppedNote")}</Box>
                     )}
                     {msg.modelId && !isCollapsed && (
                       <Box variant="small" color="text-body-secondary">{t("modelSelector.answeredBy", { model: msg.modelId })}</Box>
