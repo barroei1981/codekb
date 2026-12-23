@@ -180,6 +180,18 @@
     ]
   ],
   [
+    "/api/spaces/{space_id}/ignore-patterns",
+    [
+      "GET"
+    ]
+  ],
+  [
+    "/api/spaces/{space_id}/ignore-patterns",
+    [
+      "PUT"
+    ]
+  ],
+  [
     "/api/spaces/{space_id}/knowledge-base",
     [
       "GET"

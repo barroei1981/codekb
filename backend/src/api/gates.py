@@ -34,6 +34,7 @@ ROUTE_ACTIONS: dict[str, str] = {
     "stop_run": "space.stop",
     "set_schedule": "space.schedule.set",
     "remove_schedule": "space.schedule.remove",
+    "put_ignore_patterns": "space.settings.ignore_patterns",
 }
 
 
@@ -81,6 +82,20 @@ def gate_write(space_id: str, request: Request) -> None:
         action = ROUTE_ACTIONS.get(request.scope["route"].name, UNMAPPED_ROUTE_ACTION)
         audit_denied(request, action, "space", space_id, error)
         raise
+
+
+def can_write_space(space_id: str, request: Request) -> bool:
+    """Whether the caller may change the space; never raises and audits nothing (a UI hint)."""
+    if not require_authorization():
+        return True
+    record = CodeKBService.instance().read_status(space_id)
+    if record is None:
+        return False
+    try:
+        repo_access.can_write(current_auth_context(request), record)
+    except (ReadDenied, WriteDenied):
+        return False
+    return True
 
 
 def gate_repo_read(request: Request, git_url: str) -> str | None:
