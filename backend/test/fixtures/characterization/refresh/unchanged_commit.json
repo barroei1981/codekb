@@ -6,6 +6,7 @@
       "region": "us-east-1"
     },
     "branch": "main",
+    "call_graph_version": 2,
     "component_count": 7,
     "created_at": "<time>",
     "current_step": "unchanged",

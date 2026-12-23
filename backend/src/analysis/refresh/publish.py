@@ -11,6 +11,7 @@ from ...core.codekb_ignore import ignore_status_fields
 from ...core.language_patterns import applied_pattern_fields
 from ...core.logging_utils import get_logger
 from ...core.models import ChangeType
+from ...flow.flow_analyzer import CALL_GRAPH_VERSION
 from ..errors import RefreshFailed
 from .finalize import drop_read_caches
 
@@ -325,6 +326,7 @@ def step_commit_kb(ctx: RefreshContext) -> None:
     extra.update(ctx._language_set_record_fields(swap_succeeded=result.success))
     if result.success:
         extra.update(applied_pattern_fields(ctx.prior_status))
+        extra["call_graph_version"] = CALL_GRAPH_VERSION
     if ctx._clone_dir is not None:
         extra.update(ignore_status_fields(ctx._clone_dir, ctx.space_id, ctx.prior_status))
 

@@ -249,6 +249,11 @@ infrastructure together.
   resume yet: the sweeper for expired locks follows separately.
 
 ### Fixed
+- Call graphs no longer link a call on the own instance to another class, or a name to
+  another language family. The next refresh of an existing Git space rebuilds its stored
+  graph, also at an unchanged commit and without calling a model. Upload spaces keep
+  their graph until they are created again.
+- Semantic search returns results of equal distance in key order.
 - A refresh that a user stopped is recorded in the audit log as `failed` (with the stop
   message) instead of `succeeded`, because the stopped refresh published nothing.
 - Upgraded `fastapi` to 0.168.3 to address

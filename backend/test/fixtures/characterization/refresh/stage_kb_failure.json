@@ -7,6 +7,7 @@
     },
     "branch": "main",
     "call_edges": 1,
+    "call_graph_version": 2,
     "changed_callables": 2,
     "changed_components": 2,
     "component_count": 7,

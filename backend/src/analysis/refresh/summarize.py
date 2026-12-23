@@ -386,7 +386,8 @@ def prompt_hops() -> int:
 
 def score_business_relevance(ctx: RefreshContext) -> None:
     """Re-score every callable over the rebuilt call graph, as creation does."""
-    if not ctx._business_behavior_enabled:
+    # A graph rebuild describes nothing, so a function it promoted would stay undescribed.
+    if not ctx._business_behavior_enabled or ctx._graph_rebuild_only:
         return
     prior_kb = ctx._prior_kb
     assert prior_kb is not None, "merge step must load prior KB"

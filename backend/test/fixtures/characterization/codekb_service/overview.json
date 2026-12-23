@@ -8,6 +8,7 @@
         "model_id": "us.anthropic.claude-opus-4-6-v1",
         "region": "us-east-1"
       },
+      "call_graph_version": 2,
       "component_count": 52,
       "created_at": "<time>",
       "exclude_patterns": [
