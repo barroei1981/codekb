@@ -432,6 +432,25 @@ describe('SpaceDetail status views', () => {
     await expectGolden('failed_view');
   });
 
+  it('failed_view_shows_the_tokens_the_failed_analysis_used', async () => {
+    arrange({
+      status: {
+        ...failedStatus,
+        token_usage: {
+          space_creation: {
+            generated_at: '2026-03-01T10:05:00Z',
+            by_model: { 'model-a': { input: 1200, output: 34 } },
+            totals: { input: 1200, output: 34, total: 1234 },
+          },
+        },
+      },
+    });
+    renderPage();
+
+    expect(await screen.findByText(t('spaceDetail.tokenTitle'))).toBeInTheDocument();
+    expect(screen.getByText('1,234')).toBeInTheDocument();
+  });
+
   it('failed_view_without_error_text_shows_generic_body', async () => {
     arrange({ status: failedWithoutMessageStatus });
     renderPage();
