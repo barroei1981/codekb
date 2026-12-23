@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
+from dataclasses import asdict
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
 from ...core.token_usage import operation_usage
 from ...core.models import Component, FileChange, ParseFailureReport, RefreshPlan
+from ...flow.member_references import COUNTS_KEY, RECORDS_KEY, MemberReference
 from ..errors import RefreshFailed
 from ..run_checkpoint import RefreshCheckpoint, ResumeState, code_fingerprint
 
@@ -27,6 +29,7 @@ def _capture_parse_changed(ctx: RefreshContext) -> dict[str, Any]:
     return {
         "parsed_components": [component.to_dict() for component in ctx._parsed_components],
         "parse_failure_reports": [report.to_dict() for report in ctx._parse_failure_reports],
+        "parsed_member_references": [asdict(item) for item in ctx._parsed_member_references],
         "parse_dropped_paths": sorted(ctx._parse_dropped_paths),
         "injected_added_paths": sorted(ctx._injected_added_paths),
         "injected_part_paths": sorted(ctx._injected_part_paths),
@@ -53,6 +56,11 @@ def _capture_rebuild_call_graph(ctx: RefreshContext) -> dict[str, Any]:
     return {
         "merged_components": [component.to_dict() for component in ctx._merged_components],
         "call_graph": ctx._prior_kb.call_graph,
+        "member_reference_metadata": {
+            key: value
+            for key, value in ctx._prior_kb.analysis_metadata.items()
+            if key in (RECORDS_KEY, COUNTS_KEY)
+        },
         "refresh_plan": ctx._refresh_plan.to_dict(),
         "promoted_ids": sorted(ctx._promoted_ids),
         "demoted_ids": sorted(ctx._demoted_ids),
@@ -109,6 +117,10 @@ def _restore_parse_changed(ctx: RefreshContext, outputs: dict[str, Any]) -> None
     ctx._parse_failure_reports = [
         ParseFailureReport.from_dict(item) for item in outputs["parse_failure_reports"]
     ]
+    # A checkpoint written by an earlier build has no member references.
+    ctx._parsed_member_references = [
+        MemberReference(**item) for item in outputs.get("parsed_member_references", [])
+    ]
     ctx._parse_dropped_paths = frozenset(outputs["parse_dropped_paths"])
     ctx._injected_added_paths = frozenset(outputs["injected_added_paths"])
     ctx._injected_part_paths = frozenset(outputs["injected_part_paths"])
@@ -138,6 +150,10 @@ def _restore_rebuild_call_graph(ctx: RefreshContext, outputs: dict[str, Any]) ->
     ctx._merged_components = [Component.from_dict(item) for item in outputs["merged_components"]]
     ctx._prior_kb.components = ctx._merged_components
     ctx._prior_kb.call_graph = outputs["call_graph"]
+    stored_metadata = outputs.get("member_reference_metadata", {})
+    for key in (RECORDS_KEY, COUNTS_KEY):
+        ctx._prior_kb.analysis_metadata.pop(key, None)
+    ctx._prior_kb.analysis_metadata.update(stored_metadata)
     ctx._refresh_plan = RefreshPlan.from_dict(outputs["refresh_plan"])
     ctx._promoted_ids = frozenset(outputs["promoted_ids"])
     ctx._demoted_ids = frozenset(outputs["demoted_ids"])

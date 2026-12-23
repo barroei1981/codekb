@@ -94,7 +94,12 @@ parse, the copybook component alone. Know these limits:
 
 - Source must be fixed format (sequence area in columns 1 to 6). A free-format
   file is reported as a parse error and yields no components.
-- `CALL` and `COPY` produce no edge.
+- `COPY`, with or without `REPLACING`, links to the copybook of that name; with
+  `OF` or `IN` the copybook in the folder of that name is preferred. The copied
+  text is not expanded into the program. A name no copybook answers to, or that
+  several do, is recorded on the knowledge base and counted in the space
+  statistics, and gets no edge.
+- `CALL` produces no edge.
 - A qualified name (`PERFORM A OF B`) resolves by `A` alone, to the first
   paragraph of that name in the program.
 - Sources are read as UTF-8; EBCDIC is not supported.

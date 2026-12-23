@@ -122,6 +122,10 @@ class BaseLanguageParser(ABC):
             return path_prefix(file_path, self._root)
         return file_path.stem
 
+    def drain_member_references(self) -> List[SourceReference]:
+        """Return and clear the references to other members the last extraction found."""
+        return []
+
     def prepare_source(self, source_code: bytes) -> PreparedSource:
         """Adjust a file before the grammar reads it, without moving any byte offset."""
         return PreparedSource(source_code, None, [])

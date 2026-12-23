@@ -172,6 +172,7 @@ def step_parse_changed(ctx: RefreshContext) -> None:
     if not files_to_parse:
         # No files to parse — this is valid (e.g. only removals)
         ctx._parsed_components = []
+        ctx._parsed_member_references = []
         ctx.codekb_service._update_pipeline_status(
             ctx.space_id,
             "REFRESHING",
@@ -315,9 +316,10 @@ def step_parse_changed(ctx: RefreshContext) -> None:
         )
 
     ctx._parsed_components = parsed_components
+    ctx._parsed_member_references = analyzer.take_member_references()
     ctx._parse_failure_reports = failure_reports
 
-    from ..code_analyzer import PARSE_FAILURE_SUMMARY_KEY, collect_parse_failure_metadata
+    from ..analysis_metadata import PARSE_FAILURE_SUMMARY_KEY, collect_parse_failure_metadata
 
     failure_metadata = collect_parse_failure_metadata(failure_reports)
     failure_summary = failure_metadata[PARSE_FAILURE_SUMMARY_KEY]

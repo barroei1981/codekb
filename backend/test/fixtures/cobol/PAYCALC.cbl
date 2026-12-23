@@ -1,0 +1,15 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PAYCALC.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       COPY CUSTREC.
+       COPY CUSTREC REPLACING ==:PFX:== BY ==WS==
+                              ==:SFX.== BY ==X==.
+       COPY MISSING.
+       COPY DATEUTIL OF COMMONLIB.
+       PROCEDURE DIVISION.
+       MAIN-PARA.
+           DISPLAY "COPY NOTHING.".
+      *    COPY COMMENTED.
+           COPY PROCFRAG.
+           STOP RUN.

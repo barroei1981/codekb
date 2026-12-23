@@ -6,10 +6,16 @@ import time
 from typing import TYPE_CHECKING, Any
 
 from ...core.logging_utils import get_logger
+from ...flow.member_references import (
+    link_member_references,
+    recorded_member_references,
+    scoped_to,
+)
 from ..errors import RefreshFailed
 from .paths import repo_relative_path
 
 if TYPE_CHECKING:
+    from ...core.models import Component, KnowledgeBase
     from .context import RefreshContext
 
 logger = get_logger(__name__)
@@ -99,6 +105,8 @@ def step_rebuild_call_graph(ctx: RefreshContext) -> None:
         )
     duration_s = round(time.perf_counter() - t0, 2)
 
+    _link_members(ctx, prior_kb, merged_components, flow_analyzer._call_graph)
+
     # A call that only resolves now (a new or retargeted edge) has no prior edge to follow.
     ctx._widen_stale_callers(prior_kb.call_graph or {}, flow_analyzer._call_graph)
 
@@ -163,6 +171,26 @@ def step_rebuild_call_graph(ctx: RefreshContext) -> None:
             "call_edges": call_edges,
             "duration_s": duration_s,
         },
+    )
+
+
+def _link_members(
+    ctx: RefreshContext,
+    prior_kb: KnowledgeBase,
+    merged_components: list[Component],
+    call_graph: dict[str, Any],
+) -> None:
+    """Resolve every member reference again: a member added or removed changes all of them."""
+    preserved_ids = ctx._refresh_plan.preserved_component_ids if ctx._refresh_plan else set()
+    references = [
+        *recorded_member_references(prior_kb.analysis_metadata, preserved_ids),
+        *ctx._parsed_member_references,
+    ]
+    link_member_references(
+        prior_kb.analysis_metadata,
+        merged_components,
+        call_graph,
+        scoped_to(references, merged_components),
     )
 
 

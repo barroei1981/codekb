@@ -216,6 +216,7 @@
           "groovy",
           "java",
           "javascript",
+          "jcl",
           "kotlin",
           "objective-c",
           "php",

@@ -7,6 +7,7 @@ from typing import Callable, Dict, Any
 
 from ..catalog.component_catalog import ComponentCatalog, SimpleBusinessBehaviorAnalyzer
 from ..flow.flow_analyzer import FlowAnalyzer
+from ..flow.member_references import link_member_references, member_reference_statistics
 from .business_relevance_analyzer import BusinessRelevanceAnalyzer
 from .repo_business_context_extractor import RepoBusinessContextExtractor
 from ..persistence.knowledge_base_manager import KnowledgeBaseManager
@@ -232,6 +233,12 @@ class AnalysisOrchestrator:
             ),
         )
         knowledge_base.call_graph = flow_analyzer._call_graph
+        link_member_references(
+            knowledge_base.analysis_metadata,
+            knowledge_base.components,
+            knowledge_base.call_graph,
+            analyzer.take_member_references(),
+        )
 
         business_context = RepoBusinessContextExtractor.empty_context("disabled")
         if business_behavior_enabled:
@@ -426,6 +433,8 @@ class AnalysisOrchestrator:
         statistics["skipped_file_count"] = knowledge_base.analysis_metadata.get(
             "skipped_file_count", 0
         )
+
+        statistics.update(member_reference_statistics(knowledge_base.analysis_metadata))
 
         # Business relevance tier distribution (functions and methods only)
         tier_counts: dict[str, int] = {}
