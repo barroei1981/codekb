@@ -53,8 +53,7 @@ export default function SpaceRunActions({
     ) : null;
   }
 
-  // A server without can_change still refuses the stop of a read-only user.
-  const canStop = STOPPABLE_OPERATIONS.includes(lock.operation) && status?.can_change !== false;
+  const canStop = STOPPABLE_OPERATIONS.includes(lock.operation) && status?.can_change === true;
 
   const stopRun = async () => {
     setConfirmVisible(false);

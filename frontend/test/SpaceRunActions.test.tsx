@@ -39,6 +39,7 @@ const t = (key: string, options?: Record<string, unknown>) => i18n.t(key, option
 
 const locked = (status: AnalysisStatus, operation: string): AnalysisStatus => ({
   ...status,
+  can_change: true,
   lock: { operation, since: SINCE },
 });
 
@@ -142,6 +143,12 @@ describe('stopping a run', () => {
 
   it('offers no stop to a user without change rights', async () => {
     await renderPage({ ...locked(analyzingStatus, 'analysis'), can_change: false });
+    expect(screen.getByText(t('spaceLock.busyHeader'))).toBeInTheDocument();
+    expect(stopButton()).not.toBeInTheDocument();
+  });
+
+  it.each([undefined, null])('offers no stop when change rights are %s', async (canChange) => {
+    await renderPage({ ...locked(analyzingStatus, 'analysis'), can_change: canChange });
     expect(screen.getByText(t('spaceLock.busyHeader'))).toBeInTheDocument();
     expect(stopButton()).not.toBeInTheDocument();
   });
