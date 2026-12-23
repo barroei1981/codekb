@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from ...core.logging_utils import get_logger
 from ...core.models import KnowledgeBase, RefreshPlan
 from ...core.token_usage import operation_usage, workload_record
+from ...vector.document_summarizer import summarize_documents
 from ...vector.summarizer_stop import STOPPED_REASON, end_summary_on_stop
 from ..errors import RefreshFailed, RunStopped
 from .batch_record import BatchRecorder, restore_summarized
@@ -186,6 +188,14 @@ def step_summarize_changed(ctx: RefreshContext) -> None:
             summarizer.summarize_all(
                 targets=set(target_ids), prior_descriptions=prior_descriptions
             )
+        )
+        summarize_documents(
+            summarizer,
+            ctx._merged_components,
+            clone_dir,
+            partial(ctx.codekb_service.index_component_description, ctx.space_id),
+            summary_stats,
+            targets=set(target_ids),
         )
     except Exception as exc:
         logger.error(
