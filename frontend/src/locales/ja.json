@@ -122,7 +122,9 @@
     "thinkingEllipsis": "考え中…",
     "send": "メッセージを送信",
     "placeholderImpact": "GitHub Issue の URL を貼り付けるか、不具合・機能改善の内容を入力…",
-    "placeholderChat": "コードベースについて質問…"
+    "placeholderChat": "コードベースについて質問…",
+    "stop": "停止",
+    "stoppedNote": "停止しました。上の回答は途中までです。"
   },
   "globalSearch": {
     "spacesCount": "{{count}} 件のスペース",
@@ -1175,5 +1177,17 @@
       "succeeded": "成功",
       "failed": "失敗"
     }
+  },
+  "chatHistory": {
+    "title": "過去のチャット",
+    "empty": "保存されたチャットはまだありません。",
+    "delete": "削除",
+    "deleteLabel": "{{title}} を削除",
+    "deleteTitle": "チャットを削除しますか？",
+    "deleteBody": "「{{title}}」は完全に削除されます。",
+    "stoppedBadge": "停止",
+    "updated": "更新: {{when}}",
+    "loadError": "保存されたチャットを読み込めませんでした。",
+    "deleteError": "チャットを削除できませんでした。"
   }
 }
