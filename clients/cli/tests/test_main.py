@@ -78,6 +78,39 @@ def test_query_error_exits_3_with_json_error(signed_in, capsys):
     assert err.strip() == "get_stats failed: boom"
 
 
+@pytest.mark.parametrize(
+    ("tool", "answer"),
+    [
+        ("get_stats", "get_stats failed: no such space"),
+        ("get_stats", "You do not have access to this space."),
+        ("get_stats", "You don't have the correct permissions to access this hyperspace."),
+        ("get_stats", "Your github credentials have expired. Reconnect your github token."),
+        ("impact_of_change", "You do not have access to this space."),
+        ("impact_of_change", "impact_of_change failed: the diff is larger than 2 MB."),
+    ],
+)
+def test_query_exits_3_when_the_tool_answers_its_failure_as_text(signed_in, capsys, tool, answer):
+    schemas = {tool: {"properties": {}}}
+    session = FakeToolSession(schemas, {tool: [ok(answer)]})
+
+    code, out, err, _ = run(["query", tool, "--json"], session, capsys)
+
+    assert code == 3
+    assert answer in err
+    assert json.loads(out) == {"error": {"code": 3, "message": answer}}
+
+
+def test_query_of_a_report_that_came_back_exits_0(signed_in, capsys):
+    session = FakeToolSession(
+        {"impact_of_change": {"properties": {}}},
+        {"impact_of_change": [ok("Change impact. Inferred, not proven:")]},
+    )
+
+    code, _, _, _ = run(["query", "impact_of_change"], session, capsys)
+
+    assert code == 0
+
+
 def test_query_arg_values_are_json_when_they_parse(signed_in, capsys):
     session = FakeToolSession(SCHEMAS, {"trace_flow": [ok("{}")]})
     run(["query", "trace_flow", "--arg", "component=a::b", "--arg", "depth=3"], session, capsys)
