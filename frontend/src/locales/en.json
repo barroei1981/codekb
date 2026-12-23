@@ -35,7 +35,13 @@
     "statusSummarizing": "Summarizing",
     "statusRefreshing": "Refreshing",
     "statusLoading": "Loading",
-    "statusDeleted": "Deleted"
+    "statusDeleted": "Deleted",
+    "statusRefreshFailed": "Refresh failed",
+    "statusStopped": "Stopped",
+    "statusPendingUpload": "Waiting for upload",
+    "statusDeleting": "Deleting",
+    "statusNotFound": "Not found",
+    "statusUnavailable": "Status unavailable"
   },
   "auth": {
     "signInFailed": "Sign-in failed",

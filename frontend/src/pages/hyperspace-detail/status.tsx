@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
-import StatusIndicator, { StatusIndicatorProps } from "@cloudscape-design/components/status-indicator";
+import StatusIndicator from "@cloudscape-design/components/status-indicator";
+import { SpaceStatusIndicator } from "../../components/SpaceStatusIndicator";
 
 export function staleReasonText(
   r: {
@@ -26,30 +27,12 @@ export function staleReasonText(
   }
 }
 
-export function statusIndicator(status: string, t: TFunction): JSX.Element {
-  const map: Record<string, StatusIndicatorProps.Type> = {
-    READY: "success",
-    FAILED: "error",
-    REFRESH_FAILED: "error",
-    MISSING: "error",
-    ANALYZING: "in-progress",
-    SUBMITTED: "in-progress",
-    SUMMARIZING: "in-progress",
-    REFRESHING: "in-progress",
-  };
-  const type = map[status] ?? "pending";
-  const labelKeys: Record<string, string> = {
-    MISSING: "common.statusDeleted",
-    READY: "common.statusReady",
-    FAILED: "common.statusFailed",
-    REFRESH_FAILED: "hyperspaceDetail.statusRefreshFailed",
-    ANALYZING: "common.statusAnalyzing",
-    SUBMITTED: "hyperspaceDetail.statusSubmitted",
-    SUMMARIZING: "common.statusSummarizing",
-    REFRESHING: "common.statusRefreshing",
-  };
-  const label = labelKeys[status]
-    ? t(labelKeys[status])
-    : status.charAt(0) + status.slice(1).toLowerCase();
-  return <StatusIndicator type={type}>{label}</StatusIndicator>;
+export function statusIndicator(status: string): JSX.Element {
+  return (
+    <SpaceStatusIndicator
+      status={status}
+      labelKeys={{ REFRESH_FAILED: "hyperspaceDetail.statusRefreshFailed", SUBMITTED: "hyperspaceDetail.statusSubmitted" }}
+      fallback={<StatusIndicator type="pending">{status.charAt(0) + status.slice(1).toLowerCase()}</StatusIndicator>}
+    />
+  );
 }

@@ -35,7 +35,13 @@
     "statusSummarizing": "要約中",
     "statusRefreshing": "更新中",
     "statusLoading": "読み込み中",
-    "statusDeleted": "削除済み"
+    "statusDeleted": "削除済み",
+    "statusRefreshFailed": "差分更新に失敗",
+    "statusStopped": "停止済み",
+    "statusPendingUpload": "アップロード待ち",
+    "statusDeleting": "削除中",
+    "statusNotFound": "見つかりません",
+    "statusUnavailable": "ステータスを取得できません"
   },
   "auth": {
     "signInFailed": "サインインに失敗しました",
