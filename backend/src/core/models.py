@@ -11,6 +11,7 @@ from typing import List, Dict, Optional, Any, Tuple
 from enum import Enum
 from pathlib import Path
 
+from .model_enums import CallType, ComponentType, CouplingStrength, Visibility
 from .component_ids import (
     DISAMBIG_SEP as DISAMBIG_SEP,
     NAME_SEP,
@@ -185,47 +186,6 @@ def derive_display_name(
     if start > end:
         start = end
     return NAME_SEP.join(segments[start : end + 1])
-
-
-class ComponentType(Enum):
-    """Enumeration of supported component types."""
-
-    FUNCTION = "function"
-    METHOD = "method"
-    CLASS = "class"
-    MODULE = "module"
-    INTERFACE = "interface"
-    VARIABLE = "variable"
-    CONSTANT = "constant"
-    ENUM = "enum"
-    CONSTRUCTOR = "constructor"
-
-
-class Visibility(Enum):
-    """Enumeration of component visibility levels."""
-
-    PUBLIC = "public"
-    PRIVATE = "private"
-    PROTECTED = "protected"
-    INTERNAL = "internal"
-    PACKAGE = "package"
-
-
-class CallType(Enum):
-    """Enumeration of call relationship types."""
-
-    DIRECT = "direct"
-    CONDITIONAL = "conditional"
-    LOOP = "loop"
-    RECURSIVE = "recursive"
-
-
-class CouplingStrength(Enum):
-    """Enumeration of dependency coupling strength levels."""
-
-    LOW = "low"
-    MEDIUM = "medium"
-    HIGH = "high"
 
 
 @dataclass
