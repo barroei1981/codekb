@@ -97,6 +97,9 @@ analysis:
       # Fixed-format source. .cpy files that hold a program are parsed; copybooks are not yet.
       extensions: [".cbl", ".cob", ".cobol", ".cpy"]
       parser: "tree-sitter-language-pack"
+    jcl:
+      extensions: [".jcl", ".proc", ".prc"]
+      parser: "text"
 
   # Languages CodeKB does not yet support. Tracked so we can report "skipped N
   # Swift/Scala/... files" rather than silently ignoring them.
@@ -134,8 +137,6 @@ analysis:
     razor:
       extensions: [".razor", ".cshtml"]
     # Mainframe members: recognised and counted until a parser for them lands.
-    jcl:
-      extensions: [".jcl", ".proc", ".prc"]
     rpg:
       extensions: [".rpg", ".rpgle", ".sqlrpgle"]
     pl-i:

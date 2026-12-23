@@ -1,0 +1,334 @@
+{
+  "components": [
+    {
+      "decorators": [
+        "jcl_job"
+      ],
+      "file": "CONTJOB.jcl",
+      "id": "CONTJOB",
+      "lines": [
+        1,
+        9
+      ],
+      "parent": null,
+      "signature": "CONTJOB JOB (ACCT),'CONTINUED',CLASS=A",
+      "type": "function"
+    },
+    {
+      "decorators": [
+        "jcl_step"
+      ],
+      "file": "CONTJOB.jcl",
+      "id": "CONTJOB.STEP1",
+      "lines": [
+        5,
+        9
+      ],
+      "parent": "CONTJOB",
+      "signature": "STEP1 EXEC PGM=PAYCALC",
+      "type": "function"
+    },
+    {
+      "decorators": [],
+      "file": "CONTJOB.jcl",
+      "id": "CONTJOB.STEP1.OUTDD",
+      "lines": [
+        8,
+        9
+      ],
+      "parent": "CONTJOB.STEP1",
+      "signature": "OUTDD DD DSN=PAY.YEAR,DISP=(NEW,CATLG)",
+      "type": "variable"
+    },
+    {
+      "decorators": [
+        "jcl_job"
+      ],
+      "file": "INCLGRP.jcl",
+      "id": "INCLGRP",
+      "lines": [
+        1,
+        6
+      ],
+      "parent": null,
+      "signature": "INCLGRP JOB (ACCT),'INCLUDES'",
+      "type": "function"
+    },
+    {
+      "decorators": [
+        "jcl_step"
+      ],
+      "file": "INCLGRP.jcl",
+      "id": "INCLGRP.STEP1",
+      "lines": [
+        4,
+        6
+      ],
+      "parent": "INCLGRP",
+      "signature": "STEP1 EXEC PGM=PAYCALC",
+      "type": "function"
+    },
+    {
+      "decorators": [],
+      "file": "INCLGRP.jcl",
+      "id": "INCLGRP.STEP1.SYSLIB",
+      "lines": [
+        5,
+        6
+      ],
+      "parent": "INCLGRP.STEP1",
+      "signature": "SYSLIB DD DSN=PAY.LOADLIB,DISP=SHR + DSN=SYS1.LINKLIB,DISP=SHR",
+      "type": "variable"
+    },
+    {
+      "decorators": [
+        "jcl_job"
+      ],
+      "file": "INSTREAM.jcl",
+      "id": "NIGHTLY",
+      "lines": [
+        1,
+        13
+      ],
+      "parent": null,
+      "signature": "NIGHTLY JOB (ACCT),'NIGHTLY'",
+      "type": "function"
+    },
+    {
+      "decorators": [
+        "jcl_step"
+      ],
+      "file": "INSTREAM.jcl",
+      "id": "NIGHTLY.CARDS",
+      "lines": [
+        9,
+        13
+      ],
+      "parent": "NIGHTLY",
+      "signature": "CARDS EXEC PGM=PAYREAD",
+      "type": "function"
+    },
+    {
+      "decorators": [],
+      "file": "INSTREAM.jcl",
+      "id": "NIGHTLY.CARDS.SYSIN",
+      "lines": [
+        10,
+        10
+      ],
+      "parent": "NIGHTLY.CARDS",
+      "signature": "SYSIN DD DATA",
+      "type": "variable"
+    },
+    {
+      "decorators": [
+        "jcl_proc"
+      ],
+      "file": "INSTREAM.jcl",
+      "id": "NIGHTLY.LOADP",
+      "lines": [
+        2,
+        4
+      ],
+      "parent": "NIGHTLY",
+      "signature": "LOADP PROC PGMNAME=PAYLOAD",
+      "type": "function"
+    },
+    {
+      "decorators": [
+        "jcl_step"
+      ],
+      "file": "INSTREAM.jcl",
+      "id": "NIGHTLY.LOADP.LOAD",
+      "lines": [
+        3,
+        3
+      ],
+      "parent": "NIGHTLY.LOADP",
+      "signature": "LOAD EXEC PGM=&PGMNAME",
+      "type": "function"
+    },
+    {
+      "decorators": [
+        "jcl_step"
+      ],
+      "file": "INSTREAM.jcl",
+      "id": "NIGHTLY.RUNLOAD",
+      "lines": [
+        5,
+        8
+      ],
+      "parent": "NIGHTLY",
+      "signature": "RUNLOAD EXEC PROC=LOADP",
+      "type": "function"
+    },
+    {
+      "decorators": [],
+      "file": "INSTREAM.jcl",
+      "id": "NIGHTLY.RUNLOAD.SYSIN",
+      "lines": [
+        6,
+        6
+      ],
+      "parent": "NIGHTLY.RUNLOAD",
+      "signature": "SYSIN DD *",
+      "type": "variable"
+    },
+    {
+      "decorators": [
+        "jcl_job"
+      ],
+      "file": "PAYJOB.jcl",
+      "id": "PAYJOB",
+      "lines": [
+        1,
+        10
+      ],
+      "parent": null,
+      "signature": "PAYJOB JOB (ACCT),'PAYROLL',CLASS=A JCLLIB ORDER=(PAY.PROCLIB,SYS1.PROCLIB)",
+      "type": "function"
+    },
+    {
+      "decorators": [
+        "jcl_step"
+      ],
+      "file": "PAYJOB.jcl",
+      "id": "PAYJOB.CALC",
+      "lines": [
+        4,
+        6
+      ],
+      "parent": "PAYJOB",
+      "signature": "CALC EXEC PGM=PAYCALC",
+      "type": "function"
+    },
+    {
+      "decorators": [],
+      "file": "PAYJOB.jcl",
+      "id": "PAYJOB.CALC.PAYIN",
+      "lines": [
+        5,
+        5
+      ],
+      "parent": "PAYJOB.CALC",
+      "signature": "PAYIN DD DSN=PAY.MASTER,DISP=SHR",
+      "type": "variable"
+    },
+    {
+      "decorators": [],
+      "file": "PAYJOB.jcl",
+      "id": "PAYJOB.CALC.PAYOUT",
+      "lines": [
+        6,
+        6
+      ],
+      "parent": "PAYJOB.CALC",
+      "signature": "PAYOUT DD DSN=PAY.SLIPS,DISP=(NEW,CATLG,DELETE)",
+      "type": "variable"
+    },
+    {
+      "decorators": [
+        "jcl_step"
+      ],
+      "file": "PAYJOB.jcl",
+      "id": "PAYJOB.SORT",
+      "lines": [
+        7,
+        7
+      ],
+      "parent": "PAYJOB",
+      "signature": "SORT EXEC PROC=SORTPROC",
+      "type": "function"
+    },
+    {
+      "decorators": [
+        "jcl_step"
+      ],
+      "file": "PAYJOB.jcl",
+      "id": "PAYJOB.STEP#3",
+      "lines": [
+        8,
+        10
+      ],
+      "parent": "PAYJOB",
+      "signature": "STEP#3 EXEC PGM=IEBGENER",
+      "type": "function"
+    },
+    {
+      "decorators": [],
+      "file": "PAYJOB.jcl",
+      "id": "PAYJOB.STEP#3.SYSIN",
+      "lines": [
+        10,
+        10
+      ],
+      "parent": "PAYJOB.STEP#3",
+      "signature": "SYSIN DD DUMMY",
+      "type": "variable"
+    },
+    {
+      "decorators": [],
+      "file": "PAYJOB.jcl",
+      "id": "PAYJOB.STEP#3.SYSUT1",
+      "lines": [
+        9,
+        9
+      ],
+      "parent": "PAYJOB.STEP#3",
+      "signature": "SYSUT1 DD DSN=PAY.SLIPS,DISP=SHR",
+      "type": "variable"
+    },
+    {
+      "decorators": [
+        "jcl_proc"
+      ],
+      "file": "SORTPROC.proc",
+      "id": "SORTPROC",
+      "lines": [
+        1,
+        5
+      ],
+      "parent": null,
+      "signature": "SORTPROC PROC OUT=PAY.SORTED",
+      "type": "function"
+    },
+    {
+      "decorators": [
+        "jcl_step"
+      ],
+      "file": "SORTPROC.proc",
+      "id": "SORTPROC.SORTSTEP",
+      "lines": [
+        2,
+        4
+      ],
+      "parent": "SORTPROC",
+      "signature": "SORTSTEP EXEC PGM=SORT",
+      "type": "function"
+    },
+    {
+      "decorators": [],
+      "file": "SORTPROC.proc",
+      "id": "SORTPROC.SORTSTEP.SORTIN",
+      "lines": [
+        3,
+        3
+      ],
+      "parent": "SORTPROC.SORTSTEP",
+      "signature": "SORTIN DD DSN=PAY.SLIPS,DISP=SHR",
+      "type": "variable"
+    },
+    {
+      "decorators": [],
+      "file": "SORTPROC.proc",
+      "id": "SORTPROC.SORTSTEP.SORTOUT",
+      "lines": [
+        4,
+        4
+      ],
+      "parent": "SORTPROC.SORTSTEP",
+      "signature": "SORTOUT DD DSN=&OUT,DISP=(,CATLG)",
+      "type": "variable"
+    }
+  ]
+}

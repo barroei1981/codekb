@@ -14,6 +14,7 @@ CodeKB parses supported languages into components:
 | Groovy | `.groovy`, `.gradle`; see [Groovy notes](#groovy) |
 | Java | |
 | JavaScript | |
+| JCL | `.jcl`, `.proc`, `.prc`; see [JCL notes](#jcl) |
 | Kotlin | |
 | Objective-C | `.m`; `.mm` is not supported and `.h` headers are read as C or C++ |
 | PHP | |
@@ -101,6 +102,18 @@ included, becomes a call edge within its program. Know these limits:
 
 The grammar is [tree-sitter-cobol](https://github.com/nolanlwin/tree-sitter-cobol)
 (MIT), from tree-sitter-language-pack 2.0.0 (MIT).
+
+## JCL
+
+Jobs, steps, in-stream and cataloged procedures, include members and DD
+statements become components. Know these limits:
+
+- In-stream data is skipped and never stored; dataset contents are never read.
+- A symbolic parameter is substituted only when the same member gives it exactly
+  one literal value with `SET` or a `PROC` default.
+- A backward reference (`PGM=*.STEP.DD`) is recorded as unresolved.
+- `IF`/`THEN`/`ELSE` conditions are not evaluated.
+- Sources are read as UTF-8; EBCDIC is not supported.
 
 ## CloudFormation
 

@@ -1,0 +1,13 @@
+//NIGHTLY  JOB (ACCT),'NIGHTLY'
+//LOADP    PROC PGMNAME=PAYLOAD
+//LOAD     EXEC PGM=&PGMNAME
+//         PEND
+//RUNLOAD  EXEC LOADP
+//SYSIN    DD *
+//NOTASTEP is data until the delimiter
+/*
+//CARDS    EXEC PGM=PAYREAD
+//SYSIN    DD DATA,DLM=$$
+//STILL    DATA
+/*
+$$
