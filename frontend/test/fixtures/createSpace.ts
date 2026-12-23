@@ -88,3 +88,21 @@ export const branchList = {
   branches: ['main', 'develop'],
   tags: ['v1.0.0'],
 };
+
+export const estimateResult = {
+  files: 12,
+  estimated_input_tokens: 34000,
+  estimated_output_tokens: 5600,
+  estimated_cost: 1.25,
+  currency: 'USD',
+  estimated_seconds: 90,
+  assumptions: ['One description per function.'],
+  model_id: 'model-a',
+};
+
+export const succeededEstimate = {
+  estimate_id: 'estimate-1',
+  state: 'succeeded' as const,
+  result: estimateResult,
+  error: null,
+};

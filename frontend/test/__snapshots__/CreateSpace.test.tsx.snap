@@ -330,6 +330,9 @@ exports[`CreateSpace branches > lists branches and tags for the URL on blur and 
     />
     <div
       class="awsui_child_18582_15yy8_13"
+    />
+    <div
+      class="awsui_child_18582_15yy8_13"
     >
       <div
         class="awsui_root_1i0s3_1k5nu_9 awsui_root_6xiez_bfzb6_5"
@@ -1669,7 +1672,7 @@ exports[`CreateSpace branches > lists branches and tags for the URL on blur and 
                     <span
                       class="awsui_content_vjswe_1g1tk_66 awsui_label_1f1d4_ocied_5"
                     >
-                      Start analysis
+                      Continue
                     </span>
                   </button>
                 </div>
@@ -2540,6 +2543,9 @@ exports[`CreateSpace git validation > refuses a host that is not on the allowed 
         />
       </div>
     </div>
+    <div
+      class="awsui_child_18582_15yy8_13"
+    />
     <div
       class="awsui_child_18582_15yy8_13"
     />
@@ -3789,7 +3795,7 @@ exports[`CreateSpace git validation > refuses a host that is not on the allowed 
                     <span
                       class="awsui_content_vjswe_1g1tk_66 awsui_label_1f1d4_ocied_5"
                     >
-                      Start analysis
+                      Continue
                     </span>
                   </button>
                 </div>
@@ -4128,6 +4134,9 @@ exports[`CreateSpace git validation > refuses credentials embedded in the URL 1`
         />
       </div>
     </div>
+    <div
+      class="awsui_child_18582_15yy8_13"
+    />
     <div
       class="awsui_child_18582_15yy8_13"
     />
@@ -5377,7 +5386,7 @@ exports[`CreateSpace git validation > refuses credentials embedded in the URL 1`
                     <span
                       class="awsui_content_vjswe_1g1tk_66 awsui_label_1f1d4_ocied_5"
                     >
-                      Start analysis
+                      Continue
                     </span>
                   </button>
                 </div>
@@ -5716,6 +5725,9 @@ exports[`CreateSpace rendering states > disables the upload tile when zip upload
         />
       </div>
     </div>
+    <div
+      class="awsui_child_18582_15yy8_13"
+    />
     <div
       class="awsui_child_18582_15yy8_13"
     />
@@ -6924,7 +6936,7 @@ exports[`CreateSpace rendering states > disables the upload tile when zip upload
                     <span
                       class="awsui_content_vjswe_1g1tk_66 awsui_label_1f1d4_ocied_5"
                     >
-                      Start analysis
+                      Continue
                     </span>
                   </button>
                 </div>
@@ -7263,6 +7275,9 @@ exports[`CreateSpace rendering states > renders the git form with the page chrom
         />
       </div>
     </div>
+    <div
+      class="awsui_child_18582_15yy8_13"
+    />
     <div
       class="awsui_child_18582_15yy8_13"
     />
@@ -8469,7 +8484,7 @@ exports[`CreateSpace rendering states > renders the git form with the page chrom
                     <span
                       class="awsui_content_vjswe_1g1tk_66 awsui_label_1f1d4_ocied_5"
                     >
-                      Start analysis
+                      Continue
                     </span>
                   </button>
                 </div>
@@ -8808,6 +8823,9 @@ exports[`CreateSpace rendering states > renders the upload form 1`] = `
         />
       </div>
     </div>
+    <div
+      class="awsui_child_18582_15yy8_13"
+    />
     <div
       class="awsui_child_18582_15yy8_13"
     />
@@ -9818,7 +9836,7 @@ exports[`CreateSpace rendering states > renders the upload form 1`] = `
                     <span
                       class="awsui_content_vjswe_1g1tk_66 awsui_label_1f1d4_ocied_5"
                     >
-                      Upload & analyze
+                      Continue
                     </span>
                   </button>
                 </div>
@@ -10157,6 +10175,9 @@ exports[`CreateSpace rendering states > shows the infrastructure warning and dis
         />
       </div>
     </div>
+    <div
+      class="awsui_child_18582_15yy8_13"
+    />
     <div
       class="awsui_child_18582_15yy8_13"
     />
@@ -11447,7 +11468,7 @@ exports[`CreateSpace rendering states > shows the infrastructure warning and dis
                     <span
                       class="awsui_content_vjswe_1g1tk_66 awsui_label_1f1d4_ocied_5"
                     >
-                      Start analysis
+                      Continue
                     </span>
                   </button>
                 </div>
@@ -11786,6 +11807,9 @@ exports[`CreateSpace rendering states > warns when URL analysis is disabled and 
         />
       </div>
     </div>
+    <div
+      class="awsui_child_18582_15yy8_13"
+    />
     <div
       class="awsui_child_18582_15yy8_13"
     />
@@ -13144,7 +13168,7 @@ exports[`CreateSpace rendering states > warns when URL analysis is disabled and 
                     <span
                       class="awsui_content_vjswe_1g1tk_66 awsui_label_1f1d4_ocied_5"
                     >
-                      Start analysis
+                      Continue
                     </span>
                   </button>
                 </div>
@@ -13483,6 +13507,9 @@ exports[`CreateSpace upload > shows the upload progress while the file is being 
         />
       </div>
     </div>
+    <div
+      class="awsui_child_18582_15yy8_13"
+    />
     <div
       class="awsui_child_18582_15yy8_13"
     />
@@ -14564,7 +14591,7 @@ exports[`CreateSpace upload > shows the upload progress while the file is being 
                     <span
                       class="awsui_content_vjswe_1g1tk_66 awsui_label_1f1d4_ocied_5"
                     >
-                      Upload & analyze
+                      Continue
                     </span>
                   </button>
                 </div>
