@@ -89,9 +89,7 @@ export interface SpaceSummary {
   error?: string;
 }
 
-/** Chat, search and hyperspaces use these; a failed or stopped refresh keeps the last indexed snapshot. */
-export const isQueryable = (status?: string) =>
-  status === "READY" || status === "REFRESH_FAILED" || status === "STOPPED";
+export { isQueryable } from "../spaceStatus";
 
 export interface SpaceDetail {
   space_id: string;

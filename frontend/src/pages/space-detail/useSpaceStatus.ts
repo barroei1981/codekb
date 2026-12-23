@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { hasReadableSnapshot, isSettled } from "../../spaceStatus";
 import { api, ApiError, type AnalysisStatus, type SpaceDetail as SpaceDetailType } from "../../api/client";
 
 export interface SpaceStatusState {
@@ -36,11 +37,6 @@ export function useSpaceStatus(
   // null, so the main poller — guarded on status — never starts; a dedicated
   // effect retries loadStatus and we show a retryable banner meanwhile.
   const [statusUnavailable, setStatusUnavailable] = useState(false);
-
-  const isTerminal = (s: string) => ["READY", "FAILED", "REFRESH_FAILED", "NOT_FOUND"].includes(s);
-  // A refresh keeps the last completed snapshot viewable; initial analysis has nothing yet.
-  const hasReadableSnapshot = (s: string) =>
-    s === "READY" || s === "REFRESHING" || s === "REFRESH_FAILED";
 
   // A real denial halts polling; a transient 503 does not (the poller retries it).
   const isStickyAuthz = (e: unknown): e is ApiError =>
@@ -85,7 +81,7 @@ export function useSpaceStatus(
   }, [spaceId, loadStatus, loadSpace]);
 
   useEffect(() => {
-    if (!status || isTerminal(status.status) || accessError) return;
+    if (!status || isSettled(status.status) || accessError) return;
     const interval = setInterval(async () => {
       const s = await loadStatus();
       if (s && hasReadableSnapshot(s.status)) await loadSpace();

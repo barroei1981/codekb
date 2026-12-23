@@ -35,7 +35,13 @@
     "statusSummarizing": "요약 중",
     "statusRefreshing": "갱신 중",
     "statusLoading": "로드 중",
-    "statusDeleted": "삭제됨"
+    "statusDeleted": "삭제됨",
+    "statusRefreshFailed": "갱신 실패",
+    "statusStopped": "중지됨",
+    "statusPendingUpload": "업로드 대기 중",
+    "statusDeleting": "삭제 중",
+    "statusNotFound": "찾을 수 없음",
+    "statusUnavailable": "상태를 확인할 수 없음"
   },
   "auth": {
     "signInFailed": "로그인 실패",

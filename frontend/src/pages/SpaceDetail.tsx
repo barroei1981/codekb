@@ -14,6 +14,7 @@ import Modal from "@cloudscape-design/components/modal";
 import Spinner from "@cloudscape-design/components/spinner";
 import Badge from "@cloudscape-design/components/badge";
 import { api, ApiError } from "../api/client";
+import { SpaceStatusIndicator } from "../components/SpaceStatusIndicator";
 import { useComponentExplorer } from "./space-detail/useComponentExplorer";
 import { useOverviewDocs } from "./space-detail/useOverviewDocs";
 import { useSpaceStatus } from "./space-detail/useSpaceStatus";
@@ -283,7 +284,7 @@ export default function SpaceDetail() {
               ? <StatusIndicator type="in-progress">{t("common.statusRefreshing")}</StatusIndicator>
               : isRefreshFailed
               ? <StatusIndicator type="error">{t("spaceDetail.refreshFailed")}</StatusIndicator>
-              : <StatusIndicator type="success">{t("common.statusReady")}</StatusIndicator>}
+              : <SpaceStatusIndicator status={currentStatus === "STOPPED" ? "STOPPED" : "READY"} fallback={null} />}
             {space!.visibility && (
               <Badge color={space!.visibility === "public" ? "blue" : "grey"}>
                 {space!.visibility === "public" ? t("spaceDetail.public") : t("spaceDetail.private")}

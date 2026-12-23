@@ -129,7 +129,7 @@ export default function MembersPanel({ editing, inaccessible }: MembersPanelProp
               );
             },
           },
-          { id: "status", header: t("hyperspaceDetail.colStatus"), cell: (m) => statusIndicator(m.status, t) },
+          { id: "status", header: t("hyperspaceDetail.colStatus"), cell: (m) => statusIndicator(m.status) },
           {
             id: "access",
             header: t("hyperspaceDetail.colAccess"),
