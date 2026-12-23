@@ -108,6 +108,8 @@ ENV_OVERRIDES: Dict[str, str] = {
     "CODEKB_ADMIN_SUBJECTS": "authz.admin_subjects",
     "CODEKB_ADMIN_GROUPS": "authz.admin_groups",
     "CODEKB_AUDIT_QUERY_MAX_DAYS": "audit.query_max_days",
+    "CODEKB_CHATS_ENABLED": "chats.enabled",
+    "CODEKB_CHATS_MAX_BYTES": "chats.max_bytes",
     # Service runtime
     "CODEKB_MAX_CACHED_SPACES": "service.max_cached_spaces",
     "CODEKB_PIPELINE_POOL_SIZE": "service.pipeline_pool_size",
@@ -158,6 +160,7 @@ INT_ENV_VARS: set = {
     "CODEKB_SUMMARIZATION_FAIL_AFTER_STALE_S",
     "CODEKB_MAX_CACHED_SPACES",
     "CODEKB_PIPELINE_POOL_SIZE",
+    "CODEKB_CHATS_MAX_BYTES",
     "CODEKB_OAUTH_CIMD_TIMEOUT_SECONDS",
     "CODEKB_OAUTH_CIMD_MAX_BYTES",
     "CODEKB_OAUTH_CIMD_CACHE_SECONDS",
@@ -206,6 +209,7 @@ BOOL_ENV_VARS: set = {
     "CODEKB_REFRESH_RESUME_ENABLED",
     "CODEKB_SCHEDULER_ENABLED",
     "CODEKB_OAUTH_CIMD_ENABLED",
+    "CODEKB_CHATS_ENABLED",
 }
 
 # Environment variables that EXTEND a list-valued config key instead of

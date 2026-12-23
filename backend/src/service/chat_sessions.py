@@ -1,0 +1,203 @@
+"""Saved Agent Hopper chats: ownership, history building and saving at the end of an answer.
+
+The browser keeps sending the conversation in ``history`` (the agent is stateless), so the
+saved history is the history of the request plus the user message and the final answer.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import uuid
+from collections.abc import AsyncIterator, Callable
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any, Final
+
+from ..core.config import get_positive_int, require_config
+from ..persistence.chat_store import SCHEMA_VERSION, ChatStore, is_valid_chat_id
+from ..persistence.conditional_store import ConditionalObjectStore, ConditionalStoreError
+from ..persistence.knowledge_base_manager import KnowledgeBaseManager
+from .audit_log import utc_now
+from .errors import ServiceError
+
+logger = logging.getLogger(__name__)
+
+MAX_TITLE_CHARS: Final = 80
+_SAVED_ROLES: Final = frozenset({"user", "assistant"})
+
+
+class ChatNotFoundError(ServiceError):
+    """A chat that does not exist or belongs to someone else; the two are not told apart."""
+
+    def __init__(self) -> None:
+        super().__init__("Chat not found.", status_code=404)
+
+
+@dataclass(frozen=True)
+class ChatTurn:
+    """What the user sent with one question."""
+
+    message: str
+    history: list[dict[str, Any]]
+    mode: str
+    space_ids: list[str] | None
+    model_id: str | None
+
+
+def _saved_history(items: list[Any]) -> list[dict[str, str]]:
+    return [
+        {"role": item["role"], "content": item["content"]}
+        for item in items
+        if isinstance(item, dict)
+        and item.get("role") in _SAVED_ROLES
+        and isinstance(item.get("content"), str)
+    ]
+
+
+def _title_of(history: list[dict[str, str]]) -> str:
+    first_question = next((item["content"] for item in history if item["role"] == "user"), "")
+    return " ".join(first_question.split())[:MAX_TITLE_CHARS]
+
+
+class ChatSessions:
+    """Saves, lists, reopens and deletes the chats of the calling user."""
+
+    def __init__(self, store: ChatStore, clock: Callable[[], datetime] = utc_now) -> None:
+        self._store = store
+        self._clock = clock
+
+    @classmethod
+    def from_config(cls, kb_manager: KnowledgeBaseManager) -> ChatSessions:
+        return cls(
+            ChatStore(ConditionalObjectStore(kb_manager.s3_client, kb_manager._get_s3_bucket()))
+        )
+
+    @property
+    def enabled(self) -> bool:
+        return bool(require_config("chats.enabled"))
+
+    def require_owned(self, subject: str, chat_id: str) -> dict[str, Any]:
+        """The stored chat. Raises ChatNotFoundError unless it exists and ``subject`` owns it."""
+        if not self.enabled or not is_valid_chat_id(chat_id):
+            raise ChatNotFoundError()
+        chat = self._store.get(subject, chat_id)
+        if chat is None or chat["owner_subject"] != subject:
+            raise ChatNotFoundError()
+        return chat
+
+    def save_answer(
+        self,
+        subject: str,
+        chat_id: str | None,
+        request: ChatTurn,
+        answer_text: str,
+        stopped: bool,
+        token_usage: dict[str, Any] | None,
+    ) -> str:
+        """Save the conversation after an answer and return the chat id.
+
+        Without ``chat_id`` a new chat is created. Raises ChatNotFoundError for an id that
+        ``subject`` does not own.
+        """
+        history = _saved_history(request.history) + [
+            {"role": "user", "content": request.message},
+            {"role": "assistant", "content": answer_text},
+        ]
+        now = self._clock().isoformat()
+        if chat_id is None:
+            chat = {
+                "schema_version": SCHEMA_VERSION,
+                "chat_id": uuid.uuid4().hex,
+                "owner_subject": subject,
+                "title": _title_of(history),
+                "created_at": now,
+            }
+        else:
+            chat = self.require_owned(subject, chat_id)
+        chat.update(
+            model_id=request.model_id,
+            mode=request.mode,
+            space_ids=request.space_ids,
+            updated_at=now,
+            history=history,
+            stopped=stopped,
+            token_usage=token_usage,
+        )
+        size = self._store.put(subject, chat)
+        logger.info(
+            "chat saved",
+            extra={"chat_id": chat["chat_id"], "turns": len(history) // 2, "bytes": size},
+        )
+        return chat["chat_id"]
+
+    def get_chat(self, subject: str, chat_id: str) -> dict[str, Any]:
+        chat = self.require_owned(subject, chat_id)
+        return {
+            key: chat[key]
+            for key in (
+                "chat_id",
+                "title",
+                "model_id",
+                "created_at",
+                "updated_at",
+                "history",
+                "stopped",
+                "mode",
+                "space_ids",
+            )
+        }
+
+    def list_chats(self, subject: str) -> list[dict[str, Any]]:
+        if not self.enabled:
+            return []
+        chats = self._store.list(subject, get_positive_int("chats.list_limit"))
+        return [
+            {key: chat[key] for key in ("chat_id", "title", "model_id", "updated_at", "stopped")}
+            for chat in chats
+        ]
+
+    def delete_chat(self, subject: str, chat_id: str) -> None:
+        self.require_owned(subject, chat_id)
+        self._store.delete(subject, chat_id)
+
+
+def _done_payload(event: str) -> dict[str, Any] | None:
+    if not event.startswith("event: done\n"):
+        return None
+    data_line = next(line for line in event.splitlines() if line.startswith("data: "))
+    return json.loads(data_line.removeprefix("data: "))
+
+
+async def persist_chat_stream(
+    events: AsyncIterator[str],
+    sessions: ChatSessions,
+    subject: str,
+    chat_id: str | None,
+    turn: ChatTurn,
+) -> AsyncIterator[str]:
+    """Pass every event through and save the chat when the answer ends with a done event.
+
+    The done event gains ``chat_id``; when the save fails it gains ``chat_saved: false``
+    instead, so the answer on screen is never lost. An error event saves nothing.
+    """
+    async for event in events:
+        payload = _done_payload(event)
+        if payload is None:
+            yield event
+            continue
+        try:
+            payload["chat_id"] = await asyncio.to_thread(
+                sessions.save_answer,
+                subject,
+                chat_id,
+                turn,
+                payload["response"],
+                False,
+                payload.get("token_usage"),
+            )
+        except (ConditionalStoreError, ChatNotFoundError):
+            logger.error("chat not saved", extra={"chat_id": chat_id}, exc_info=True)
+            payload["chat_saved"] = False
+        yield f"event: done\ndata: {json.dumps(payload, default=str)}\n\n"

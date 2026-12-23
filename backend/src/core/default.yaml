@@ -310,6 +310,19 @@ audit:
   # Env: CODEKB_AUDIT_QUERY_MAX_DAYS.
   query_max_days: 31
 
+# Saved Agent Hopper chats: one object per chat in the KB bucket under chats/, readable only
+# by the user who had the chat. The text users type is personal data, so a deployment can turn
+# saving off.
+chats:
+  # false: nothing is saved, the list is empty and the chat endpoints answer 404.
+  # Env: CODEKB_CHATS_ENABLED.
+  enabled: true
+  # Largest saved chat in bytes. A longer chat drops its oldest question and answer pairs
+  # when it is saved. Env: CODEKB_CHATS_MAX_BYTES.
+  max_bytes: 1048576
+  # Most chats GET /api/agent/chats returns, newest first.
+  list_limit: 200
+
 # Agent Hopper prompt additions set by the operator of the deployment. Both are empty
 # by default, which leaves the prompts as they are. The text is sent to the model with
 # every chat and is trusted: it sits outside the spotlighted repository content.
