@@ -589,9 +589,15 @@ def test_the_scheduler_job_is_registered_when_enabled(service):
     with patch("src.service.replica_jobs.require_config", return_value=False):
         names_when_disabled = [job.name for job in periodic_jobs(service)]
 
-    assert names == ["lease_sweeper", "schedule", "oauth_relay_cleanup", "retention"]
+    assert names == [
+        "lease_sweeper",
+        "schedule",
+        "oauth_relay_cleanup",
+        "retention",
+        "hyperspace_proposals",
+    ]
     assert names_when_disabled == ["lease_sweeper", "oauth_relay_cleanup", "retention"]
-    assert [job.interval_seconds for job in periodic_jobs(service)] == [60, 60, 3600, 60]
+    assert [job.interval_seconds for job in periodic_jobs(service)] == [60, 60, 3600, 60, 60]
 
 
 def test_the_scheduler_settings_have_environment_overrides(monkeypatch):
