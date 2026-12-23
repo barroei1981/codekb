@@ -12,6 +12,7 @@ The agent is stateless — conversation history is managed by the caller
 
 from __future__ import annotations
 
+import asyncio
 import contextvars
 import json
 import logging
@@ -27,10 +28,8 @@ from ..core.llm_settings import Workload, anthropic_request_fields, settings_err
 from ..core.model_client import strands_model
 from ..core.llm_settings import resolve as resolve_llm_settings
 from .prompts import build_system_prompt
-from ..core.prompt_spotlighting import (
-    publicize_markers,
-    wrap_untrusted_fields,
-)
+from .stream_events import stop_model, tool_result_text
+from ..core.prompt_spotlighting import wrap_untrusted_fields
 
 logger = get_logger(__name__)
 
@@ -544,20 +543,9 @@ async def stream_agent_query(
             return f"event: tool_done\ndata: {json.dumps({'toolUseId': tid})}\n\n"
         return None
 
-    def _extract_tool_result_text(result: dict) -> str:
-        """Flatten a Strands ToolResult's content blocks into display text."""
-        parts: list[str] = []
-        for block in result.get("content", []) or []:
-            if "text" in block:
-                parts.append(block["text"])
-            elif "json" in block:
-                parts.append(json.dumps(block["json"], default=str))
-        # Display-only: swap the internal markers the model saw for the public
-        # pair, so the internal boundary never leaves the backend.
-        return publicize_markers("\n".join(parts))
-
+    events = agent.stream_async(message)
     try:
-        async for event in agent.stream_async(message):
+        async for event in events:
             event_type = event.get("type")
 
             # ── Tool use streaming: accumulate tool info ──
@@ -623,7 +611,7 @@ async def stream_agent_query(
                     if not tr:
                         continue
                     tid = tr.get("toolUseId")
-                    result_text = _extract_tool_result_text(tr)
+                    result_text = tool_result_text(tr)
                     sse = _mark_tool_done(tid) if tid else None
                     if sse:
                         yield sse
@@ -683,6 +671,9 @@ async def stream_agent_query(
         logger.error(f"Agent stream failed: {e}", exc_info=True)
         error_data = json.dumps({"error": message})
         yield f"event: error\ndata: {error_data}\n\n"
+    except (asyncio.CancelledError, GeneratorExit):
+        await stop_model(agent, events)
+        raise
 
 
 def _log_settings_error(exc: BaseException, model_id: str | None = None) -> bool:

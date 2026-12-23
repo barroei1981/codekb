@@ -19,6 +19,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from typing import Any, Callable, List, Optional, TypeVar
 from starlette.requests import Request
+from starlette.types import Receive, Scope, Send
 
 from ...agent.codekb_agent import (
     run_agent_query,
@@ -213,6 +214,20 @@ async def agent_chat(body: AgentRequest, request: Request) -> dict:
         raise HTTPException(status_code=500, detail="Agent request failed")
 
 
+class _ClosingStreamingResponse(StreamingResponse):
+    """Closes its event generator however the response ends.
+
+    A client that leaves while an event is being written would otherwise leave the generator
+    suspended until it is garbage collected, with the model still answering.
+    """
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            await self.body_iterator.aclose()
+
+
 @router.post("/chat/stream")
 async def agent_chat_stream(body: AgentRequest, request: Request):
     """Send a message to the CodeKB agent with SSE streaming.
@@ -256,7 +271,7 @@ async def agent_chat_stream(body: AgentRequest, request: Request):
     if sessions.enabled:
         turn = ChatTurn(body.message, body.history or [], body.mode, body.space_ids, model_id)
         events = persist_chat_stream(events, sessions, subject, body.chat_id, turn)
-    return StreamingResponse(events, media_type="text/event-stream", headers=_SSE_HEADERS)
+    return _ClosingStreamingResponse(events, media_type="text/event-stream", headers=_SSE_HEADERS)
 
 
 async def _no_access_stream(body: AgentRequest):
