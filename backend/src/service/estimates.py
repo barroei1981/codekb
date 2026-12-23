@@ -154,7 +154,12 @@ class EstimateConfig:
                 f"Cost uses {price_input:g} USD per million input tokens and "
                 f"{price_output:g} USD per million output tokens."
             )
+        documents_line = (
+            f"Includes {report.documents} document sections and API operations, described "
+            "with one request and one description each."
+        )
         return [
+            *([documents_line] if report.documents else []),
             f"Each description is estimated at {settings.tokens_per_description} output tokens, "
             f"{settings.descriptions_per_function:g} per function.",
             f"Input tokens are estimated at {input_basis}, plus a fixed instruction block "

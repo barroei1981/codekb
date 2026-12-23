@@ -378,7 +378,8 @@ then starts a refresh through `POST /api/webhooks/{provider}/{space_id}`; see
 
 `POST /api/spaces/estimate` parses a repository or an uploaded archive, with the same exclusions
 as an analysis, and reports its file and function counts and the tokens, cost and duration of the
-first summarization. No model is called. The figures follow the assumptions below, which the
+first summarization, including one description per document section and API operation unless
+`CODEKB_DOCUMENT_SUMMARIZE` is `false`. No model is called. The figures follow the assumptions below, which the
 response lists; they are estimates to compare with the actual usage a space records, not
 measurements.
 
