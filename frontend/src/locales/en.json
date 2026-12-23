@@ -14,7 +14,8 @@
     "language": "Language",
     "appTitle": "CodeKB",
     "logoAlt": "CodeKB",
-    "user": "User"
+    "user": "User",
+    "audit": "Audit log"
   },
   "common": {
     "breadcrumbRoot": "CodeKB",
@@ -35,7 +36,13 @@
     "statusSummarizing": "Summarizing",
     "statusRefreshing": "Refreshing",
     "statusLoading": "Loading",
-    "statusDeleted": "Deleted"
+    "statusDeleted": "Deleted",
+    "statusRefreshFailed": "Refresh failed",
+    "statusStopped": "Stopped",
+    "statusPendingUpload": "Waiting for upload",
+    "statusDeleting": "Deleting",
+    "statusNotFound": "Not found",
+    "statusUnavailable": "Status unavailable"
   },
   "auth": {
     "signInFailed": "Sign-in failed",
@@ -54,6 +61,9 @@
   },
   "agentChat": {
     "disabled": "Agent Hopper is disabled on this instance.",
+    "tokensEstimated": "Includes an estimate of {{input}} input and {{output}} output tokens: the interrupted model call reports none.",
+    "answerFailed": "The answer failed: {{message}}",
+    "failedNote": "The answer above failed and is incomplete.",
     "tokensBadge": "{{total}} tokens",
     "tokensInOut": "{{input}} in / {{output}} out",
     "estimateCost": "estimate cost",
@@ -117,7 +127,9 @@
     "thinkingEllipsis": "Thinking…",
     "send": "Send message",
     "placeholderImpact": "Paste a GitHub issue URL or describe the defect/enhancement…",
-    "placeholderChat": "Ask about your codebase…"
+    "placeholderChat": "Ask about your codebase…",
+    "stop": "Stop",
+    "stoppedNote": "Stopped. The answer above is incomplete."
   },
   "globalSearch": {
     "spacesCount": "{{count}} spaces",
@@ -167,8 +179,6 @@
     "infraPrefix": "S3 buckets and vector index must be provisioned before creating a space. Go to the",
     "infraSuffix": "page to set up infrastructure.",
     "pageDescription": "A CodeKB space is a self-contained knowledge base built from source code. Provide a Git repository URL or upload a zip of your source directory.",
-    "uploadAndAnalyze": "Upload & analyze",
-    "startAnalysis": "Start analysis",
     "sourceHeader": "Source",
     "sourceDescription": "Choose where CodeKB should read your source code from.",
     "tileGitLabel": "Git repository",
@@ -229,7 +239,8 @@
     "relevanceSuffix": ".",
     "omitToggle": "Omit low business relevance components from AI summarization",
     "relevanceDisabled": "Business relevance is disabled on this instance.",
-    "relevanceLabel": "Business relevance"
+    "relevanceLabel": "Business relevance",
+    "continue": "Continue"
   },
   "documentation": {
     "breadcrumbUserGuide": "User Guide",
@@ -806,6 +817,7 @@
     "primaryLanguage": "Primary language"
   },
   "spaceDetail": {
+    "pendingUpload": "Waiting for the source archive. The analysis starts when the upload finishes. If the upload was abandoned, delete this space from the space list.",
     "accessDeniedHeader": "You don't have access to this space",
     "accessExpiredHeader": "Your git token has expired",
     "gitCredentials": "Git credentials",
@@ -1054,6 +1066,146 @@
       "commit_kb": "Commit knowledge base",
       "invalidate_caches": "Invalidate caches",
       "mark_overviews_stale": "Mark overviews stale"
+    },
+    "resumePending": "Interrupted by a restart. Resuming automatically.",
+    "resumedNote": "Resumed after a restart",
+    "resumeSourceUnavailable": "The analysed source is no longer available. Start the analysis again."
+  },
+  "spaceLock": {
+    "busyHeader": "This space is busy",
+    "busyBody": "{{operation}} has been running since {{since}}. Changes are disabled until it finishes.",
+    "disabledReason": "Disabled while {{operation}} is running.",
+    "operation": {
+      "analysis": "Analysis",
+      "upload_analysis": "Upload analysis",
+      "refresh": "Refresh",
+      "overview": "Overview generation",
+      "settings": "Settings change",
+      "delete": "Deletion"
     }
+  },
+  "spaceRun": {
+    "stop": "Stop",
+    "stopConfirmHeader": "Stop this run?",
+    "stopConfirmBody": "The run stops at its next safe point. Nothing partial is published and the space keeps its previous content.",
+    "stopConfirm": "Stop run",
+    "stopping": "Stopping…",
+    "stopped": "Stopped",
+    "stoppedBody": "The last run was stopped by a user. The space shows its previous content.",
+    "analysisStoppedBody": "The analysis was stopped by a user before it finished. Start it again to index this repository.",
+    "nothingToStop": "Nothing is running.",
+    "errStopFailed": "Could not stop the run: {{message}}"
+  },
+  "spaceSettings": {
+    "title": "Space settings",
+    "ignore": {
+      "title": "Ignore patterns",
+      "deployment": "Deployment patterns",
+      "repository": "From .codekbignore",
+      "space": "Space patterns",
+      "help": "One pattern per line. A line starting with ! includes a path again. Changes apply on the next refresh.",
+      "readOnly": "You can view these patterns but not change them.",
+      "none": "No patterns",
+      "save": "Save patterns",
+      "saved": "Saved. The next refresh uses these patterns.",
+      "invalidLine": "Line {{line}}: {{reason}}",
+      "invalidSummary": "Nothing was saved. Fix the lines below.",
+      "loadFailed": "Failed to load the ignore patterns.",
+      "saveFailed": "Could not save the patterns: {{message}}",
+      "tooLong": "Nothing was saved. Use at most {{patterns}} lines of {{characters}} characters each."
+    }
+  },
+  "modelSelector": {
+    "label": "Model",
+    "deploymentDefault": "Deployment default ({{model}})",
+    "save": "Save model",
+    "saved": "The model is saved and will be used from the next run.",
+    "saveFailed": "Could not save the model: {{message}}",
+    "notAllowed": "This model is not allowed in this deployment.",
+    "answeredBy": "Answered by {{model}}",
+    "readOnly": "Only users with change rights can change the model."
+  },
+  "spaceExport": {
+    "button": "Download",
+    "json": "Knowledge base (JSON)",
+    "markdown": "Knowledge base (Markdown)",
+    "failed": "The download failed. Try again.",
+    "notReady": "The space can be downloaded when its analysis is complete."
+  },
+  "spaceTrend": {
+    "title": "Size history",
+    "time": "Time",
+    "run": "Run",
+    "commit": "Commit",
+    "files": "Files",
+    "lines": "Lines",
+    "components": "Components",
+    "callGraphEntries": "Call graph entries",
+    "empty": "No history yet. The next successful run records a point.",
+    "loadFailed": "Failed to load the size history.",
+    "runKind": {
+      "analysis": "Analysis",
+      "refresh": "Refresh"
+    }
+  },
+  "estimate": {
+    "title": "Estimate before analysis",
+    "running": "Estimating from the repository files. No model is called.",
+    "files": "Files",
+    "inputTokens": "Estimated input tokens",
+    "outputTokens": "Estimated output tokens",
+    "cost": "Estimated cost",
+    "costNotConfigured": "Not available: no prices are configured",
+    "duration": "Estimated duration",
+    "durationValue": "{{minutes}} min {{seconds}} s",
+    "model": "Model",
+    "assumptions": "Assumptions",
+    "confirm": "Create space",
+    "cancel": "Cancel",
+    "failed": "The estimate could not be computed: {{error}}",
+    "retry": "Try again",
+    "busy": "The server is busy. Try again in a moment.",
+    "unavailable": "No estimate is available",
+    "createWithout": "You can still create the space without an estimate.",
+    "rowLabel": "Estimate"
+  },
+  "audit": {
+    "title": "Audit log",
+    "description": "Changes to spaces, hyperspaces and settings, newest first.",
+    "filterSpace": "Space ID",
+    "filterUser": "User",
+    "filterAction": "Action",
+    "anyAction": "Any action",
+    "filterFrom": "From date (UTC)",
+    "filterTo": "To date (UTC)",
+    "apply": "Apply filters",
+    "colTime": "Time",
+    "colUser": "User",
+    "colAction": "Action",
+    "colObject": "Object",
+    "colOutcome": "Outcome",
+    "colRequest": "Request ID",
+    "empty": "No entries match these filters.",
+    "loadMore": "Load more",
+    "accessDenied": "You do not have permission to view the audit log.",
+    "loadError": "The audit log could not be loaded.",
+    "outcome": {
+      "allowed": "Allowed",
+      "denied": "Denied",
+      "succeeded": "Succeeded",
+      "failed": "Failed"
+    }
+  },
+  "chatHistory": {
+    "title": "Past chats",
+    "empty": "No saved chats yet.",
+    "delete": "Delete",
+    "deleteLabel": "Delete {{title}}",
+    "deleteTitle": "Delete chat?",
+    "deleteBody": "\"{{title}}\" will be deleted permanently.",
+    "stoppedBadge": "Stopped",
+    "updated": "Updated {{when}}",
+    "loadError": "Saved chats could not be loaded.",
+    "deleteError": "The chat could not be deleted."
   }
 }

@@ -30,6 +30,7 @@ export function RefreshBanner({ status, space, liveRefreshRun }: RefreshRunBanne
             ? t(`spaceDetail.step.${status.current_step}`, { defaultValue: status.current_step })
             : t("spaceDetail.startingRefresh")}
         </StatusIndicator>
+        {status?.resumed && <Box fontSize="body-s">{t("spaceDetail.resumedNote")}</Box>}
         <Box color="text-body-secondary" fontSize="body-s">
           {t("spaceDetail.refreshSnapshotNote", { commit: space!.git_commit_hash ? ` (${space!.git_commit_hash.slice(0, 7)})` : "" })}
         </Box>
@@ -98,11 +99,12 @@ interface BannerItemsInput {
   setSpace: Dispatch<SetStateAction<SpaceDetailType | null>>;
   loadStatus: () => Promise<unknown>;
   showError: (message: string) => void;
+  lockedReason?: string;
 }
 
 export function buildBannerItems(
   t: TFunction,
-  { status, spaceId, overviewLanguageItems, overviewEnabled, isRefreshing, setSpace, loadStatus, showError }: BannerItemsInput,
+  { status, spaceId, overviewLanguageItems, overviewEnabled, isRefreshing, setSpace, loadStatus, showError, lockedReason }: BannerItemsInput,
 ): FlashbarProps.MessageDefinition[] {
   const hasStaleOverviews = (status?.space_overview_docs ?? []).some((doc) => doc.stale === true);
   const refreshErrors = status?.refresh_errors ?? [];
@@ -124,11 +126,11 @@ export function buildBannerItems(
       action: (
         <ButtonDropdown
           items={overviewLanguageItems}
-          disabled={!overviewEnabled || isRefreshing}
+          disabled={!overviewEnabled || isRefreshing || !!lockedReason}
           disabledReason={
             !overviewEnabled
               ? t("spaceDetail.overviewDisabled")
-              : undefined
+              : lockedReason
           }
           ariaLabel={t("spaceDetail.overviewLanguageLabel")}
           expandToViewport

@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
+import { SpaceStatusIndicator } from "../../components/SpaceStatusIndicator";
 
 // Short date for the duplicate list (mirrors SpaceList's formatter).
 export function formatSpaceDate(iso?: string): string {
@@ -12,17 +13,11 @@ export function formatSpaceDate(iso?: string): string {
 // Status as a Cloudscape StatusIndicator, consistent with the Spaces list.
 export function DuplicateStatus({ status }: { status?: string }) {
   const { t } = useTranslation();
-  if (status === "READY") return <StatusIndicator type="success">{t("common.statusReady")}</StatusIndicator>;
-  if (status === "FAILED") return <StatusIndicator type="error">{t("common.statusFailed")}</StatusIndicator>;
-  if (status === "REFRESH_FAILED") return <StatusIndicator type="error">{t("createSpace.statusRefreshFailed")}</StatusIndicator>;
-  if (["ANALYZING", "SUBMITTED", "SUMMARIZING", "REFRESHING"].includes(status ?? "")) {
-    const label =
-      status === "SUMMARIZING"
-        ? t("common.statusSummarizing")
-        : status === "REFRESHING"
-          ? t("common.statusRefreshing")
-          : t("common.statusAnalyzing");
-    return <StatusIndicator type="in-progress">{label}</StatusIndicator>;
-  }
-  return <StatusIndicator type="loading">{status ?? t("createSpace.statusUnknown")}</StatusIndicator>;
+  return (
+    <SpaceStatusIndicator
+      status={status}
+      labelKeys={{ REFRESH_FAILED: "createSpace.statusRefreshFailed" }}
+      fallback={<StatusIndicator type="loading">{status ?? t("createSpace.statusUnknown")}</StatusIndicator>}
+    />
+  );
 }

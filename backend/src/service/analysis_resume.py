@@ -32,6 +32,7 @@ from ..analysis.run_checkpoint import (
 from ..core.config import require_config
 from ..core.file_utils import discard_directory
 from ..core.token_usage import TokenUsage
+from .creation_usage import record_interrupted_usage, set_recorded_usage_aside
 from .errors import PipelineCapacityError
 from .git_access import build_git_env
 from .pipeline_pool import pipeline_pool
@@ -455,6 +456,8 @@ def resume_analysis(facade: "CodeKBService", space_id: str, lease: "LockLease") 
     """
     lock = facade.space_lock
     state = CheckpointLoader(lock.store, space_id).load_analysis()
+    if state is not None and facade._read_status(space_id) is not None:
+        record_interrupted_usage(facade, space_id, state.usage)
     status = facade._read_status(space_id)
     if state is None or not _is_resumable(status):
         logger.info("analysis.resume.nothing_to_resume", extra={"space_id": space_id})
@@ -466,7 +469,7 @@ def resume_analysis(facade: "CodeKBService", space_id: str, lease: "LockLease") 
     checkpoint = state.checkpoint
     if lease.record.stop_requested:
         logger.info("analysis.resume.stopped", extra={"space_id": space_id})
-        facade.analysis_pipeline.end_stopped(space_id, failure_reason="stopped")
+        facade.analysis_pipeline.end_stopped(space_id)
         _discard_checkpoint(facade, space_id, state)
         lock.release(lease)
         return
@@ -483,6 +486,9 @@ def resume_analysis(facade: "CodeKBService", space_id: str, lease: "LockLease") 
         logger.warning("analysis.resume.fingerprint_mismatch", extra={"space_id": space_id})
         _discard_checkpoint(facade, space_id, state)
         resume = None
+        set_recorded_usage_aside(facade, space_id)
+        status = facade._read_status(space_id)
+        assert status is not None
     if resume is None or "analyze" not in checkpoint.completed_phases:
         _discard_unrecorded_knowledge_base(facade, space_id)
     analyze_completed = resume is not None and "analyze" in checkpoint.completed_phases

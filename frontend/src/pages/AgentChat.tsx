@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -25,10 +26,18 @@ import {
   SupportPromptGroup,
 } from "@cloudscape-design/chat-components";
 import DisabledTooltip from "../components/DisabledTooltip";
-import { api, ApiError, errorFromResponse, isQueryable, SpaceSummary, Hyperspace } from "../api/client";
+import { api, ApiError, errorFromResponse, isQueryable, SpaceSummary, Hyperspace, type ModelsConfig } from "../api/client";
 import { getAccessToken, getUser } from "../auth";
 import CopyButton from "../components/CopyButton";
 import CodeBlock, { languageFromPath } from "../components/CodeBlock";
+import ModelSelect from "../components/ModelSelect";
+import TokenUsageBadge, { type TokenUsageInfo } from "./agent-chat/TokenUsageBadge";
+import { requestErrorMessage } from "./agent-chat/requestErrorMessage";
+import { failedAnswer, savedMessages, useStoppedUsage } from "./agent-chat/stoppedAnswer";
+import ChatHistoryPanel from "./agent-chat/ChatHistoryPanel";
+import { CHAT_LIST_KEY } from "./agent-chat/useChatHistory";
+import { conversationToMarkdown } from "./agent-chat/conversationMarkdown";
+import type { SavedChat } from "../api/chats";
 import "../styles/markdown.css";
 
 const API_BASE =
@@ -65,45 +74,6 @@ function extractTextFromChildren(children: React.ReactNode): string {
 
 type AgentMode = "chat" | "impact_analysis";
 
-interface TokenUsageInfo {
-  by_model?: Record<string, { input: number; output: number }>;
-  totals?: { input: number; output: number; total: number };
-}
-
-/** Format a token count compactly (e.g. 12,480). */
-function fmtTokens(n: number): string {
-  return n.toLocaleString();
-}
-
-/** Small footer line showing Bedrock token consumption for a chat turn. */
-function TokenUsageBadge({
-  usage,
-  pricingUrl,
-}: {
-  usage?: TokenUsageInfo;
-  pricingUrl?: string;
-}) {
-  const { t } = useTranslation();
-  const totals = usage?.totals;
-  if (!totals || totals.total <= 0) return null;
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-      <Badge color="blue">{t("agentChat.tokensBadge", { total: fmtTokens(totals.total) })}</Badge>
-      <Box variant="small" color="text-body-secondary">
-        {t("agentChat.tokensInOut", { input: fmtTokens(totals.input), output: fmtTokens(totals.output) })}
-        {pricingUrl && (
-          <>
-            {" · "}
-            <a href={pricingUrl} target="_blank" rel="noopener noreferrer">
-              {t("agentChat.estimateCost")}
-            </a>
-          </>
-        )}
-      </Box>
-    </div>
-  );
-}
-
 interface ToolStep {
   tool: string;
   input: Record<string, any>;
@@ -120,32 +90,9 @@ interface ChatMessage {
   timestamp: Date;
   tokenUsage?: TokenUsageInfo;
   pricingUrl?: string;
-}
-
-/**
- * Assemble the whole conversation into a single Markdown document: a title,
- * then each turn under its own heading. Mirrors the "Copy as Markdown" export
- * on the Space Overview and Hyperspace Overview pages.
- */
-function conversationToMarkdown(
-  messages: ChatMessage[],
-  scopeLabel: string,
-  agentMode: AgentMode,
-  t: TFunction,
-): string {
-  const title =
-    `# ${t("agentChat.mdTitle")}${agentMode === "impact_analysis" ? ` — ${t("agentChat.modeImpactAnalysis")}` : ""}` +
-    (scopeLabel ? ` — ${scopeLabel}` : "");
-  return [
-    title,
-    "",
-    ...messages.flatMap((m) => [
-      `## ${m.role === "user" ? t("agentChat.you") : "Agent Hopper"}`,
-      "",
-      m.content.trim(),
-      "",
-    ]),
-  ].join("\n");
+  modelId?: string;
+  stopped?: boolean;
+  failed?: boolean;
 }
 
 /** Copy button styled for dark code blocks — light text on a translucent background. */
@@ -402,6 +349,10 @@ export default function AgentChat() {
   const [collapsedMessages, setCollapsedMessages] = useState<Set<number>>(new Set());
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  // The saved chat on screen; null until the first answer of a new one is stored.
+  const [chatId, setChatId] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const showStoppedUsage = useStoppedUsage(setMessages);
 
   const userIdentity = getUser();
   const userInitials = userIdentity?.email
@@ -409,13 +360,18 @@ export default function AgentChat() {
     : undefined;
 
   const [hopperEnabled, setHopperEnabled] = useState(true);
+  const [models, setModels] = useState<ModelsConfig>();
+  const [chatModelId, setChatModelId] = useState<string | null>(null);
 
   useEffect(() => {
     api.listSpaces().then(setProjects).catch(() => {});
     api.listHyperspaces().then(setHyperspaces).catch(() => {});
     api
       .getConfig()
-      .then((c) => setHopperEnabled(c.agent_hopper_enabled ?? true))
+      .then((c) => {
+        setHopperEnabled(c.agent_hopper_enabled ?? true);
+        setModels(c.models);
+      })
       .catch(() => {});
   }, []);
 
@@ -498,12 +454,44 @@ export default function AgentChat() {
   const canSubmit = hasScope && !scopeBlocked;
 
   const clearConversation = () => {
+    setChatId(null);
     setMessages([]);
     setError(null);
     setCurrentSteps([]);
     setStreamingText("");
     setStreamingReasoning("");
     setCollapsedMessages(new Set());
+  };
+
+  // Appends an answer, folds the earlier ones and ends the live bubble.
+  const appendAnswer = (answer: Omit<ChatMessage, "role" | "timestamp">) => {
+    const appended: ChatMessage = { ...answer, role: "assistant", timestamp: new Date() };
+    setMessages((prev) => {
+      const prevAssistantIndices = new Set<number>();
+      prev.forEach((m, idx) => {
+        if (m.role === "assistant") prevAssistantIndices.add(idx);
+      });
+      setCollapsedMessages(prevAssistantIndices);
+      return [...prev, appended];
+    });
+    setCurrentSteps([]);
+    setStreamingText("");
+    setStreamingReasoning("");
+    return appended;
+  };
+
+  const openChat = (chat: SavedChat) => {
+    clearConversation();
+    setChatId(chat.chat_id);
+    setAgentMode(chat.mode);
+    setSelectedProject(
+      chat.space_ids === null
+        ? [ALL_SPACES_OPTION]
+        : chat.space_ids.map(
+            (id) => projectOptions.find((o): o is MultiselectProps.Option => "value" in o && o.value === id) ?? { value: id, label: id },
+          ),
+    );
+    setMessages(savedMessages(chat));
   };
 
   const submit = async (text: string) => {
@@ -525,6 +513,11 @@ export default function AgentChat() {
 
     const controller = new AbortController();
     abortRef.current = controller;
+    let steps: ToolStep[] = [];
+    let fullText = "";
+    let fullReasoning = "";
+    // A new chat's id, held until the stream shows that the server saved the chat under it.
+    let announcedChatId: string | null = null;
 
     try {
       const body: Record<string, any> = {
@@ -533,9 +526,15 @@ export default function AgentChat() {
         // instead of receiving thousands of enumerated space ids.
         space_ids: allSpacesSelected ? null : activeSpaceIds,
         mode: agentMode,
+        ...(chatModelId && { model_id: chatModelId }),
+        ...(chatId && { chat_id: chatId }),
       };
       // Build history from existing UI messages (user + assistant text only)
-      const history = messages.map((m) => ({ role: m.role, content: m.content }));
+      const history = messages.map((m) => ({
+        role: m.role,
+        // An answer stopped or failed before its first word still has to hold its turn.
+        content: m.content || t(m.failed ? "agentChat.failedNote" : "agentChat.stoppedNote"),
+      }));
       if (history.length > 0) {
         body.history = history;
       }
@@ -560,9 +559,6 @@ export default function AgentChat() {
 
       const decoder = new TextDecoder();
       let buffer = "";
-      let steps: ToolStep[] = [];
-      let fullText = "";
-      let fullReasoning = "";
       let doneReceived = false;
 
       while (true) {
@@ -580,7 +576,9 @@ export default function AgentChat() {
           } else if (line.startsWith("data: ")) {
             const data = JSON.parse(line.slice(6));
 
-            if (eventType === "tool_start") {
+            if (eventType === "chat") {
+              announcedChatId = data.chat_id;
+            } else if (eventType === "tool_start") {
               const tid = data.toolUseId;
               const existingIdx = tid
                 ? steps.findIndex((s) => s.toolUseId === tid)
@@ -626,34 +624,25 @@ export default function AgentChat() {
             } else if (eventType === "text") {
               fullText += data.text;
               setStreamingText(fullText);
+            } else if (eventType === "error") {
+              doneReceived = true;
+              setError(t("agentChat.answerFailed", { message: data.error }));
+              if (fullText || data.token_usage) appendAnswer(failedAnswer(fullText, steps, data));
             } else if (eventType === "done") {
               doneReceived = true;
-              const finalText = fullText || data.response;
-              const tokenUsage = data.token_usage as TokenUsageInfo | undefined;
-              const pricingUrl = data.pricing_url as string | undefined;
-              // Auto-collapse all previous assistant messages
-              setMessages((prev) => {
-                const prevAssistantIndices = new Set<number>();
-                prev.forEach((m, idx) => {
-                  if (m.role === "assistant") prevAssistantIndices.add(idx);
-                });
-                setCollapsedMessages(prevAssistantIndices);
-                return [
-                  ...prev,
-                  {
-                    role: "assistant",
-                    content: finalText,
-                    steps: steps.length > 0 ? [...steps] : undefined,
-                    reasoning: fullReasoning || undefined,
-                    timestamp: new Date(),
-                    tokenUsage,
-                    pricingUrl,
-                  },
-                ];
+              appendAnswer({
+                content: fullText || data.response,
+                steps: steps.length > 0 ? [...steps] : undefined,
+                reasoning: fullReasoning || undefined,
+                tokenUsage: data.token_usage as TokenUsageInfo | undefined,
+                pricingUrl: data.pricing_url as string | undefined,
+                modelId: data.model_id,
               });
-              setCurrentSteps([]);
-              setStreamingText("");
-              setStreamingReasoning("");
+            }
+            // Sent once the chat is saved: by done, and by an error that had usage to keep.
+            if ((eventType === "done" || eventType === "error") && data.chat_id) {
+              setChatId(data.chat_id);
+              void queryClient.invalidateQueries({ queryKey: CHAT_LIST_KEY });
             }
             eventType = "";
           }
@@ -662,38 +651,28 @@ export default function AgentChat() {
 
       // If stream ended without an explicit done event
       if (fullText && !doneReceived) {
-        setMessages((prev) => {
-          const prevAssistantIndices = new Set<number>();
-          prev.forEach((m, idx) => {
-            if (m.role === "assistant") prevAssistantIndices.add(idx);
-          });
-          setCollapsedMessages(prevAssistantIndices);
-          return [
-            ...prev,
-            {
-              role: "assistant",
-              content: fullText || t("agentChat.noResponse"),
-              steps: steps.length > 0 ? [...steps] : undefined,
-              reasoning: fullReasoning || undefined,
-              timestamp: new Date(),
-            },
-          ];
+        appendAnswer({
+          content: fullText,
+          steps: steps.length > 0 ? [...steps] : undefined,
+          reasoning: fullReasoning || undefined,
         });
-        setCurrentSteps([]);
-        setStreamingText("");
-        setStreamingReasoning("");
       }
     } catch (e: any) {
-      if (e.name !== "AbortError") {
-        if (e instanceof ApiError && e.isExpiredCredentials) {
-          setError(t("agentChat.reconnectToken", { message: e.message }));
-        } else if (e instanceof ApiError && e.isAuthz) {
-          // Other authz denials (hyperspace_access_denied, read_denied): the
-          // authz-aware message names the blocked member spaces.
-          setError(e.displayMessage);
-        } else {
-          setError(e.message || t("agentChat.requestFailed"));
-        }
+      // After a stop or a dropped connection the server saves the chat under that id.
+      if (announcedChatId) setChatId(announcedChatId);
+      // A saved chat that is gone must not be asked for again.
+      else if (e instanceof ApiError && e.status === 404) setChatId(null);
+      if (e.name === "AbortError") {
+        const answer = appendAnswer({
+          content: fullText,
+          steps: steps.length > 0 ? [...steps] : undefined,
+          reasoning: fullReasoning || undefined,
+          stopped: true,
+        });
+        const savedChatId = announcedChatId ?? chatId;
+        if (savedChatId) void showStoppedUsage(savedChatId, messages.length + 2, trimmed, answer);
+      } else {
+        setError(requestErrorMessage(e, t));
       }
     } finally {
       setLoading(false);
@@ -764,6 +743,10 @@ export default function AgentChat() {
             </span>
           </SpaceBetween>
         </Alert>
+      )}
+
+      {hopperEnabled && (
+        <ChatHistoryPanel activeChatId={chatId} onOpen={openChat} onDeleted={clearConversation} disabled={loading} />
       )}
 
       {hopperEnabled && hasScope && (
@@ -928,6 +911,12 @@ export default function AgentChat() {
                         <AgentMarkdown text={msg.content} />
                       )}
                     </ChatBubble>
+                    {(msg.failed || msg.stopped) && (
+                      <Box variant="small" color="text-body-secondary">{t(msg.failed ? "agentChat.failedNote" : "agentChat.stoppedNote")}</Box>
+                    )}
+                    {msg.modelId && !isCollapsed && (
+                      <Box variant="small" color="text-body-secondary">{t("modelSelector.answeredBy", { model: msg.modelId })}</Box>
+                    )}
                     {!isUser && !isCollapsed && msg.tokenUsage && (
                       <div style={{ marginTop: 4, marginLeft: 4 }}>
                         <TokenUsageBadge
@@ -997,6 +986,12 @@ export default function AgentChat() {
                 {error}
               </Alert>
             )}
+
+            {!!models?.allowed_models?.length && (
+              <ModelSelect models={models} workload="chat" value={chatModelId} onChange={setChatModelId} disabled={loading} />
+            )}
+
+            {loading && <Button onClick={() => abortRef.current?.abort()}>{t("agentChat.stop")}</Button>}
 
             {/* Prompt input — Cloudscape gen-AI primitive */}
             <PromptInput

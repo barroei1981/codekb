@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING, Any
 from botocore.exceptions import ClientError
 
 from ..core.logging_utils import get_logger
-from ..core.token_usage import operation_usage
 from ..persistence.knowledge_base_manager import KnowledgeBaseManager
 from . import job_start
 from .errors import HyperspaceNotFoundError, OverviewInProgressError
+from .overview_usage import OverviewRunUsage
 from .pipeline_pool import pipeline_pool
 from .source_provider import SourceCodeProvider
 
@@ -216,6 +216,12 @@ class HyperspaceOverviews:
                 )
                 return None
 
+            run_usage = OverviewRunUsage(self._facade, "hyperspace_overview", cfg)
+
+            def _on_usage(stats: dict[str, Any]) -> None:
+                if cur := self._facade._read_hyperspace(hyperspace_id):
+                    self._facade._write_hyperspace({**cur, **run_usage.fields(cur, stats)})
+
             space_ids = list(cfg.get("space_ids", []) or [])
 
             # Phase 1 — ensure every READY member has an up-to-date Space
@@ -269,6 +275,7 @@ class HyperspaceOverviews:
                 members=members,
                 on_progress=lambda done, total: _write_progress(gen_count + done),
             )
+            generator.on_usage = _on_usage
             result = generator.generate_all()
 
             # Persist each generated .md file to S3.
@@ -293,17 +300,6 @@ class HyperspaceOverviews:
                 logger.info(f"[worker] Saved hyperspace overview doc: s3://{bucket}/{s3_path}")
 
             cur = self._facade._read_hyperspace(hyperspace_id) or cfg
-            overview_usage = operation_usage([result["stats"]])
-            token_usage = cur.get("token_usage") or {}
-            prior_overview = token_usage.get("hyperspace_overview") or {}
-            trigger = "manual" if prior_overview.get("generation_count") else "initial"
-            if overview_usage:
-                token_usage["hyperspace_overview"] = self._facade._record_recurring_usage(
-                    prior_overview,
-                    overview_usage,
-                    trigger=trigger,
-                    extra={"documents": result["stats"].get("generated", 0)},
-                )
             # Provenance snapshot: the source identity each member overview was
             # synthesized from, so staleness can be computed per member on read.
             # Git members record their indexed commit; zip members have none
@@ -336,8 +332,7 @@ class HyperspaceOverviews:
                     "updated_at": datetime.now(timezone.utc).isoformat(),
                 }
             )
-            if token_usage:
-                cur["token_usage"] = token_usage
+            cur.update(run_usage.fields(cur, result["stats"]))
             self._facade._write_hyperspace(cur)
 
             logger.info(

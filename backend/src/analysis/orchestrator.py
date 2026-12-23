@@ -131,6 +131,7 @@ class AnalysisOrchestrator:
         persisted_source_root: Path | None = None,
         prior_business_context: dict[str, Any] | None = None,
         extracted_links: list[dict[str, str]] | None = None,
+        spent_usage: dict[str, Any] | None = None,
     ) -> AnalysisContext:
         """Analyze new space and initialize all components.
 
@@ -245,6 +246,9 @@ class AnalysisOrchestrator:
                 # Folded into the space_creation token record by the service.
                 usage_part = extractor.usage_part()
                 knowledge_base.analysis_metadata["business_context_usage"] = usage_part
+                if spent_usage is not None:
+                    # The caller needs it even when a stop ends this analysis early.
+                    spent_usage["business_context"] = usage_part
                 tokens = TokenUsage.from_dict(usage_part.get("token_usage")).totals()
             else:
                 business_context = prior_business_context

@@ -1,4 +1,4 @@
-import { act, prettyDOM, render, screen, within } from '@testing-library/react';
+import { act, prettyDOM, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from '../src/api/client';
 import CreateSpace from '../src/pages/CreateSpace';
-import { branchList, buildConfig, connectedCredentials, existingSpaces } from './fixtures/createSpace';
+import en from '../src/locales/en.json';
+import { branchList, buildConfig, connectedCredentials, existingSpaces, succeededEstimate } from './fixtures/createSpace';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -35,7 +36,20 @@ async function renderPage(options: { applyAccept?: boolean } = {}) {
   return { user, ...view };
 }
 
-const submitButton = (name: string = 'Start analysis') => screen.getByRole('button', { name });
+const submitButton = () => screen.getByRole('button', { name: 'Continue' });
+const duplicateDialog = () => screen.findByRole('dialog', { name: en.createSpace.dupHeader });
+
+// Every creation goes through the estimate step, so the tests about what is sent confirm it.
+async function confirmEstimate(user: User) {
+  const confirm = screen.getByRole('button', { name: en.estimate.confirm });
+  await waitFor(() => expect(confirm).toBeEnabled());
+  await user.click(confirm);
+}
+
+async function createFromForm(user: User) {
+  await user.click(submitButton());
+  await confirmEstimate(user);
+}
 const urlInput = () => screen.getByPlaceholderText('https://github.com/org/repo.git');
 const nameInput = () => screen.getByPlaceholderText('Enter a repository URL below');
 const branchInput = () => screen.getByPlaceholderText('Default branch');
@@ -91,6 +105,14 @@ beforeEach(() => {
   });
   vi.spyOn(api, 'uploadZipToS3').mockResolvedValue(undefined);
   vi.spyOn(api, 'startUploadAnalysis').mockResolvedValue({});
+  vi.spyOn(api, 'getEstimateUploadUrl').mockResolvedValue({
+    estimate_id: 'estimate-1',
+    upload_url: 'https://s3.example.com/put',
+    expires_in: 600,
+  });
+  vi.spyOn(api, 'startEstimate').mockResolvedValue({ estimate_id: 'estimate-1' });
+  vi.spyOn(api, 'getEstimate').mockResolvedValue(succeededEstimate);
+  vi.spyOn(api, 'cancelEstimate').mockResolvedValue(undefined);
 });
 
 describe('CreateSpace rendering states', () => {
@@ -152,7 +174,7 @@ describe('CreateSpace rendering states', () => {
     await chooseUpload(user);
     expect(domSnapshot(container)).toMatchSnapshot();
     expect(screen.queryByPlaceholderText('https://github.com/org/repo.git')).not.toBeInTheDocument();
-    expect(submitButton('Upload & analyze')).toBeDisabled();
+    expect(submitButton()).toBeDisabled();
   });
 });
 
@@ -264,7 +286,7 @@ describe('CreateSpace git submit', () => {
     await user.click(screen.getByRole('checkbox', { name: /low business relevance/i }));
     await user.click(screen.getByRole('button', { name: /Output language/ }));
     await user.click(screen.getByRole('option', { name: /日本語|Japanese/ }));
-    await user.click(submitButton());
+    await createFromForm(user);
 
     expect(api.createSpace).toHaveBeenCalledTimes(1);
     expect(api.createSpace).toHaveBeenCalledWith({
@@ -275,6 +297,7 @@ describe('CreateSpace git submit', () => {
       omit_low_business_relevance: true,
       overview_language: 'ja',
       analysis_language: 'ja',
+      estimate_id: 'estimate-1',
     });
     expect(await screen.findByTestId('location')).toHaveTextContent('/spaces/widgets-abc');
   });
@@ -282,7 +305,7 @@ describe('CreateSpace git submit', () => {
   it('sends undefined for a blank branch and follows the UI language for the output language', async () => {
     const { user } = await renderPage();
     await typeGitUrl(user, GIT_URL);
-    await user.click(submitButton());
+    await createFromForm(user);
     expect(api.createSpace).toHaveBeenCalledWith({
       git_url: GIT_URL,
       branch: undefined,
@@ -291,6 +314,7 @@ describe('CreateSpace git submit', () => {
       omit_low_business_relevance: false,
       overview_language: 'en',
       analysis_language: 'en',
+      estimate_id: 'estimate-1',
     });
   });
 
@@ -298,7 +322,7 @@ describe('CreateSpace git submit', () => {
     vi.spyOn(api, 'createSpace').mockResolvedValue({});
     const { user } = await renderPage();
     await typeGitUrl(user, GIT_URL);
-    await user.click(submitButton());
+    await createFromForm(user);
     expect(await screen.findByTestId('location')).toHaveTextContent('/spaces');
     expect(screen.getByTestId('location').textContent).toBe('/spaces');
   });
@@ -306,7 +330,7 @@ describe('CreateSpace git submit', () => {
   it('checks for duplicates with a fresh listSpaces before creating', async () => {
     const { user } = await renderPage();
     await typeGitUrl(user, GIT_URL);
-    await user.click(submitButton());
+    await createFromForm(user);
     const listCalls = vi.mocked(api.listSpaces).mock.invocationCallOrder;
     const createCalls = vi.mocked(api.createSpace).mock.invocationCallOrder;
     expect(listCalls[1]).toBeLessThan(createCalls[0]);
@@ -317,7 +341,7 @@ describe('CreateSpace git submit', () => {
     vi.spyOn(api, 'createSpace').mockRejectedValue(new Error('not in the allowed Git hosts list'));
     const { user } = await renderPage();
     await typeGitUrl(user, GIT_URL);
-    await user.click(submitButton());
+    await createFromForm(user);
     expect(
       await screen.findByText(
         "Failed to start analysis: This Git host isn't permitted on this instance. Allowed hosts: github.com, gitlab.example.com."
@@ -332,7 +356,7 @@ describe('CreateSpace git submit', () => {
     vi.spyOn(api, 'createSpace').mockRejectedValue(new Error('cloud metadata service blocked'));
     const { user } = await renderPage();
     await typeGitUrl(user, GIT_URL);
-    await user.click(submitButton());
+    await createFromForm(user);
     expect(
       await screen.findByText("Failed to start analysis: That URL points at an internal address and can't be analyzed.")
     ).toBeInTheDocument();
@@ -345,8 +369,9 @@ describe('CreateSpace git submit', () => {
     vi.spyOn(api, 'listSpaces').mockReturnValue(pending.promise);
     await user.click(submitButton());
     expect(api.createSpace).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: /Start analysis/ })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: /Continue/ })).toHaveAttribute('aria-disabled', 'true');
     await act(async () => pending.resolve([]));
+    await confirmEstimate(user);
     expect(api.createSpace).toHaveBeenCalledTimes(1);
   });
 });
@@ -361,12 +386,13 @@ describe('CreateSpace duplicate detection', () => {
     await user.click(submitButton());
 
     expect(api.createSpace).not.toHaveBeenCalled();
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await duplicateDialog();
     expect(domSnapshot(dialog)).toMatchSnapshot();
     const spaceIds = within(dialog).getAllByText(/-fixture$/).map((node) => node.textContent);
     expect(spaceIds).toEqual(['ready-fixture', 'odd-status-fixture', 'refresh-failed-fixture', 'refreshing-fixture', 'old-fixture']);
 
     await user.click(within(dialog).getByRole('button', { name: 'Create a new space anyway' }));
+    await confirmEstimate(user);
     expect(api.createSpace).toHaveBeenCalledTimes(1);
     expect(api.createSpace).toHaveBeenCalledWith(expect.objectContaining({ git_url: duplicateUrl }));
     expect(await screen.findByTestId('location')).toHaveTextContent('/spaces/widgets-abc');
@@ -377,7 +403,7 @@ describe('CreateSpace duplicate detection', () => {
     const { user } = await renderPage();
     await typeGitUrl(user, duplicateUrl);
     await user.click(submitButton());
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await duplicateDialog();
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(api.createSpace).not.toHaveBeenCalled();
     expect(urlInput()).toHaveValue(duplicateUrl);
@@ -405,7 +431,7 @@ describe('CreateSpace duplicate detection', () => {
     const { user } = await renderPage();
     await typeGitUrl(user, duplicateUrl);
     await user.click(submitButton());
-    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(await duplicateDialog()).toBeInTheDocument();
     expect(api.createSpace).not.toHaveBeenCalled();
   });
 
@@ -413,7 +439,7 @@ describe('CreateSpace duplicate detection', () => {
     vi.spyOn(api, 'listSpaces').mockRejectedValue(new Error('offline'));
     const { user } = await renderPage();
     await typeGitUrl(user, duplicateUrl);
-    await user.click(submitButton());
+    await createFromForm(user);
     expect(api.createSpace).toHaveBeenCalledTimes(1);
   });
 });
@@ -427,11 +453,14 @@ describe('CreateSpace upload', () => {
     await pickFile(user, zip());
   }
 
-  it('requests the URL, uploads the file, then starts the analysis, in that order', async () => {
+  it('uploads for the estimate, then creates the space without sending the zip again', async () => {
     const { user } = await renderPage();
     await fillUpload(user);
     expect(screen.getByText('service.zip (0.0 MB)')).toBeInTheDocument();
-    await user.click(submitButton('Upload & analyze'));
+    await user.click(submitButton());
+    await waitFor(() => expect(api.startEstimate).toHaveBeenCalledWith({ estimate_id: 'estimate-1' }));
+    expect(api.getUploadUrl).not.toHaveBeenCalled();
+    await confirmEstimate(user);
 
     expect(api.getUploadUrl).toHaveBeenCalledWith({
       space_name: 'My Service',
@@ -446,12 +475,14 @@ describe('CreateSpace upload', () => {
       omit_low_business_relevance: false,
       overview_language: 'en',
       analysis_language: 'en',
+      estimate_id: 'estimate-1',
     });
+    expect(api.uploadZipToS3).toHaveBeenCalledTimes(1);
     const [urlOrder] = vi.mocked(api.getUploadUrl).mock.invocationCallOrder;
     const [uploadOrder] = vi.mocked(api.uploadZipToS3).mock.invocationCallOrder;
     const [startOrder] = vi.mocked(api.startUploadAnalysis).mock.invocationCallOrder;
-    expect(urlOrder).toBeLessThan(uploadOrder);
-    expect(uploadOrder).toBeLessThan(startOrder);
+    expect(uploadOrder).toBeLessThan(urlOrder);
+    expect(urlOrder).toBeLessThan(startOrder);
     expect(api.createSpace).not.toHaveBeenCalled();
     expect(await screen.findByTestId('location')).toHaveTextContent('/spaces/upload-1');
   });
@@ -461,10 +492,11 @@ describe('CreateSpace upload', () => {
     vi.spyOn(api, 'uploadZipToS3').mockReturnValue(pendingUpload.promise);
     const { container, user } = await renderPage();
     await fillUpload(user);
-    await user.click(submitButton('Upload & analyze'));
+    await user.click(submitButton());
     expect(screen.getByText('Uploading to S3...')).toBeInTheDocument();
     expect(domSnapshot(container)).toMatchSnapshot();
     await act(async () => pendingUpload.resolve());
+    await confirmEstimate(user);
     expect(await screen.findByTestId('location')).toHaveTextContent('/spaces/upload-1');
   });
 
@@ -472,11 +504,15 @@ describe('CreateSpace upload', () => {
     vi.spyOn(api, 'uploadZipToS3').mockRejectedValue(new Error('Upload failed: HTTP 403'));
     const { user } = await renderPage();
     await fillUpload(user);
-    await user.click(submitButton('Upload & analyze'));
-    expect(await screen.findByText('Failed to upload and analyze: Upload failed: HTTP 403')).toBeInTheDocument();
+    await user.click(submitButton());
+    const reason = en.estimate.failed.replace('{{error}}', 'Upload failed: HTTP 403');
+    expect(await screen.findByText(reason)).toBeInTheDocument();
     expect(screen.queryByText('Uploading source code')).not.toBeInTheDocument();
     expect(api.startUploadAnalysis).not.toHaveBeenCalled();
-    expect(submitButton('Upload & analyze')).toBeEnabled();
+    await confirmEstimate(user);
+    expect(await screen.findByText('Failed to upload and analyze: Upload failed: HTTP 403')).toBeInTheDocument();
+    expect(api.startUploadAnalysis).not.toHaveBeenCalled();
+    expect(submitButton()).toBeEnabled();
   });
 
   it('rejects a file that is not a zip', async () => {
@@ -501,9 +537,9 @@ describe('CreateSpace upload', () => {
     const { user } = await renderPage();
     await chooseUpload(user);
     await user.type(screen.getByPlaceholderText('my-service'), 'Only name');
-    expect(submitButton('Upload & analyze')).toBeDisabled();
+    expect(submitButton()).toBeDisabled();
     await pickFile(user, zip());
-    expect(submitButton('Upload & analyze')).toBeEnabled();
+    expect(submitButton()).toBeEnabled();
   });
 });
 

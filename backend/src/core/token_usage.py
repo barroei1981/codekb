@@ -31,6 +31,7 @@ can be aggregated per space and per operation:
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any, Dict, Optional
 
@@ -265,14 +266,16 @@ def operation_usage(parts: Any) -> Optional[Dict[str, Any]]:
     ``llm_workload`` (a :func:`workload_record`), e.g. a summarizer's stats.
     The result keeps the existing ``by_model`` / ``totals`` shape, so older
     readers are unaffected, plus a ``workloads`` list with each workload's
-    settings and tokens. Returns None when there's nothing to record.
+    settings and tokens, and ``estimated``, the part of the totals no provider reported. Returns None when there's nothing to record.
     """
     usage = TokenUsage()
     workloads = []
+    estimated: Counter[str] = Counter()
     for part in parts:
         if not part:
             continue
         usage.merge(TokenUsage.from_dict(part.get("token_usage")))
+        estimated.update((part.get("token_usage") or {}).get("estimated"))
         if part.get("llm_workload"):
             workloads.append(part["llm_workload"])
     if usage.is_empty() and not workloads:
@@ -280,6 +283,8 @@ def operation_usage(parts: Any) -> Optional[Dict[str, Any]]:
     record = usage.to_dict()
     if workloads:
         record["workloads"] = workloads
+    if estimated:
+        record["estimated"] = dict(estimated)
     return record
 
 

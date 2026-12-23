@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 import pytest
 
+from src.analysis.run_checkpoint import CheckpointLoader
 from src.analysis import git_ops
 from src.analysis.errors import GitCommandError
 from src.analysis.repo_business_context_extractor import RepoBusinessContextExtractor
@@ -495,7 +496,12 @@ def test_fingerprint_mismatch_restarts_from_beginning(
     assert status["status"] == "READY", status
     assert "analysis.resume.fingerprint_mismatch" in caplog.text
     assert model_calls(mock_bedrock_runtime) - calls_before == calls_of_uninterrupted_run
-    assert outcome_of(service, space_id, isolated_vector_store, git_remote) == expected
+    outcome = outcome_of(service, space_id, isolated_vector_store, git_remote)
+    # The discarded run's tokens are counted on top of the rerun's.
+    counted = outcome["status"].pop("token_usage")["space_creation"]["totals"]["total"]
+    rerun = expected["status"].pop("token_usage")["space_creation"]["totals"]["total"]
+    assert counted > rerun
+    assert outcome == expected
 
 
 def test_a_space_that_is_no_longer_analyzing_is_not_resumed(service, git_remote):
@@ -687,6 +693,19 @@ def test_an_analysis_handed_over_at_shutdown_is_resumed_by_another_replica(
     assert outcome_of(other_replica, space_id, isolated_vector_store, git_remote) == expected
 
 
+def test_a_stop_while_resume_pending_keeps_the_tokens_of_the_recorded_batches(service, git_remote):
+    space_id, _ = create_space_and_die(service, die_at="summarize", nth=4)
+    spent = CheckpointLoader(service.space_lock.store, space_id).load_analysis().usage.totals()
+    assert spent["total"] > 0
+
+    service.space_runs.stop_run(space_id)
+    sweep_only(service, space_id)
+
+    status = read_status(service, space_id)
+    assert status["stop_reason"] == "stopped"
+    assert status["token_usage"]["space_creation"]["totals"] == spent
+
+
 def test_stop_while_resume_pending_ends_stopped_without_model_call(
     service, git_remote, mock_bedrock_runtime
 ):
@@ -711,3 +730,65 @@ def test_stop_while_resume_pending_ends_stopped_without_model_call(
     assert [key for key in space_keys(service, space_id) if "/runs/" in key] == []
     assert service.space_lock.peek(space_id) is None
     assert model_calls(mock_bedrock_runtime) == calls_before
+
+
+BUSINESS_SPENT = {"input": 70, "output": 9, "total": 79}
+
+
+@contextmanager
+def business_context_costing_tokens():
+    """A business-context extractor whose one call reports BUSINESS_SPENT."""
+    part = {"token_usage": {"by_model": {"model-a": {"input": 70, "output": 9}}}}
+    with patch("src.analysis.orchestrator.RepoBusinessContextExtractor") as extractor:
+        extractor.empty_context.return_value = {}
+        extractor.return_value.extract.return_value = {"domain": "billing"}
+        extractor.return_value.usage_part.return_value = part
+        yield
+
+
+def creation_totals(service, space_id) -> dict[str, int]:
+    return read_status(service, space_id)["token_usage"]["space_creation"]["totals"]
+
+
+def test_a_resumed_analysis_keeps_the_business_context_tokens(service, git_remote):
+    with business_context_costing_tokens():
+        space_id, lease = create_space_and_die(service, die_at="business_context", omit_low=True)
+    assert read_status(service, space_id)["status"] == "ANALYZING"
+    resume_and_wait(service, space_id, lease)
+
+    by_model = read_status(service, space_id)["token_usage"]["space_creation"]["by_model"]
+    assert by_model["model-a"] == {"input": 70, "output": 9}
+
+
+def usage_in_records(service, space_id) -> dict[str, int]:
+    """What the batch records of an interrupted run hold, more than its last status write."""
+    checkpoint = CheckpointLoader(service.space_lock.store, space_id).load_analysis()
+    totals = checkpoint.usage.totals()
+    assert totals["total"] > 0
+    return totals
+
+
+def test_a_resume_discarded_for_changed_code_still_counts_what_was_spent(service, git_remote):
+    space_id, lease = create_space_and_die(service, die_at="summarize", nth=4)
+    spent = usage_in_records(service, space_id)
+
+    with patch("src.service.analysis_resume.code_fingerprint", return_value="other"):
+        resume_and_wait(service, space_id, lease)
+
+    status = read_status(service, space_id)
+    listed = status["token_usage"]["space_creation"]
+    rerun = service.start_analysis(GIT_URL, branch="main", visibility="public", summarize=True)
+    wait_until(lambda: read_status(service, rerun["space_id"])["status"] == "READY", "READY")
+    uninterrupted = creation_totals(service, rerun["space_id"])
+    assert listed["totals"]["total"] == spent["total"] + uninterrupted["total"]
+
+
+def test_switching_resume_off_keeps_the_tokens_of_the_interrupted_analysis(service, git_remote):
+    space_id, _ = create_space_and_die(service, die_at="summarize", nth=4)
+    spent = usage_in_records(service, space_id)
+
+    with patch("src.service.analysis_resume.require_config", return_value=False):
+        sweep_only(service, space_id)
+
+    assert read_status(service, space_id)["status"] == "FAILED"
+    assert creation_totals(service, space_id) == spent

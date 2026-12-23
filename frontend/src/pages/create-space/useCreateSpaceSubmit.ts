@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { FlashbarProps } from "@cloudscape-design/components/flashbar";
 import { api, SpaceSummary } from "../../api/client";
 import { findDuplicateSpaces, friendlyGitError } from "./gitUrl";
+import { useEstimate, type Estimate } from "./useEstimate";
 
 export type SourceType = "git" | "upload";
 
@@ -29,9 +30,12 @@ export interface CreateSpaceSubmit {
   duplicateMatches: SpaceSummary[];
   duplicateModalVisible: boolean;
   handleSubmit: () => Promise<void>;
-  confirmDuplicate: () => Promise<void>;
+  confirmDuplicate: () => void;
   dismissDuplicate: () => void;
   uploadProgress: number | null;
+  /** The step between submitting the form and creating the space. */
+  estimate: Estimate;
+  confirmEstimate: () => Promise<void>;
 }
 
 export function useCreateSpaceSubmit({
@@ -59,10 +63,15 @@ export function useCreateSpaceSubmit({
   // Advisory duplicate dialog: holds the matching spaces while it's open.
   const [duplicateMatches, setDuplicateMatches] = useState<SpaceSummary[]>([]);
   const [duplicateModalVisible, setDuplicateModalVisible] = useState(false);
+  const estimate = useEstimate();
 
-  // The actual create call, shared by the normal submit and the modal's
-  // "Create anyway" action.
-  const createGitSpace = async () => {
+  const showFailure = (content: string) =>
+    setFlash([{ type: "error", content, dismissible: true, onDismiss: () => setFlash([]) }]);
+
+  const estimateGitSpace = () =>
+    estimate.open(() => api.startEstimate({ git_url: gitUrl, branch: branch.trim() || undefined }));
+
+  const createGitSpace = async (estimateId?: string) => {
     setSubmitting(true);
     try {
       const result = await api.createSpace({
@@ -73,21 +82,17 @@ export function useCreateSpaceSubmit({
         omit_low_business_relevance: omitLowBusinessRelevance,
         overview_language: outputLanguage.value,
         analysis_language: outputLanguage.value,
+        estimate_id: estimateId,
       });
+      if (!estimateId) estimate.cancel();
       // Keep the shared list current so a back-to-back second create (and other
       // pages) immediately see this new space.
       queryClient.invalidateQueries({ queryKey: ["spaces"] });
       const newSpaceId = typeof result?.space_id === "string" ? result.space_id : null;
       navigate(newSpaceId ? `/spaces/${newSpaceId}` : "/spaces");
     } catch (e: any) {
-      setFlash([
-        {
-          type: "error",
-          content: `${t("createSpace.failedToStart")} ${friendlyGitError(e.message, allowedHosts, t)}`,
-          dismissible: true,
-          onDismiss: () => setFlash([]),
-        },
-      ]);
+      estimate.cancel();
+      showFailure(`${t("createSpace.failedToStart")} ${friendlyGitError(e.message, allowedHosts, t)}`);
     } finally {
       setSubmitting(false);
     }
@@ -114,27 +119,59 @@ export function useCreateSpaceSubmit({
       setDuplicateModalVisible(true);
       return;
     }
-    await createGitSpace();
+    estimateGitSpace();
+  };
+
+  /** Sends the zip to be estimated and returns the id of the estimate it belongs to. */
+  const uploadForEstimate = async () => {
+    setUploadProgress(0);
+    try {
+      const { estimate_id, upload_url } = await api.getEstimateUploadUrl();
+      setUploadProgress(30);
+      await api.uploadZipToS3(upload_url, zipFile!);
+      setUploadProgress(70);
+      return estimate_id;
+    } finally {
+      setUploadProgress(null);
+    }
   };
 
   const handleUploadSubmit = async () => {
     if (!zipFile || !spaceName.trim()) return;
     setSubmitting(true);
-    setUploadProgress(0);
+    let uploadedId: string | null = null;
+    let uploadFailure: unknown = null;
     try {
-      // 1. Get presigned URL
+      uploadedId = await uploadForEstimate();
+    } catch (error) {
+      uploadFailure = error;
+    } finally {
+      setSubmitting(false);
+    }
+    estimate.open(async () => {
+      // The first attempt reports the upload that already failed; a retry uploads again.
+      if (uploadFailure) {
+        const failure = uploadFailure;
+        uploadFailure = null;
+        throw failure;
+      }
+      // A started upload estimate cannot be started again, so a retry sends the zip again.
+      const estimateId = uploadedId ?? (await uploadForEstimate());
+      uploadedId = null;
+      return api.startEstimate({ estimate_id: estimateId });
+    });
+  };
+
+  const createUploadSpace = async (estimateId?: string) => {
+    setSubmitting(true);
+    try {
       const { space_id, upload_url } = await api.getUploadUrl({
         space_name: spaceName,
         summarize,
         omit_low_business_relevance: omitLowBusinessRelevance,
       });
-
-      // 2. Upload zip to S3
-      setUploadProgress(30);
-      await api.uploadZipToS3(upload_url, zipFile);
-      setUploadProgress(70);
-
-      // 3. Trigger analysis
+      // The server copies an estimated archive; without an estimate there is none to copy.
+      if (!estimateId) await api.uploadZipToS3(upload_url, zipFile!);
       await api.startUploadAnalysis({
         space_id,
         space_name: spaceName,
@@ -142,29 +179,29 @@ export function useCreateSpaceSubmit({
         omit_low_business_relevance: omitLowBusinessRelevance,
         overview_language: outputLanguage.value,
         analysis_language: outputLanguage.value,
+        estimate_id: estimateId,
       });
-      setUploadProgress(100);
+      if (!estimateId) estimate.cancel();
       navigate(`/spaces/${space_id}`);
     } catch (e: any) {
-      setFlash([
-        {
-          type: "error",
-          content: `${t("createSpace.failedToUpload")} ${e.message}`,
-          dismissible: true,
-          onDismiss: () => setFlash([]),
-        },
-      ]);
+      estimate.cancel();
+      showFailure(`${t("createSpace.failedToUpload")} ${e.message}`);
     } finally {
       setSubmitting(false);
-      setUploadProgress(null);
     }
   };
 
   const handleSubmit = sourceType === "git" ? handleGitSubmit : handleUploadSubmit;
 
-  const confirmDuplicate = async () => {
+  const confirmEstimate = async () => {
+    const createSpace = sourceType === "git" ? createGitSpace : createUploadSpace;
+    // A failed estimate keeps its id, which the server must not be asked to use.
+    await createSpace(estimate.result ? estimate.estimateId! : undefined);
+  };
+
+  const confirmDuplicate = () => {
     setDuplicateModalVisible(false);
-    await createGitSpace();
+    estimateGitSpace();
   };
 
   const dismissDuplicate = () => setDuplicateModalVisible(false);
@@ -178,5 +215,7 @@ export function useCreateSpaceSubmit({
     confirmDuplicate,
     dismissDuplicate,
     uploadProgress,
+    estimate,
+    confirmEstimate,
   };
 }

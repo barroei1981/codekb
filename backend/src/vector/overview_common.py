@@ -12,6 +12,7 @@ only what differs: which documents they produce and how their corpus is built.
 from __future__ import annotations
 
 import time
+from collections import Counter
 from typing import Any, Callable, Dict
 
 from strands import Agent
@@ -23,6 +24,7 @@ from ..core.model_client import strands_model
 from ..core.llm_settings import resolve_space_model
 from ..core.logging_utils import get_logger
 from ..core.token_usage import TokenUsage, from_strands_metrics, workload_record
+from .answer_usage import AnswerUsage
 from .mermaid_utils import normalize_markdown_mermaid
 
 logger = get_logger(__name__)
@@ -53,7 +55,7 @@ MERMAID_RULE = (
     "`accTitle`/`accDescr` entirely.\n"
     "- Mermaid node labels: when a label contains anything other than letters, "
     "digits, and spaces — especially parentheses, brackets, or punctuation — wrap "
-    "the label text in double quotes, e.g. write `KONG[\"API Gateway (Kong)\"]`, "
+    'the label text in double quotes, e.g. write `KONG["API Gateway (Kong)"]`, '
     "NOT `KONG[API Gateway (Kong)]`. Unquoted special characters in a label are "
     "invalid Mermaid and fail to render."
 )
@@ -88,6 +90,59 @@ class OverviewGeneratorBase:
         # Accumulates Bedrock token consumption across every LLM call this
         # generator makes (exploration pass and all document generations).
         self.token_usage = TokenUsage()
+        # The part of token_usage estimated for calls that broke off before reporting it.
+        self._estimated: Counter[str] = Counter()
+        self._documents_generated = 0
+        # Called with usage_stats() as calls finish, so that a killed run has stored them.
+        self.on_usage: Callable[[Dict[str, Any]], None] | None = None
+
+    def usage_stats(self, running: Dict[str, Any] | None = None) -> Dict[str, Any]:
+        """What this run has used so far; ``running`` is the usage of the invocation under way."""
+        running = running or {}
+        usage = TokenUsage().merge(self.token_usage).merge(TokenUsage.from_dict(running))
+        estimated = self._estimated + Counter(running.get("estimated"))
+        label = {"estimated": dict(estimated)} if estimated else {}
+        return {
+            "token_usage": {**usage.to_dict(), **label},
+            "llm_workload": workload_record(self._llm, usage, self._bedrock_region),
+            "generated": self._documents_generated,
+        }
+
+    def _report_usage(self, running: Dict[str, Any] | None = None) -> None:
+        stats = self.usage_stats(running)
+        if not self.on_usage or not stats["llm_workload"]["total"]:
+            return
+        try:
+            self.on_usage(stats)
+        except Exception:
+            logger.warning(f"{self._log_prefix} token usage not saved", exc_info=True)
+
+    def _call_agent(self, agent: Agent, message: str, *, writes_document: bool = False) -> Any:
+        """Run one agent invocation, keeping the usage of its model calls however it ends."""
+        spent = AnswerUsage()
+        spent.bind(agent, self._bedrock_model_id)
+        print_events = getattr(agent, "callback_handler", None)
+
+        def observe(**event: Any) -> None:
+            if print_events:
+                print_events(**event)
+            if so_far := spent.observe(event):
+                self._report_usage(so_far)
+
+        agent.callback_handler = observe
+        result = None
+        try:
+            result = agent(message)
+            if writes_document:
+                self._documents_generated += 1
+            return result
+        finally:
+            if record := spent.failed():
+                self.token_usage.merge(TokenUsage.from_dict(record))
+                self._estimated.update(record.get("estimated"))
+            else:
+                self._capture_usage(result)
+            self._report_usage()
 
     def _create_model(self) -> BedrockModel:
         """Create a Bedrock model instance."""
@@ -143,8 +198,7 @@ class OverviewGeneratorBase:
 
         model = self._create_model()
         agent = Agent(model=model, tools=[], system_prompt=system_prompt)
-        result = agent(user_message)
-        self._capture_usage(result)
+        result = self._call_agent(agent, user_message, writes_document=True)
 
         markdown = str(result)
         norm = normalize_markdown_mermaid(markdown)

@@ -26,6 +26,7 @@ import { useCreateSpaceSubmit, type SourceType } from "./create-space/useCreateS
 import UploadSourceForm from "./create-space/UploadSourceForm";
 import { useCreateSpaceConfig } from "./create-space/useCreateSpaceConfig";
 import { DuplicateStatus, formatSpaceDate } from "./create-space/DuplicateStatus";
+import EstimateStep from "./create-space/EstimateStep";
 import {
   SUPPORTED_LANGUAGES as UI_SUPPORTED_LANGUAGES,
   DEFAULT_LANGUAGE,
@@ -125,6 +126,8 @@ export default function CreateSpace() {
     confirmDuplicate,
     dismissDuplicate,
     uploadProgress,
+    estimate,
+    confirmEstimate,
   } = useCreateSpaceSubmit({
     sourceType,
     gitUrl,
@@ -169,7 +172,6 @@ export default function CreateSpace() {
                   the emphasized primary, making the safe action the default. */}
               <Button
                 variant="normal"
-                loading={submitting}
                 onClick={confirmDuplicate}
               >
                 {t("createSpace.dupCreateAnyway")}
@@ -215,6 +217,13 @@ export default function CreateSpace() {
         </SpaceBetween>
       </Modal>
 
+      <EstimateStep
+        estimate={estimate}
+        creating={submitting}
+        allowedHosts={allowedHosts}
+        onConfirm={confirmEstimate}
+      />
+
       {infraReady === false && (
         <Alert type="warning" header={t("createSpace.infraHeader")}>
           {t("createSpace.infraPrefix")}{" "}
@@ -238,7 +247,7 @@ export default function CreateSpace() {
               {t("common.cancel")}
             </Button>
             <Button variant="primary" loading={submitting || checkingDuplicates} disabled={!isValid || infraReady === false} onClick={handleSubmit}>
-              {sourceType === "upload" ? t("createSpace.uploadAndAnalyze") : t("createSpace.startAnalysis")}
+              {t("createSpace.continue")}
             </Button>
           </SpaceBetween>
         }

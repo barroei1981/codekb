@@ -18,6 +18,8 @@ import Badge from "@cloudscape-design/components/badge";
 import CollectionPreferences from "@cloudscape-design/components/collection-preferences";
 import Toggle from "@cloudscape-design/components/toggle";
 import Alert from "@cloudscape-design/components/alert";
+import { SpaceStatusIndicator } from "../components/SpaceStatusIndicator";
+import { isRunning } from "../spaceStatus";
 import { api, ApiError, GIT_CREDS_PATH, SpaceSummary } from "../api/client";
 import { getUser } from "../auth";
 import { languageColor } from "../components/LanguagePills";
@@ -76,18 +78,14 @@ function LanguageBadges({ languages }: { languages?: string[] }) {
 // ── Pulsing status for in-progress ─────────────────────────────────────
 function AnimatedStatus({ status }: { status?: string }) {
   const { t } = useTranslation();
-  if (status === "READY") return <StatusIndicator type="success">{t("common.statusReady")}</StatusIndicator>;
-  if (status === "FAILED") return <StatusIndicator type="error">{t("common.statusFailed")}</StatusIndicator>;
-  if (status === "REFRESH_FAILED") return <StatusIndicator type="error">{t("spaceList.statusRefreshFailed")}</StatusIndicator>;
-  if (status === "ANALYZING" || status === "SUBMITTED" || status === "SUMMARIZING" || status === "REFRESHING") {
-    const label = status === "SUMMARIZING" ? t("common.statusSummarizing") : status === "REFRESHING" ? t("common.statusRefreshing") : t("common.statusAnalyzing");
-    return (
-      <span className="pulse-status">
-        <StatusIndicator type="in-progress">{label}</StatusIndicator>
-      </span>
-    );
-  }
-  return <StatusIndicator type="loading">{t("common.statusLoading")}</StatusIndicator>;
+  const indicator = (
+    <SpaceStatusIndicator
+      status={status}
+      labelKeys={{ REFRESH_FAILED: "spaceList.statusRefreshFailed" }}
+      fallback={<StatusIndicator type="loading">{t("common.statusLoading")}</StatusIndicator>}
+    />
+  );
+  return isRunning(status) ? <span className="pulse-status">{indicator}</span> : indicator;
 }
 
 // ── Date formatting ─────────────────────────────────────────────────────
@@ -114,7 +112,7 @@ export default function SpaceList() {
     queryFn: () => api.listSpaces(),
     refetchInterval: (query: { state: { data?: SpaceSummary[] } }) => {
       const data = query.state.data;
-      if (data?.some((s: SpaceSummary) => ["ANALYZING", "SUBMITTED", "SUMMARIZING", "REFRESHING"].includes(s.status ?? ""))) {
+      if (data?.some((s: SpaceSummary) => isRunning(s.status) || s.status === "DELETING")) {
         return 5000;
       }
       return false;

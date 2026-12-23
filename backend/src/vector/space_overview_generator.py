@@ -543,15 +543,14 @@ class SpaceOverviewGenerator(OverviewGeneratorBase):
             system_prompt=EXPLORATION_PROMPT + f"\n\nLoaded space: {self.space_id}",
         )
 
-        result = agent(
+        result = self._call_agent(
+            agent,
             f"Thoroughly explore the codebase for space '{self.space_id}'. "
             f"Use ALL available tools to gather comprehensive data about the "
             f"project structure, components, source code, dependencies, "
             f"infrastructure, and configuration. "
-            f"Output the full exploration report."
+            f"Output the full exploration report.",
         )
-
-        self._capture_usage(result)
         report = str(result)
         elapsed = time.time() - start
         logger.info(
@@ -624,7 +623,7 @@ class SpaceOverviewGenerator(OverviewGeneratorBase):
                     "total": len(OVERVIEW_DOCUMENTS),
                     "generated": 0,
                     "failed": len(OVERVIEW_DOCUMENTS),
-                    "token_usage": self.token_usage.to_dict(),
+                    "token_usage": self.usage_stats()["token_usage"],
                     "llm_workload": self._workload_record(),
                     "region": self._bedrock_region,
                 },
@@ -668,7 +667,7 @@ class SpaceOverviewGenerator(OverviewGeneratorBase):
                 "total": len(OVERVIEW_DOCUMENTS),
                 "generated": len(generated),
                 "failed": len(failed),
-                "token_usage": self.token_usage.to_dict(),
+                "token_usage": self.usage_stats()["token_usage"],
                 "llm_workload": self._workload_record(),
                 "region": self._bedrock_region,
             },

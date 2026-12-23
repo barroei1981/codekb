@@ -15,6 +15,8 @@ import Alert from "@cloudscape-design/components/alert";
 import ProgressBar from "@cloudscape-design/components/progress-bar";
 import { ApiError, GIT_CREDS_PATH, type AnalysisStatus } from "../../api/client";
 import { Breadcrumbs } from "./Breadcrumbs";
+import { TokenConsumptionTable } from "./TokenConsumptionTable";
+import { SpaceStatusIndicator } from "../../components/SpaceStatusIndicator";
 import { buildPipelineItems, getPipelineColumnDefs, PIPELINE_STEP_ORDER, REFRESH_STEP_ORDER } from "./PipelineSteps";
 import { BusinessContextPanel } from "./BusinessRelevance";
 
@@ -39,7 +41,7 @@ export function AccessDeniedView({ spaceId, accessError, navigate }: { spaceId: 
   );
 }
 
-export function StatusUnavailableView({ spaceId, navigate, loadStatus }: { spaceId: string | undefined; navigate: NavigateFunction; loadStatus: () => Promise<unknown> }) {
+export function StatusUnavailableView({ spaceId, navigate, reload }: { spaceId: string | undefined; navigate: NavigateFunction; reload: () => Promise<unknown> }) {
   const { t } = useTranslation();
   return (
     <SpaceBetween size="l">
@@ -47,10 +49,46 @@ export function StatusUnavailableView({ spaceId, navigate, loadStatus }: { space
       <Alert
         type="warning"
         header={t("spaceDetail.gitPermHeader")}
-        action={<Button onClick={() => loadStatus()}>{t("spaceDetail.retry")}</Button>}
+        action={<Button onClick={() => reload()}>{t("spaceDetail.retry")}</Button>}
       >
         {t("spaceDetail.gitProviderUnreachable")}
       </Alert>
+    </SpaceBetween>
+  );
+}
+
+/** The server could not read this space; the page keeps asking, since a later read may work. */
+export function StatusErrorView({ spaceId, status, navigate, reload }: { spaceId: string | undefined; status: AnalysisStatus | null; navigate: NavigateFunction; reload: () => Promise<unknown> }) {
+  const { t } = useTranslation();
+  return (
+    <SpaceBetween size="l">
+      <Breadcrumbs spaceId={spaceId!} navigate={navigate} />
+      <Alert
+        type="warning"
+        header={t("common.statusUnavailable")}
+        action={<Button onClick={() => reload()}>{t("spaceDetail.retry")}</Button>}
+      >
+        {status?.error}
+      </Alert>
+    </SpaceBetween>
+  );
+}
+
+export function PendingUploadView({ spaceId, status, flash, navigate }: { spaceId: string | undefined; status: AnalysisStatus | null; flash: FlashbarProps.MessageDefinition[]; navigate: NavigateFunction }) {
+  const { t } = useTranslation();
+  return (
+    <SpaceBetween size="l">
+      <Breadcrumbs spaceId={spaceId!} navigate={navigate} />
+      <Flashbar items={flash} />
+      <Header
+        variant="h1"
+        info={<SpaceStatusIndicator status="PENDING_UPLOAD" fallback={null} />}
+        description={status?.space_name ? spaceId : undefined}
+        actions={<Button onClick={() => navigate("/")}>{t("spaceDetail.backToSpaces")}</Button>}
+      >
+        {status?.space_name || spaceId}
+      </Header>
+      <Alert type="info">{t("spaceDetail.pendingUpload")}</Alert>
     </SpaceBetween>
   );
 }
@@ -78,7 +116,7 @@ export function DeletingView({ spaceId, status, flash, navigate }: { spaceId: st
   );
 }
 
-export function AnalyzingView({ spaceId, status, flash, navigate, refreshWithoutSnapshot }: { spaceId: string | undefined; status: AnalysisStatus | null; flash: FlashbarProps.MessageDefinition[]; navigate: NavigateFunction; refreshWithoutSnapshot: boolean }) {
+export function AnalyzingView({ spaceId, status, flash, navigate, refreshWithoutSnapshot, runActions }: { runActions: ReactNode; spaceId: string | undefined; status: AnalysisStatus | null; flash: FlashbarProps.MessageDefinition[]; navigate: NavigateFunction; refreshWithoutSnapshot: boolean }) {
   const { t } = useTranslation();
   // Refresh steps live in the latest refresh run, analysis in pipeline_steps.
   const stepOrder = refreshWithoutSnapshot ? REFRESH_STEP_ORDER : PIPELINE_STEP_ORDER;
@@ -92,6 +130,7 @@ export function AnalyzingView({ spaceId, status, flash, navigate, refreshWithout
       <Header variant="h1" description={status?.space_name ? spaceId : undefined}>
         {status?.space_name || spaceId}
       </Header>
+      {runActions}
       <Container header={<Header variant="h2">{refreshWithoutSnapshot ? t("spaceDetail.refreshInProgress") : t("spaceDetail.analysisInProgress")}</Header>}>
         <SpaceBetween size="l">
           <SpaceBetween size="xs">
@@ -102,6 +141,7 @@ export function AnalyzingView({ spaceId, status, flash, navigate, refreshWithout
                 ? t("spaceDetail.startingRefresh")
                 : t("spaceDetail.startingAnalysis")}
             </StatusIndicator>
+            {status?.resumed && <Box fontSize="body-s">{t("spaceDetail.resumedNote")}</Box>}
             {(status?.current_step === "summarize" || status?.current_step === "summarize_changed") && status.summarize_total != null && status.summarize_total > 0 && (
               <ProgressBar
                 value={status.summarize_percent ?? 0}
@@ -182,40 +222,59 @@ export function AnalyzingView({ spaceId, status, flash, navigate, refreshWithout
   );
 }
 
-export function FailedView({ spaceId, status, flash, navigate, setDeleteVisible, deleteModal }: {
+export function FailedView({ spaceId, status, flash, navigate, setDeleteVisible, deleteModal, lockedReason, runActions }: {
   spaceId: string | undefined;
   status: AnalysisStatus | null;
   flash: FlashbarProps.MessageDefinition[];
   navigate: NavigateFunction;
   setDeleteVisible: (visible: boolean) => void;
   deleteModal: ReactNode;
+  lockedReason: string | undefined;
+  runActions: ReactNode;
 }) {
   const { t } = useTranslation();
+  const stopped = status?.stop_reason === "stopped";
+  const resumePending = status?.resume_pending === true;
+  const failureText = stopped
+    ? t("spaceRun.analysisStoppedBody")
+    : status?.failure_reason === "resume_source_unavailable"
+    ? t("spaceDetail.resumeSourceUnavailable")
+    : status?.error;
   return (
     <SpaceBetween size="l">
       <Breadcrumbs spaceId={spaceId!} navigate={navigate} />
       <Flashbar items={flash} />
-      <Header variant="h1" info={<StatusIndicator type="error">{t("common.statusFailed")}</StatusIndicator>}
+      <Header variant="h1" info={<SpaceStatusIndicator status={stopped ? "STOPPED" : "FAILED"} fallback={null} />}
         description={status?.space_name ? spaceId : undefined}
         actions={<SpaceBetween direction="horizontal" size="xs">
           <Button onClick={() => navigate("/")}>{t("spaceDetail.backToSpaces")}</Button>
-          <Button onClick={() => setDeleteVisible(true)}>{t("spaceDetail.delete")}</Button>
+          {!resumePending && (
+            <Button onClick={() => setDeleteVisible(true)} disabled={!!lockedReason} disabledReason={lockedReason}>{t("spaceDetail.delete")}</Button>
+          )}
         </SpaceBetween>}>
         {status?.space_name || spaceId}
       </Header>
-      <Container header={<Header variant="h2">{t("spaceDetail.analysisFailed")}</Header>}>
-        <SpaceBetween size="m">
-          {status?.error ? (
-            <Box variant="p">
-              <span style={{ whiteSpace: "pre-wrap" }}>{status.error}</span>
-            </Box>
-          ) : (
-            <Box variant="p">
-              {t("spaceDetail.analysisFailedBody")}
-            </Box>
-          )}
-        </SpaceBetween>
-      </Container>
+      {runActions}
+      {resumePending ? (
+        <Alert type="info">{t("spaceDetail.resumePending")}</Alert>
+      ) : (
+        <Container header={<Header variant="h2">{t("spaceDetail.analysisFailed")}</Header>}>
+          <SpaceBetween size="m">
+            {failureText ? (
+              <Box variant="p">
+                <span style={{ whiteSpace: "pre-wrap" }}>{failureText}</span>
+              </Box>
+            ) : (
+              <Box variant="p">
+                {t("spaceDetail.analysisFailedBody")}
+              </Box>
+            )}
+          </SpaceBetween>
+        </Container>
+      )}
+      {status?.token_usage && (
+        <TokenConsumptionTable usage={status.token_usage} pricingUrl={status.pricing_url} model={status.bedrock_model} />
+      )}
       {deleteModal}
     </SpaceBetween>
   );

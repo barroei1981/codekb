@@ -106,6 +106,9 @@ async function expectGolden(name: string) {
       for (const announcer of document.querySelectorAll('[class*="announcer"]')) {
         expect(announcer.textContent?.trim()).not.toMatch(/:$/);
       }
+      for (const announcer of document.querySelectorAll('[class*="awsui_announcer"]')) {
+        expect(announcer).toHaveTextContent(/%$/);
+      }
     },
     { timeout: 5000 },
   );
@@ -435,6 +438,25 @@ describe('SpaceDetail status views', () => {
     await expectGolden('failed_view');
   });
 
+  it('failed_view_shows_the_tokens_the_failed_analysis_used', async () => {
+    arrange({
+      status: {
+        ...failedStatus,
+        token_usage: {
+          space_creation: {
+            generated_at: '2026-03-01T10:05:00Z',
+            by_model: { 'model-a': { input: 1200, output: 34 } },
+            totals: { input: 1200, output: 34, total: 1234 },
+          },
+        },
+      },
+    });
+    renderPage();
+
+    expect(await screen.findByText(t('spaceDetail.tokenTitle'))).toBeInTheDocument();
+    expect(screen.getByText('1,234')).toBeInTheDocument();
+  });
+
   it('failed_view_without_error_text_shows_generic_body', async () => {
     arrange({ status: failedWithoutMessageStatus });
     renderPage();
@@ -513,23 +535,26 @@ describe('SpaceDetail status views', () => {
     expect(apiMock.getStatus).toHaveBeenCalledTimes(2);
   });
 
-  // Today a READY status that arrives only through this retry never triggers getSpace (the
-  // status poller does not run for a terminal status), so the page stays on its spinner.
-  it('status_unavailable_recovery_to_ready_leaves_the_space_unloaded', async () => {
-    useFakePollers();
-    apiMock.getStatus
-      .mockRejectedValueOnce(authorizationUnavailableError)
-      .mockResolvedValue(readyStatus);
-    renderPage();
-    await screen.findByText(t('spaceDetail.gitPermHeader'));
+  it.each(['on its own', 'on a click'])(
+    'status_unavailable_recovery_to_ready_loads_the_space %s',
+    async (how) => {
+      useFakePollers();
+      apiMock.getStatus
+        .mockRejectedValueOnce(authorizationUnavailableError)
+        .mockResolvedValue(readyStatus);
+      renderPage();
+      await screen.findByText(t('spaceDetail.gitPermHeader'));
 
-    await advancePolling(2);
-    expect(apiMock.getStatus).toHaveBeenCalledTimes(2);
-    expect(apiMock.getSpace).not.toHaveBeenCalled();
-    expect(screen.queryByText(t('spaceDetail.gitPermHeader'))).not.toBeInTheDocument();
-    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
-    await expectGolden('status_unavailable_recovery_to_ready_leaves_the_space_unloaded');
-  });
+      if (how === 'on its own') await advancePolling(2);
+      else await userEvent.setup().click(screen.getByRole('button', { name: t('spaceDetail.retry') }));
+
+      expect(await screen.findByRole('heading', { name: 'Payments Service' })).toBeInTheDocument();
+      expect(apiMock.getStatus).toHaveBeenCalledTimes(2);
+      expect(apiMock.getSpace).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText(t('spaceDetail.gitPermHeader'))).not.toBeInTheDocument();
+      await expectGolden('status_unavailable_recovery_to_ready_loads_the_space');
+    }
+  );
 
   it('space_unavailable_retries_the_detail_load', async () => {
     useFakePollers();
@@ -960,5 +985,36 @@ describe('SpaceDetail overview', () => {
     arrange({ status: readyWithOverviewStatus });
     renderPage('?tab=overview-docs');
     expect(await screen.findByTestId('mermaid')).toHaveTextContent('graph TD; A-->B');
+  });
+});
+
+describe('a space with nothing to show yet', () => {
+  it('says a pending upload is waiting, and follows it once the analysis starts', async () => {
+    useFakePollers();
+    arrange({ status: { space_id: SPACE_ID, space_name: 'Payments Service', status: 'PENDING_UPLOAD' } });
+    renderPage();
+
+    expect(await screen.findByText(t('spaceDetail.pendingUpload'))).toBeInTheDocument();
+    expect(screen.getByText(t('common.statusPendingUpload'))).toBeInTheDocument();
+    expect(apiMock.getSpace).not.toHaveBeenCalled();
+
+    arrange({ status: analyzingStatus });
+    await advancePolling();
+
+    expect(screen.getByText(t('spaceDetail.analysisInProgress'))).toBeInTheDocument();
+  });
+
+  it('shows why the status could not be read, and offers a retry', async () => {
+    useFakePollers();
+    arrange({ status: { space_id: SPACE_ID, status: 'ERROR', error: 'The knowledge base could not be read.' } });
+    renderPage();
+
+    expect(await screen.findByText('The knowledge base could not be read.')).toBeInTheDocument();
+    expect(screen.getByText(t('common.statusUnavailable'))).toBeInTheDocument();
+
+    arrange();
+    await userEvent.setup().click(screen.getByRole('button', { name: t('spaceDetail.retry') }));
+
+    expect(await screen.findByRole('heading', { name: 'Payments Service' })).toBeInTheDocument();
   });
 });
