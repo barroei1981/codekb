@@ -220,3 +220,21 @@ class TestDefaultPatterns:
     )
     def test_default_exclusions(self, rel_path, excluded):
         assert FileScanner().is_excluded_path(rel_path) is excluded
+
+
+class TestDeploymentOnlySelection:
+    """Pins the exact file selection for a mixed deployment pattern list."""
+
+    def test_deployment_only_decisions_unchanged(self, tree):
+        selected = _scan(
+            tree,
+            ["node_modules/", "build", "*.min.py", "src/generated/", "/toplevel_only", "!keep"],
+        )
+        assert selected == {
+            "app/main.py",
+            "app/static/js/app.py",
+            "vendor/lib/thing.py",
+            "src/handwritten/models.py",
+            "keep/regular.py",
+            "sub/toplevel_only/y.py",
+        }

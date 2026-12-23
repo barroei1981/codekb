@@ -49,7 +49,7 @@ def _ctx():
         components=[SimpleNamespace(language="python")],
         analysis_metadata={},
     )
-    return SimpleNamespace(knowledge_base=kb, statistics={"total_lines": 10})
+    return SimpleNamespace(knowledge_base=kb, statistics={"total_lines": 10}, ignore_status={})
 
 
 # ── Pydantic models ──────────────────────────────────────────────────────

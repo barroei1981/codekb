@@ -435,6 +435,7 @@ class AnalysisPipeline:
             # The exclusion patterns this space was created with; refresh applies
             # them for the life of the space.
             "exclude_patterns": list(require_config("analysis.exclude_patterns")),
+            **ctx.ignore_status,
             "vector_count": summary_stats["total_analyzed"] if summary_stats else 0,
             "pipeline_steps": pipeline_steps,
             "updated_at": datetime.now(timezone.utc).isoformat(),
