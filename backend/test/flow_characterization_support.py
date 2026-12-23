@@ -47,6 +47,12 @@ LANGUAGE_FIXTURES: dict[str, tuple[str, ...]] = {
     "scala": ("parser_test_scala.scala",),
     "terraform": ("parser_test_terraform.tf",),
     "typescript": ("parser_test_typescript.ts",),
+    "vue": (
+        "parser_test_vue_ts.vue",
+        "parser_test_vue_js.vue",
+        "parser_test_vue_template_only.vue",
+        "parser_test_vue_helper.ts",
+    ),
 }
 
 PUBLIC_METHODS = (

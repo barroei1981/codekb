@@ -50,6 +50,14 @@ def parsed_source(parse_result: ParseResult) -> Any:
     return parse_result.syntax_tree
 
 
+class PreparedSource(NamedTuple):
+    """What the grammar is to read; ``parser`` replaces the language's own when set."""
+
+    source: bytes
+    parser: Optional[Any]
+    errors: List[str]
+
+
 class BaseLanguageParser(ABC):
     """Abstract base class for language-specific parsers."""
 
@@ -100,6 +108,10 @@ class BaseLanguageParser(ABC):
         if self._scheme == IdScheme.V2_PATH:
             return path_prefix(file_path, self._root)
         return file_path.stem
+
+    def prepare_source(self, source_code: bytes) -> PreparedSource:
+        """Adjust a file before the grammar reads it, without moving any byte offset."""
+        return PreparedSource(source_code, None, [])
 
     @abstractmethod
     def get_call_node_types(self) -> List[str]:

@@ -228,8 +228,9 @@ def extract_typescript_parameter_types(
     """Extract parameter type annotations from TypeScript function definition."""
     param_types = {}
 
-    # Look for function/method declaration at start line
-    if node.start_point[0] != function_start_line:
+    # Look for the declaration at the start line. The root and an ``export`` wrapper start on
+    # the same line as what they hold, and have no parameters of their own.
+    if node.start_point[0] != function_start_line or node.type in ("program", "export_statement"):
         for child in node.children:
             if child.start_point[0] <= function_start_line:
                 param_types.update(

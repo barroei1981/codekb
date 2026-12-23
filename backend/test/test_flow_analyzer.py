@@ -9,6 +9,8 @@ detect_circular_dependencies, get_max_depth).
 
 from pathlib import Path
 
+import pytest
+
 from src.catalog.component_catalog import ComponentCatalog
 from src.core.models import (
     Component,
@@ -341,5 +343,18 @@ def test_flow_language_alias_applies_typescript_rules(tmp_path):
     assert flow_language("vue") == "typescript"
     assert flow_language("python") == "python"
     assert extract_local_variable_types(analyzer, tree, 1, 3, "vue", "a.submit") == {
+        "basket": "Basket"
+    }
+
+
+@pytest.mark.parametrize("declaration", ["function", "export function"])
+def test_parameter_types_of_a_function_on_the_first_line(tmp_path, declaration):
+    """The root node and an export wrapper start on the line of the function they hold."""
+    source = tmp_path / "a.ts"
+    source.write_text(declaration + " submit(basket: Basket) {\n  basket.total();\n}\n")
+    analyzer = FlowAnalyzer(ComponentCatalog())
+    tree = analyzer._tree_sitter_wrapper.parse_file(source, "typescript").syntax_tree
+
+    assert extract_local_variable_types(analyzer, tree, 0, 2, "typescript", "a.submit") == {
         "basket": "Basket"
     }

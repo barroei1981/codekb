@@ -20,6 +20,7 @@ from .terraform_parser import TerraformParser
 from .dart_parser import DartParser
 from .scala_parser import ScalaParser
 from .groovy_parser import GroovyParser
+from .vue_parser import VueParser
 from .cloudformation_parser import CloudFormationParser
 
 logger = logging.getLogger(__name__)
@@ -45,6 +46,7 @@ class ParserFactory:
         "dart": DartParser,
         "scala": ScalaParser,
         "groovy": GroovyParser,
+        "vue": VueParser,
         "cloudformation": CloudFormationParser,
     }
 

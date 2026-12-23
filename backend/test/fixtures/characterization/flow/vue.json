@@ -1,0 +1,226 @@
+{
+  "call_depths": [
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_vue_helper<329e923ee98e>.sendOrder"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_vue_js<15afa1eebfa1>.increment"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_vue_js<15afa1eebfa1>.onClick"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_vue_ts<3de45402c765>.Basket.total"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_vue_ts<3de45402c765>.formatTotal"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_vue_ts<3de45402c765>.submitOrder"
+    }
+  ],
+  "call_graph": {
+    "flow-characterization::parser_test_vue_helper<329e923ee98e>.sendOrder": [],
+    "flow-characterization::parser_test_vue_js<15afa1eebfa1>.increment": [],
+    "flow-characterization::parser_test_vue_js<15afa1eebfa1>.onClick": [
+      [
+        "flow-characterization::parser_test_vue_js<15afa1eebfa1>.increment",
+        13
+      ]
+    ],
+    "flow-characterization::parser_test_vue_ts<3de45402c765>.Basket.total": [],
+    "flow-characterization::parser_test_vue_ts<3de45402c765>.formatTotal": [],
+    "flow-characterization::parser_test_vue_ts<3de45402c765>.submitOrder": [
+      [
+        "flow-characterization::parser_test_vue_ts<3de45402c765>.Basket.total",
+        15
+      ],
+      [
+        "flow-characterization::parser_test_vue_helper<329e923ee98e>.sendOrder",
+        16
+      ]
+    ]
+  },
+  "call_graph_built": true,
+  "callable_components": 6,
+  "circular": [],
+  "components_by_depth": [
+    {
+      "count": 4,
+      "depth": 0,
+      "ids": [
+        "flow-characterization::parser_test_vue_helper<329e923ee98e>.sendOrder",
+        "flow-characterization::parser_test_vue_js<15afa1eebfa1>.increment",
+        "flow-characterization::parser_test_vue_ts<3de45402c765>.Basket.total",
+        "flow-characterization::parser_test_vue_ts<3de45402c765>.formatTotal"
+      ]
+    },
+    {
+      "count": 2,
+      "depth": 1,
+      "ids": [
+        "flow-characterization::parser_test_vue_js<15afa1eebfa1>.onClick",
+        "flow-characterization::parser_test_vue_ts<3de45402c765>.submitOrder"
+      ]
+    }
+  ],
+  "dart_inferred_named_param_types": [],
+  "dependencies": {
+    "flow-characterization::parser_test_vue_helper<329e923ee98e>.sendOrder": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_vue_helper<329e923ee98e>.sendOrder",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_vue_ts<3de45402c765>.submitOrder"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_vue_js<15afa1eebfa1>.increment": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_vue_js<15afa1eebfa1>.increment",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_vue_js<15afa1eebfa1>.onClick"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_vue_js<15afa1eebfa1>.onClick": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_vue_js<15afa1eebfa1>.onClick",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_vue_js<15afa1eebfa1>.increment"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_vue_ts<3de45402c765>.Basket.total": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_vue_ts<3de45402c765>.Basket.total",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_vue_ts<3de45402c765>.submitOrder"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_vue_ts<3de45402c765>.submitOrder": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_vue_ts<3de45402c765>.submitOrder",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_vue_ts<3de45402c765>.Basket.total",
+        "flow-characterization::parser_test_vue_helper<329e923ee98e>.sendOrder"
+      ],
+      "transitive_dependencies": []
+    }
+  },
+  "edges": 3,
+  "entry_points": [
+    "flow-characterization::parser_test_vue_js<15afa1eebfa1>.onClick",
+    "flow-characterization::parser_test_vue_ts<3de45402c765>.submitOrder"
+  ],
+  "fixtures": [
+    "parser_test_vue_ts.vue",
+    "parser_test_vue_js.vue",
+    "parser_test_vue_template_only.vue",
+    "parser_test_vue_helper.ts"
+  ],
+  "flow_cut_at_depth_one": {
+    "flow-characterization::parser_test_vue_js<15afa1eebfa1>.onClick": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_vue_js<15afa1eebfa1>.onClick",
+          "component": "flow-characterization::parser_test_vue_js<15afa1eebfa1>.increment",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_vue_js<15afa1eebfa1>.onClick:13",
+          "line_number": 13,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": true,
+      "start_component": "flow-characterization::parser_test_vue_js<15afa1eebfa1>.onClick",
+      "total_depth": 1
+    }
+  },
+  "flows": {
+    "flow-characterization::parser_test_vue_js<15afa1eebfa1>.onClick": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_vue_js<15afa1eebfa1>.onClick",
+          "component": "flow-characterization::parser_test_vue_js<15afa1eebfa1>.increment",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_vue_js<15afa1eebfa1>.onClick:13",
+          "line_number": 13,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_vue_js<15afa1eebfa1>.onClick",
+      "total_depth": 1
+    },
+    "flow-characterization::parser_test_vue_ts<3de45402c765>.submitOrder": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_vue_ts<3de45402c765>.submitOrder",
+          "component": "flow-characterization::parser_test_vue_ts<3de45402c765>.Basket.total",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_vue_ts<3de45402c765>.submitOrder:15",
+          "line_number": 15,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_vue_ts<3de45402c765>.submitOrder",
+          "component": "flow-characterization::parser_test_vue_helper<329e923ee98e>.sendOrder",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_vue_ts<3de45402c765>.submitOrder:16",
+          "line_number": 16,
+          "sequence_number": 2
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_vue_ts<3de45402c765>.submitOrder",
+      "total_depth": 2
+    }
+  },
+  "inferred_param_types": {
+    "flow-characterization::parser_test_vue_helper<329e923ee98e>.sendOrder": {},
+    "flow-characterization::parser_test_vue_ts<3de45402c765>.Basket.total": {}
+  },
+  "language": "vue",
+  "max_depth": 1,
+  "parsed_trees_kept_after_build": 0,
+  "reverse_call_graph": {
+    "flow-characterization::parser_test_vue_helper<329e923ee98e>.sendOrder": [
+      "flow-characterization::parser_test_vue_ts<3de45402c765>.submitOrder"
+    ],
+    "flow-characterization::parser_test_vue_js<15afa1eebfa1>.increment": [
+      "flow-characterization::parser_test_vue_js<15afa1eebfa1>.onClick"
+    ],
+    "flow-characterization::parser_test_vue_ts<3de45402c765>.Basket.total": [
+      "flow-characterization::parser_test_vue_ts<3de45402c765>.submitOrder"
+    ]
+  },
+  "schema_version": 1
+}

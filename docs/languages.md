@@ -21,6 +21,7 @@ CodeKB parses supported languages into components:
 | Scala | `.scala`, `.sc`; Scala 2 and 3 |
 | Terraform | HCL files |
 | TypeScript | |
+| Vue | `.vue`; the `<script>` and `<script setup>` blocks |
 
 Files in other languages are skipped, and the space shows how many. Tests, build
 output and AI-agent folders are excluded by default; see
