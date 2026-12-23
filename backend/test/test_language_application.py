@@ -8,6 +8,7 @@ import pytest
 
 from src.analysis.code_analyzer import CodeAnalyzer
 from src.catalog.component_catalog import ComponentCatalog
+from src.core.file_utils import FileScanner
 from src.core.language_directive import (
     DEFAULT_LANGUAGE_CODE,
     LanguageDirective,
@@ -300,3 +301,11 @@ def test_mixed_repository_existing_languages_unchanged(tmp_path):
 
     assert before
     assert ids_of_other_languages() == before
+
+
+def test_header_files_still_c(tmp_path):
+    """A .h header keeps its C/C++ treatment; only .m is Objective-C."""
+    scanner = FileScanner(exclude_patterns=[])
+    assert scanner.detect_language(tmp_path / "a.h") == "cpp"
+    assert scanner.detect_language(tmp_path / "a.m") == "objective-c"
+    assert scanner.detect_language(tmp_path / "a.mm") is None

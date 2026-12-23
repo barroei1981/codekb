@@ -49,6 +49,9 @@ analysis:
     swift:
       extensions: [".swift"]
       parser: "tree-sitter-swift"
+    objective-c:
+      extensions: [".m"]
+      parser: "tree-sitter-objc"
     vue:
       extensions: [".vue"]
       parser: "tree-sitter-typescript"
@@ -94,8 +97,8 @@ analysis:
   # Languages CodeKB does not yet support. Tracked so we can report "skipped N
   # Swift/Scala/... files" rather than silently ignoring them.
   unsupported_languages:
-    objective-c:
-      extensions: [".m", ".mm"]
+    objective-cpp:
+      extensions: [".mm"]
     perl:
       extensions: [".pl", ".pm"]
     lua:

@@ -40,6 +40,7 @@ LANGUAGE_FIXTURES: dict[str, tuple[str, ...]] = {
     "java": ("parser_test_java.java", "parser_test_java_comprehensive.java"),
     "javascript": ("parser_test_javascript.js",),
     "kotlin": ("parser_test_kotlin.kt",),
+    "objective-c": ("parser_test_objc.m",),
     "php": ("parser_test_php.php",),
     "python": ("parser_test_python.py",),
     "ruby": ("parser_test_ruby.rb",),
