@@ -29,7 +29,13 @@ from ..core.model_client import strands_model
 from ..core.llm_settings import resolve as resolve_llm_settings
 from .answer_usage import AnswerUsage
 from .prompts import build_system_prompt
-from .stream_events import log_failed_query_usage, log_settings_error, stop_model, tool_result_text
+from .stream_events import (
+    log_answer_usage,
+    log_failed_query_usage,
+    log_settings_error,
+    stop_model,
+    tool_result_text,
+)
 from ..core.prompt_spotlighting import wrap_untrusted_fields
 
 logger = get_logger(__name__)
@@ -665,6 +671,7 @@ async def stream_agent_query(
                     },
                     default=str,
                 )
+                log_answer_usage("done", token_usage)
                 yield f"event: done\ndata: {done_data}\n\n"
     except Exception as e:
         if log_settings_error(e, model_id):
@@ -678,6 +685,7 @@ async def stream_agent_query(
             message = str(e)
         logger.error(f"Agent stream failed: {e}", exc_info=True)
         spent = usage.failed()
+        log_answer_usage("failed", spent)
         error_data = json.dumps({"error": message, **({"token_usage": spent} if spent else {})})
         yield f"event: error\ndata: {error_data}\n\n"
     except (asyncio.CancelledError, GeneratorExit):
