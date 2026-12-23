@@ -50,9 +50,7 @@ infrastructure together.
   with 413, and pushes that arrive while the space is busy start one follow-up refresh when it
   is free. Refreshes started this way are audited as `webhook:<provider>`. The secret, the
   signature and the payload never reach the logs, the status response or the audit log. New
-  settings: `CODEKB_WEBHOOK_MAX_BODY_BYTES` and `CODEKB_WEBHOOK_SECRET_CACHE_SECONDS`. The CDK
-  deployment's CloudFront does not forward the provider headers yet, so deliveries need a proxy
-  that does.
+  settings: `CODEKB_WEBHOOK_MAX_BODY_BYTES` and `CODEKB_WEBHOOK_SECRET_CACHE_SECONDS`.
 - `codekb` command-line client in `clients/cli` (a separate Python project, not in the container
   image): `codekb login` signs in through the OAuth relay with PKCE and a loopback redirect
   (optionally with a Client ID Metadata Document), `codekb spaces list` and
