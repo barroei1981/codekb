@@ -11,11 +11,24 @@ const savedUsage = (chat: SavedChat) => ({
   pricingUrl: chat.pricing_url,
 });
 
+/** The message of an answer that failed: what had arrived, and what it used. */
+export const failedAnswer = <Step>(
+  content: string,
+  steps: Step[],
+  failure: { token_usage?: NonNullable<SavedChat["token_usage"]>; pricing_url?: string },
+) => ({
+  content,
+  steps: steps.length > 0 ? [...steps] : undefined,
+  tokenUsage: failure.token_usage,
+  pricingUrl: failure.pricing_url,
+  failed: true,
+});
+
 /** A saved chat as the page's messages; its usage is that of the last answer. */
 export const savedMessages = (chat: SavedChat) =>
   chat.history.map((turn, index) => ({
     ...turn,
-    ...(index === chat.history.length - 1 && savedUsage(chat)),
+    ...(index === chat.history.length - 1 && { ...savedUsage(chat), failed: chat.failed }),
     timestamp: new Date(chat.updated_at),
   }));
 

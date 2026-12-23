@@ -274,6 +274,56 @@ describe('the token usage of a stopped answer', () => {
   });
 });
 
+describe('a failed answer', () => {
+  const failingReply = (data: Record<string, unknown>, text?: string) =>
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      const chunks = [...(text ? [event('text', { text })] : []), event('error', data)];
+      const body = new ReadableStream({
+        start(controller) {
+          chunks.forEach((chunk) => controller.enqueue(chunk));
+          controller.close();
+        },
+      });
+      return new Response(body, { status: 200 });
+    });
+
+  async function askHello(user: ReturnType<typeof userEvent.setup>) {
+    await chooseAllSpaces(user);
+    await ask(user, 'hello');
+  }
+
+  it.each(['en', 'ja', 'ko'])('shows the error when no text arrived, in %s', async (language) => {
+    await i18n.changeLanguage(language);
+    failingReply({ error: 'model failed' });
+    const user = renderChat();
+    await askHello(user);
+
+    const shown = t('agentChat.answerFailed', { message: 'model failed' });
+    expect(shown).not.toContain('agentChat.');
+    expect(await screen.findByText(shown)).toBeInTheDocument();
+  });
+
+  it('keeps the partial answer, says it is incomplete and shows what it used', async () => {
+    const fetchSpy = failingReply(
+      { error: 'model failed', token_usage: { totals: { input: 100, output: 10, total: 110 } } },
+      'The ledger starts in'
+    );
+    const user = renderChat();
+    await askHello(user);
+
+    expect(await screen.findByText(t('agentChat.failedNote'))).toBeInTheDocument();
+    expect(screen.getByText('The ledger starts in')).toBeInTheDocument();
+    expect(screen.getByText(t('agentChat.tokensBadge', { total: '110' }))).toBeInTheDocument();
+    expect(screen.queryByText(t('agentChat.stoppedNote'))).not.toBeInTheDocument();
+
+    await ask(user, 'again');
+    expect(sentBody(fetchSpy, 1).history).toEqual([
+      { role: 'user', content: 'hello' },
+      { role: 'assistant', content: 'The ledger starts in' },
+    ]);
+  });
+});
+
 describe('past chats', () => {
   it('lists them in the server order, newest first, marking a stopped one', async () => {
     apiMock.listChats.mockResolvedValue([

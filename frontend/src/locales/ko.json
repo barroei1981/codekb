@@ -62,6 +62,8 @@
   "agentChat": {
     "disabled": "이 인스턴스에서는 Agent Hopper를 사용할 수 없습니다.",
     "tokensEstimated": "입력 {{input}}, 출력 {{output}} 토큰의 추정치가 포함되어 있습니다. 중단된 모델 호출은 사용량을 보고하지 않습니다.",
+    "answerFailed": "답변에 실패했습니다: {{message}}",
+    "failedNote": "위 답변은 실패하여 일부만 있습니다.",
     "tokensBadge": "{{total}} 토큰",
     "tokensInOut": "입력 {{input}} / 출력 {{output}}",
     "estimateCost": "비용 추정",
