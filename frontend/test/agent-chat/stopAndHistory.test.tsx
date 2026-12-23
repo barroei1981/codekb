@@ -215,6 +215,50 @@ describe('the id of a new chat', () => {
   });
 });
 
+describe('the token usage of a stopped answer', () => {
+  const usage = {
+    by_model: { 'model-a': { input: 1300, output: 40 } },
+    totals: { input: 1300, output: 40, total: 1340 },
+    estimated: { input: 1000, output: 10 },
+  };
+  const stoppedChat = {
+    ...savedChat,
+    ...summary('c5', 'where is billing', '2026-03-02T10:00:00Z', true),
+    history: [
+      { role: 'user', content: 'where is billing' },
+      { role: 'assistant', content: 'The ledger starts in' },
+    ],
+    token_usage: usage,
+  };
+  const estimateNote = () => t('agentChat.tokensEstimated', { input: '1,000', output: '10' });
+
+  it('is read from the saved chat once it is there, with the estimated part named', async () => {
+    apiMock.getChat.mockRejectedValueOnce(new ApiError(404, { detail: 'Chat not found.' })).mockResolvedValue(stoppedChat);
+    hangingReply('The ledger starts in', 'c5');
+    const user = renderChat();
+    await chooseAllSpaces(user);
+    await ask(user, 'where is billing');
+    await screen.findByText('The ledger starts in');
+    await user.click(stopButton()!);
+
+    expect(await screen.findByText(estimateNote(), {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.getByText(t('agentChat.tokensBadge', { total: '1,340' }))).toBeInTheDocument();
+    expect(apiMock.getChat).toHaveBeenCalledWith('c5');
+  });
+
+  it.each(['en', 'ja', 'ko'])('is shown when the chat is reopened, in %s', async (language) => {
+    await i18n.changeLanguage(language);
+    apiMock.listChats.mockResolvedValue([summary('c5', 'where is billing', '2026-03-02T10:00:00Z', true)]);
+    apiMock.getChat.mockResolvedValue(stoppedChat);
+    const user = renderChat();
+    await openHistory(user);
+    await user.click(await screen.findByRole('button', { name: 'where is billing' }));
+
+    expect(await screen.findByText(estimateNote())).toBeInTheDocument();
+    expect(estimateNote()).not.toContain('agentChat.');
+  });
+});
+
 describe('past chats', () => {
   it('lists them in the server order, newest first, marking a stopped one', async () => {
     apiMock.listChats.mockResolvedValue([

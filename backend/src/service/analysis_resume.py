@@ -466,7 +466,9 @@ def resume_analysis(facade: "CodeKBService", space_id: str, lease: "LockLease") 
     checkpoint = state.checkpoint
     if lease.record.stop_requested:
         logger.info("analysis.resume.stopped", extra={"space_id": space_id})
-        facade.analysis_pipeline.end_stopped(space_id)
+        facade.analysis_pipeline.end_stopped(
+            space_id, {"summarization": {"token_usage": state.usage.to_dict()}}
+        )
         _discard_checkpoint(facade, space_id, state)
         lock.release(lease)
         return

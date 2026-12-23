@@ -1095,6 +1095,22 @@ def test_stop_while_resume_pending_ends_the_refresh_stopped_without_model_call(
     assert model_calls(mock_bedrock_runtime) == calls_before
 
 
+def test_a_stop_while_resume_pending_keeps_the_tokens_of_the_interrupted_run(
+    service, interrupted_space
+):
+    space_id, _ = interrupted_space
+    prior_status = open_refresh_run(service, space_id)
+    crash_refresh(service, space_id, prior_status, die_at="stage_kb")
+    spent = CheckpointLoader(service.space_lock.store, space_id).load().usage.totals()
+    assert spent["total"] > 0
+
+    service.space_runs.stop_run(space_id)
+    sweep_only(service, space_id)
+
+    status = wait_for_status(service, space_id, "STOPPED")
+    assert status["token_usage"]["space_refresh"]["cumulative"]["totals"] == spent
+
+
 def test_refresh_resume_switched_off_marks_the_lease_expired(
     service, interrupted_space, mock_bedrock_runtime
 ):

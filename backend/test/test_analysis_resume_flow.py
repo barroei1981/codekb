@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 import pytest
 
+from src.analysis.run_checkpoint import CheckpointLoader
 from src.analysis import git_ops
 from src.analysis.errors import GitCommandError
 from src.analysis.repo_business_context_extractor import RepoBusinessContextExtractor
@@ -685,6 +686,21 @@ def test_an_analysis_handed_over_at_shutdown_is_resumed_by_another_replica(
     status = wait_for_status(other_replica, space_id, "READY")
     assert "resume_pending" not in status and "failure_reason" not in status
     assert outcome_of(other_replica, space_id, isolated_vector_store, git_remote) == expected
+
+
+def test_a_stop_while_resume_pending_keeps_the_tokens_of_the_recorded_batches(
+    service, git_remote
+):
+    space_id, _ = create_space_and_die(service, die_at="summarize", nth=4)
+    spent = CheckpointLoader(service.space_lock.store, space_id).load_analysis().usage.totals()
+    assert spent["total"] > 0
+
+    service.space_runs.stop_run(space_id)
+    sweep_only(service, space_id)
+
+    status = read_status(service, space_id)
+    assert status["stop_reason"] == "stopped"
+    assert status["token_usage"]["space_creation"]["totals"] == spent
 
 
 def test_stop_while_resume_pending_ends_stopped_without_model_call(

@@ -61,6 +61,7 @@
   },
   "agentChat": {
     "disabled": "このインスタンスでは Agent Hopper が無効になっています。",
+    "tokensEstimated": "入力 {{input}}、出力 {{output}} トークンの推定値を含みます。中断されたモデル呼び出しは使用量を報告しません。",
     "tokensBadge": "{{total}} トークン",
     "tokensInOut": "入力 {{input}} / 出力 {{output}}",
     "estimateCost": "コストを見積もる",

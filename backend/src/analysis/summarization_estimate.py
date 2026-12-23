@@ -104,6 +104,11 @@ def _source_tokens(functions: list[Component], settings: EstimateSettings) -> in
 
 
 def _tokens_of(source: str, settings: EstimateSettings) -> int:
-    if settings.chars_per_token is None:
-        return len(source.split()) * settings.tokens_per_word
-    return math.ceil(len(source) / settings.chars_per_token)
+    return text_tokens(source, settings.chars_per_token, settings.tokens_per_word)
+
+
+def text_tokens(text: str, chars_per_token: float | None, tokens_per_word: int) -> int:
+    """The estimated tokens of ``text``; ``chars_per_token`` of None counts words instead."""
+    if chars_per_token is None:
+        return len(text.split()) * tokens_per_word
+    return math.ceil(len(text) / chars_per_token)

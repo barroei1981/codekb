@@ -13,6 +13,7 @@ from ..analysis.run_checkpoint import AnalysisResumeState
 from ..core.config import require_config
 from ..core.file_utils import discard_directory
 from ..core.logging_utils import get_logger
+from ..core.token_usage import operation_usage, workload_record
 from ..vector.summarizer_stop import STOPPED_REASON, end_summary_on_stop
 from .analysis_resume import (
     AnalysisCheckpointRecorder,
@@ -92,6 +93,10 @@ class AnalysisPipeline:
         # The phases an interrupted run of this analysis completed; its outputs are reused.
         completed_phases = resume.checkpoint.completed_phases if resume is not None else []
         lease_lost = False
+        # Tokens spent so far, by stage, for a run that a stop ends before it is finalized.
+        spent_usage: dict[str, Any] = {}
+        if resume is not None:
+            spent_usage["summarization"] = {"token_usage": resume.usage.to_dict()}
         try:
             # Step 1: Acquire source (git clone or zip extract)
             source_metadata = acquire_source()
@@ -111,6 +116,7 @@ class AnalysisPipeline:
                     omit_low_business_relevance,
                     control,
                     recorder,
+                    spent_usage,
                     prior_business_context=(
                         (self._facade._read_status(space_id) or {}).get("business_context")
                         if "business_context" in completed_phases
@@ -132,6 +138,7 @@ class AnalysisPipeline:
                     control=control,
                     recorder=recorder,
                     resume=resume,
+                    spent_usage=spent_usage,
                 )
 
             # Step 5: Save & finalize
@@ -142,7 +149,7 @@ class AnalysisPipeline:
 
         except RunStopped as stopped:
             logger.info("[worker] Analysis stopped for %s at %s", space_id, stopped.safe_point)
-            self.end_stopped(space_id)
+            self.end_stopped(space_id, spent_usage)
         except Exception as e:
             lease_lost = isinstance(e, LockLost)
             logger.error(f"[worker] Pipeline failed for {space_id}: {e}", exc_info=True)
@@ -168,6 +175,7 @@ class AnalysisPipeline:
         omit_low_business_relevance: bool,
         control: "RunControl | None",
         recorder: AnalysisCheckpointRecorder,
+        spent_usage: dict[str, Any],
         prior_business_context: dict[str, Any] | None,
     ) -> AnalysisContext:
         """Parse the acquired source, export the knowledge base and record the analyze status."""
@@ -200,6 +208,7 @@ class AnalysisPipeline:
             on_business_context_status=_on_business_context_status,
             persisted_source_root=self._facade.source_provider.cache_path(space_id),
             prior_business_context=prior_business_context,
+            spent_usage=spent_usage,
         )
         _checkpoint(control, "analyze")
         component_count = ctx.knowledge_base.get_component_count()
@@ -251,16 +260,26 @@ class AnalysisPipeline:
         ctx.statistics = (self._facade._read_status(space_id) or {})["statistics"]
         return ctx
 
-    def end_stopped(self, space_id: str) -> None:
-        """Write the terminal status of an analysis a user stopped."""
+    def end_stopped(self, space_id: str, spent_usage: dict[str, Any] | None = None) -> None:
+        """Write the terminal status of an analysis a user stopped, with the tokens it spent."""
+        record: dict[str, Any] = {}
+        creation_usage = operation_usage((spent_usage or {}).values())
+        if creation_usage:
+            creation_usage["generated_at"] = datetime.now(timezone.utc).isoformat()
+            existing = self._facade._read_status(space_id) or {}
+            record["token_usage"] = {
+                **(existing.get("token_usage") or {}),
+                "space_creation": creation_usage,
+            }
         self._end_failed(
             space_id,
             STOPPED_ANALYSIS_ERROR,
             stop_reason=STOPPED_REASON,
             failure_reason=STOPPED_REASON,
+            **record,
         )
 
-    def _end_failed(self, space_id: str, error: str, **extra_fields: str) -> None:
+    def _end_failed(self, space_id: str, error: str, **extra_fields: Any) -> None:
         """Write the terminal FAILED status, keeping what the space already recorded."""
         existing = self._facade._read_status(space_id) or {}
         # Keep existing fields so git_url + authz survive; a fresh dict would
@@ -284,6 +303,7 @@ class AnalysisPipeline:
         control: "RunControl | None" = None,
         recorder: AnalysisCheckpointRecorder | None = None,
         resume: AnalysisResumeState | None = None,
+        spent_usage: dict[str, Any] | None = None,
     ) -> dict[str, Any] | None:
         """Run the optional summarization step. Returns summary stats or None."""
         self._facade._update_pipeline_status(space_id, "SUMMARIZING", "summarize", "in_progress")
@@ -332,9 +352,20 @@ class AnalysisPipeline:
                 language_directive=self._facade._resolve_analysis_language(space_id),
             )
             end_summary_on_stop(summarizer, control)
-            summary_stats = asyncio.run(
-                summarizer.summarize_all(**restore_earlier_summaries(summarizer, space_id, resume))
-            )
+            try:
+                summary_stats = asyncio.run(
+                    summarizer.summarize_all(
+                        **restore_earlier_summaries(summarizer, space_id, resume)
+                    )
+                )
+            finally:
+                if spent_usage is not None:
+                    spent_usage["summarization"] = {
+                        "token_usage": summarizer.token_usage.to_dict(),
+                        "llm_workload": workload_record(
+                            summarizer._llm, summarizer.token_usage, summarizer._bedrock_region
+                        ),
+                    }
             if resume is not None:
                 count_earlier_batches(summary_stats, resume)
             stopped_early = summary_stats.get("stopped_early")

@@ -27,6 +27,7 @@ from ..core.config import require_config
 from ..core.llm_settings import Workload, anthropic_request_fields, settings_error_from_bedrock
 from ..core.model_client import strands_model
 from ..core.llm_settings import resolve as resolve_llm_settings
+from .answer_usage import AnswerUsage
 from .prompts import build_system_prompt
 from .stream_events import stop_model, tool_result_text
 from ..core.prompt_spotlighting import wrap_untrusted_fields
@@ -503,6 +504,7 @@ async def stream_agent_query(
     mode: str = "chat",
     history: list[dict[str, Any]] | None = None,
     model_id: str | None = None,
+    usage: AnswerUsage | None = None,
 ):
     """Stream agent events (stateless).
 
@@ -543,9 +545,12 @@ async def stream_agent_query(
             return f"event: tool_done\ndata: {json.dumps({'toolUseId': tid})}\n\n"
         return None
 
+    usage = usage or AnswerUsage()
+    usage.bind(agent, llm.model_id)
     events = agent.stream_async(message)
     try:
         async for event in events:
+            usage.observe(event)
             event_type = event.get("type")
 
             # ── Tool use streaming: accumulate tool info ──
@@ -672,7 +677,7 @@ async def stream_agent_query(
         error_data = json.dumps({"error": message})
         yield f"event: error\ndata: {error_data}\n\n"
     except (asyncio.CancelledError, GeneratorExit):
-        await stop_model(agent, events)
+        await stop_model(agent, events, usage)
         raise
 
 

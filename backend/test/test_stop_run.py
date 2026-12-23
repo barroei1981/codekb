@@ -692,6 +692,39 @@ def test_a_stop_at_the_end_of_the_business_context_step_ends_the_analysis(servic
     assert status["stop_reason"] == "stopped"
 
 
+def test_a_stop_after_the_business_context_call_keeps_its_tokens(service, git_remote):
+    git_remote.commit(TREE_V1, "first version")
+    space_id = "analysis-stopped-with-usage"
+    write_status(
+        service,
+        space_id,
+        {"space_id": space_id, "status": "ANALYZING", "git_url": support.GIT_URL},
+    )
+    source_dir = service._analysis_work_path(space_id)
+    spent = {"by_model": {"model-a": {"input": 70, "output": 9}}}
+
+    with patch("src.analysis.orchestrator.RepoBusinessContextExtractor") as extractor:
+        extractor.empty_context.return_value = {}
+        extractor.return_value.extract.return_value = {"domain": "billing"}
+        extractor.return_value.usage_part.return_value = {"token_usage": spent}
+        service._run_pipeline(
+            space_id,
+            source_dir,
+            False,
+            True,
+            lambda: service._acquire_source_git(space_id, source_dir, support.GIT_URL, "main"),
+            control=RecordingControl(stop_at="business_context"),
+        )
+
+    status = read_status(service, space_id)
+    assert status["stop_reason"] == "stopped"
+    assert status["token_usage"]["space_creation"]["totals"] == {
+        "input": 70,
+        "output": 9,
+        "total": 79,
+    }
+
+
 def test_a_stop_during_the_summarization_of_a_new_space_ends_it_failed(
     service, client, git_remote, mock_bedrock_runtime
 ):
@@ -717,6 +750,7 @@ def test_a_stop_during_the_summarization_of_a_new_space_ends_it_failed(
     summarize_step = next(step for step in status["pipeline_steps"] if step["step"] == "summarize")
     assert summarize_step["status"] == "in_progress"
     assert "summarize_error" not in status
+    assert status["token_usage"]["space_creation"]["totals"]["total"] > 0
 
 
 def test_a_stop_during_the_refresh_summarization_ends_it_stopped_there(

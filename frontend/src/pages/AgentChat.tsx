@@ -32,6 +32,7 @@ import CopyButton from "../components/CopyButton";
 import CodeBlock, { languageFromPath } from "../components/CodeBlock";
 import ModelSelect from "../components/ModelSelect";
 import TokenUsageBadge, { type TokenUsageInfo } from "./agent-chat/TokenUsageBadge";
+import { addStoppedUsage, savedMessages } from "./agent-chat/stoppedAnswer";
 import ChatHistoryPanel from "./agent-chat/ChatHistoryPanel";
 import { CHAT_LIST_KEY } from "./agent-chat/useChatHistory";
 import { conversationToMarkdown } from "./agent-chat/conversationMarkdown";
@@ -461,17 +462,19 @@ export default function AgentChat() {
 
   // Appends an answer, folds the earlier ones and ends the live bubble.
   const appendAnswer = (answer: Omit<ChatMessage, "role" | "timestamp">) => {
+    const appended: ChatMessage = { ...answer, role: "assistant", timestamp: new Date() };
     setMessages((prev) => {
       const prevAssistantIndices = new Set<number>();
       prev.forEach((m, idx) => {
         if (m.role === "assistant") prevAssistantIndices.add(idx);
       });
       setCollapsedMessages(prevAssistantIndices);
-      return [...prev, { ...answer, role: "assistant", timestamp: new Date() }];
+      return [...prev, appended];
     });
     setCurrentSteps([]);
     setStreamingText("");
     setStreamingReasoning("");
+    return appended;
   };
 
   const openChat = (chat: SavedChat) => {
@@ -485,7 +488,7 @@ export default function AgentChat() {
             (id) => projectOptions.find((o): o is MultiselectProps.Option => "value" in o && o.value === id) ?? { value: id, label: id },
           ),
     );
-    setMessages(chat.history.map((turn) => ({ ...turn, timestamp: new Date(chat.updated_at) })));
+    setMessages(savedMessages(chat));
   };
 
   const submit = async (text: string) => {
@@ -652,12 +655,18 @@ export default function AgentChat() {
       // A saved chat that is gone must not be asked for again.
       else if (e instanceof ApiError && e.status === 404) setChatId(null);
       if (e.name === "AbortError") {
-        appendAnswer({
+        const answer = appendAnswer({
           content: fullText,
           steps: steps.length > 0 ? [...steps] : undefined,
           reasoning: fullReasoning || undefined,
           stopped: true,
         });
+        const savedChatId = announcedChatId ?? chatId;
+        if (savedChatId) {
+          void addStoppedUsage(savedChatId, messages.length + 2, trimmed, answer, setMessages).then(() =>
+            queryClient.invalidateQueries({ queryKey: CHAT_LIST_KEY }),
+          );
+        }
       } else {
         if (e instanceof ApiError && e.isExpiredCredentials) {
           setError(t("agentChat.reconnectToken", { message: e.message }));

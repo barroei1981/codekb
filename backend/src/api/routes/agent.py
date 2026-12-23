@@ -21,6 +21,7 @@ from typing import Any, Callable, List, Optional, TypeVar
 from starlette.requests import Request
 from starlette.types import Receive, Scope, Send
 
+from ...agent.answer_usage import AnswerUsage
 from ...agent.codekb_agent import (
     run_agent_query,
     stream_agent_query,
@@ -262,16 +263,18 @@ async def agent_chat_stream(body: AgentRequest, request: Request):
     if logger.isEnabledFor(logging.DEBUG):
         logger.debug(f"Agent stream prompt: {format_payload(body.message)}")
 
+    usage = AnswerUsage()
     events = stream_agent_query(
         space_ids,
         body.message,
         mode=body.mode,
         history=body.history,
+        usage=usage,
         **_model_choice(body),
     )
     if sessions.enabled:
         turn = ChatTurn(body.message, body.history or [], body.mode, body.space_ids, model_id)
-        events = persist_chat_stream(events, sessions, subject, body.chat_id, turn)
+        events = persist_chat_stream(events, sessions, subject, body.chat_id, turn, usage.stopped)
     return _ClosingStreamingResponse(events, media_type="text/event-stream", headers=_SSE_HEADERS)
 
 
@@ -294,7 +297,8 @@ async def get_chat(chat_id: str, request: Request) -> dict:
     """One of the caller's saved chats; another user's chat is not found."""
     subject = _chat_subject(require_current_user(request))
     _require_agent_hopper_enabled()
-    return await _chats_call(CodeKBService.instance().chats.get_chat, subject, chat_id)
+    chat = await _chats_call(CodeKBService.instance().chats.get_chat, subject, chat_id)
+    return {**chat, "pricing_url": pricing_url()}
 
 
 @router.delete("/chats/{chat_id}", status_code=204)

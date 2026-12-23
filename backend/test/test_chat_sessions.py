@@ -261,7 +261,7 @@ def run_stream(sessions, subject, events, chat_id=None, chat_turn=None) -> list[
         return [
             event
             async for event in persist_chat_stream(
-                source(), sessions, subject, chat_id, chat_turn or turn()
+                source(), sessions, subject, chat_id, chat_turn or turn(), lambda: None
             )
         ]
 

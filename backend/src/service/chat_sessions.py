@@ -149,6 +149,7 @@ class ChatSessions:
                 "updated_at",
                 "history",
                 "stopped",
+                "token_usage",
                 "mode",
                 "space_ids",
             )
@@ -182,10 +183,11 @@ def _save_stopped_answer(
     chat_id: str | None,
     turn: ChatTurn,
     answer_text: str,
+    token_usage: dict[str, Any] | None,
     new_chat_id: str | None,
 ) -> None:
     try:
-        sessions.save_answer(subject, chat_id, turn, answer_text, True, None, new_chat_id)
+        sessions.save_answer(subject, chat_id, turn, answer_text, True, token_usage, new_chat_id)
     except (ConditionalStoreError, ChatNotFoundError):
         logger.error("chat not saved", extra={"chat_id": chat_id}, exc_info=True)
 
@@ -196,6 +198,7 @@ async def persist_chat_stream(
     subject: str,
     chat_id: str | None,
     turn: ChatTurn,
+    stopped_usage: Callable[[], dict[str, Any] | None],
 ) -> AsyncIterator[str]:
     """Pass every event through and save the chat when the answer ends.
 
@@ -236,8 +239,11 @@ async def persist_chat_stream(
                 payload["chat_saved"] = False
             yield f"event: done\ndata: {json.dumps(payload, default=str)}\n\n"
     except (asyncio.CancelledError, GeneratorExit):
+        # Closed first, so that the usage is read once the model can spend no more.
+        await events.aclose()
         if not answer_ended:
             answer_text = "".join(answer_parts)
+            token_usage = stopped_usage()
             # Not awaited: an await in a cancelled task can be cancelled again.
             asyncio.get_running_loop().run_in_executor(
                 None,
@@ -247,11 +253,11 @@ async def persist_chat_stream(
                 chat_id,
                 turn,
                 answer_text,
+                token_usage,
                 new_chat_id,
             )
             logger.info(
                 "chat stream stopped by client",
-                extra={"chat_id": chat_id, "partial_chars": len(answer_text)},
+                extra={"chat_id": chat_id or new_chat_id, "partial_chars": len(answer_text)},
             )
-        await events.aclose()
         raise
