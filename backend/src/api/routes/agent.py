@@ -21,7 +21,7 @@ from typing import Any, Callable, List, Optional, TypeVar
 from starlette.requests import Request
 from starlette.types import Receive, Scope, Send
 
-from ...agent.answer_usage import AnswerUsage
+from ...vector.answer_usage import AnswerUsage
 from ...agent.codekb_agent import (
     run_agent_query,
     stream_agent_query,

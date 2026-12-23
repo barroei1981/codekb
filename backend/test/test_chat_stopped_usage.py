@@ -170,7 +170,7 @@ async def test_completed_tool_cycles_are_counted_exactly_and_the_open_call_is_es
 async def test_the_estimate_uses_the_configured_characters_per_token():
     with (
         agent_answering(),
-        patch("src.agent.answer_usage.get_config", return_value=1),
+        patch("src.vector.answer_usage.get_config", return_value=1),
     ):
         chat = await stopped_chat(f"sub-{uuid4().hex}")
 

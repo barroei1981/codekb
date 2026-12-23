@@ -1,4 +1,4 @@
-"""Token usage of one streamed answer, read off its events so that a stop loses none of it."""
+"""Token usage of one agent invocation, read off its events so that a stop loses none of it."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from strands import Agent
 from ..analysis.summarization_estimate import text_tokens
 from ..core.config import get_config
 from ..core.token_usage import TokenUsage
-from ..vector.summarization_budget import TOKENS_PER_WORD
+from .summarization_budget import TOKENS_PER_WORD
 
 
 logger = logging.getLogger(__name__)

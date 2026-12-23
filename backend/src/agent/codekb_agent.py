@@ -26,8 +26,8 @@ from ..core.token_usage import from_strands_metrics, pricing_url
 from ..core.config import require_config
 from ..core.llm_settings import Workload, anthropic_request_fields
 from ..core.model_client import strands_model
+from ..vector.answer_usage import AnswerUsage
 from ..core.llm_settings import resolve as resolve_llm_settings
-from .answer_usage import AnswerUsage
 from .prompts import build_system_prompt
 from .stream_events import (
     log_answer_usage,
