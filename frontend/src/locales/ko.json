@@ -14,7 +14,8 @@
     "language": "언어",
     "appTitle": "CodeKB",
     "logoAlt": "CodeKB",
-    "user": "사용자"
+    "user": "사용자",
+    "audit": "감사 로그"
   },
   "common": {
     "breadcrumbRoot": "CodeKB",
@@ -1147,5 +1148,32 @@
     "retry": "다시 시도",
     "busy": "서버가 사용 중입니다. 잠시 후 다시 시도하세요.",
     "rowLabel": "예상"
+  },
+  "audit": {
+    "title": "감사 로그",
+    "description": "스페이스, 하이퍼스페이스, 설정 변경 내역(최신순).",
+    "filterSpace": "스페이스 ID",
+    "filterUser": "사용자",
+    "filterAction": "작업",
+    "anyAction": "모든 작업",
+    "filterFrom": "시작일 (UTC)",
+    "filterTo": "종료일 (UTC)",
+    "apply": "필터 적용",
+    "colTime": "시간",
+    "colUser": "사용자",
+    "colAction": "작업",
+    "colObject": "대상",
+    "colOutcome": "결과",
+    "colRequest": "요청 ID",
+    "empty": "조건에 맞는 기록이 없습니다.",
+    "loadMore": "더 보기",
+    "accessDenied": "감사 로그를 볼 권한이 없습니다.",
+    "loadError": "감사 로그를 불러오지 못했습니다.",
+    "outcome": {
+      "allowed": "허용됨",
+      "denied": "거부됨",
+      "succeeded": "성공",
+      "failed": "실패"
+    }
   }
 }

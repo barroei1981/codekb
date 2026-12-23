@@ -14,7 +14,8 @@
     "language": "Language",
     "appTitle": "CodeKB",
     "logoAlt": "CodeKB",
-    "user": "User"
+    "user": "User",
+    "audit": "Audit log"
   },
   "common": {
     "breadcrumbRoot": "CodeKB",
@@ -1158,5 +1159,32 @@
     "retry": "Try again",
     "busy": "The server is busy. Try again in a moment.",
     "rowLabel": "Estimate"
+  },
+  "audit": {
+    "title": "Audit log",
+    "description": "Changes to spaces, hyperspaces and settings, newest first.",
+    "filterSpace": "Space ID",
+    "filterUser": "User",
+    "filterAction": "Action",
+    "anyAction": "Any action",
+    "filterFrom": "From date (UTC)",
+    "filterTo": "To date (UTC)",
+    "apply": "Apply filters",
+    "colTime": "Time",
+    "colUser": "User",
+    "colAction": "Action",
+    "colObject": "Object",
+    "colOutcome": "Outcome",
+    "colRequest": "Request ID",
+    "empty": "No entries match these filters.",
+    "loadMore": "Load more",
+    "accessDenied": "You do not have permission to view the audit log.",
+    "loadError": "The audit log could not be loaded.",
+    "outcome": {
+      "allowed": "Allowed",
+      "denied": "Denied",
+      "succeeded": "Succeeded",
+      "failed": "Failed"
+    }
   }
 }
