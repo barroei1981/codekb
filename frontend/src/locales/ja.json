@@ -14,7 +14,8 @@
     "language": "言語",
     "appTitle": "CodeKB",
     "logoAlt": "CodeKB",
-    "user": "ユーザー"
+    "user": "ユーザー",
+    "audit": "監査ログ"
   },
   "common": {
     "breadcrumbRoot": "CodeKB",
@@ -1147,5 +1148,32 @@
     "retry": "再試行",
     "busy": "サーバーが混み合っています。しばらくしてから再試行してください。",
     "rowLabel": "見積もり"
+  },
+  "audit": {
+    "title": "監査ログ",
+    "description": "スペース、ハイパースペース、設定への変更（新しい順）。",
+    "filterSpace": "スペース ID",
+    "filterUser": "ユーザー",
+    "filterAction": "操作",
+    "anyAction": "すべての操作",
+    "filterFrom": "開始日 (UTC)",
+    "filterTo": "終了日 (UTC)",
+    "apply": "フィルターを適用",
+    "colTime": "日時",
+    "colUser": "ユーザー",
+    "colAction": "操作",
+    "colObject": "対象",
+    "colOutcome": "結果",
+    "colRequest": "リクエスト ID",
+    "empty": "条件に一致する記録はありません。",
+    "loadMore": "さらに読み込む",
+    "accessDenied": "監査ログを表示する権限がありません。",
+    "loadError": "監査ログを読み込めませんでした。",
+    "outcome": {
+      "allowed": "許可",
+      "denied": "拒否",
+      "succeeded": "成功",
+      "failed": "失敗"
+    }
   }
 }

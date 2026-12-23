@@ -1,6 +1,7 @@
 import { API_BASE, authHeaders, errorFromResponse, request } from './http';
 import { historyApi } from './history';
 import { estimatesApi, type SpaceEstimate } from './estimates';
+import { auditApi } from './audit';
 import { runControlApi, type RunStatusFields } from './runControl';
 import { spaceSettingsApi } from './spaceSettings';
 import { modelsApi } from './models';
@@ -354,6 +355,7 @@ export const api = {
   ...modelsApi,
   ...historyApi,
   ...estimatesApi,
+  ...auditApi,
   listSpaces: () => request<SpaceSummary[]>("/spaces"),
 
   getGitBranches: (gitUrl: string) =>
