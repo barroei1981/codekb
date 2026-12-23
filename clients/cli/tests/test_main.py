@@ -1,4 +1,7 @@
+import io
 import json
+
+import pytest
 
 from codekb_cli.main import main
 from codekb_cli.mcp_session import ToolResult
@@ -153,3 +156,62 @@ def test_unexpected_failure_exits_3_with_valid_json(signed_in, capsys):
     code, out, _, _ = run(["spaces", "list", "--json"], session, capsys)
     assert code == 3
     assert json.loads(out)["error"]["code"] == 3
+
+
+REPORT = '{"link_basis": "inferred_from_source_names", "affected": []}'
+DIFF = "--- a/x.py\n+++ b/x.py\n@@ -1 +1 @@\n-a\n+b\n"
+
+
+def _impact_session(answer: str) -> FakeToolSession:
+    return FakeToolSession(SCHEMAS, {"impact_of_change": [ok(answer)]})
+
+
+def test_impact_sends_the_diff_and_prints_the_report_as_json(signed_in, tmp_path, capsys):
+    diff_file = tmp_path / "change.diff"
+    diff_file.write_text(DIFF)
+    session = _impact_session(REPORT)
+
+    code, out, _, _ = run(
+        ["impact", "--space", "alpha", "--diff", str(diff_file), "--max-depth", "3", "--json"],
+        session,
+        capsys,
+    )
+
+    assert code == 0
+    assert json.loads(out)["link_basis"] == "inferred_from_source_names"
+    assert session.calls == [
+        ("impact_of_change", {"targets": "alpha", "diff": DIFF, "max_depth": 3, "raw_output": True})
+    ]
+
+
+def test_impact_reads_the_diff_from_standard_input(signed_in, monkeypatch, capsys):
+    monkeypatch.setattr("sys.stdin", io.StringIO(DIFF))
+    session = _impact_session("Change impact. Inferred, not proven:")
+
+    code, out, _, _ = run(["impact", "--space", "alpha", "--diff", "-"], session, capsys)
+
+    assert (code, out) == (0, "Change impact. Inferred, not proven:\n")
+    assert session.calls[0][1]["diff"] == DIFF
+
+
+@pytest.mark.parametrize("flags", [[], ["--json"]], ids=["text", "json"])
+def test_impact_that_the_server_could_not_compute_exits_3(signed_in, monkeypatch, capsys, flags):
+    monkeypatch.setattr("sys.stdin", io.StringIO(DIFF))
+    session = _impact_session("impact_of_change failed: no such space")
+
+    code, out, err, _ = run(
+        ["impact", "--space", "alpha", "--diff", "-", *flags], session, capsys
+    )
+
+    assert code == 3
+    assert "no such space" in err
+
+
+@pytest.mark.parametrize("diff", ["", "missing.diff"], ids=["empty", "no_such_file"])
+def test_impact_without_a_diff_is_a_usage_error(signed_in, monkeypatch, capsys, diff):
+    monkeypatch.setattr("sys.stdin", io.StringIO(""))
+    session = _impact_session(REPORT)
+
+    code, _, _, _ = run(["impact", "--space", "alpha", "--diff", diff or "-"], session, capsys)
+
+    assert (code, session.calls) == (1, [])

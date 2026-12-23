@@ -21,6 +21,7 @@ Add `--json` to any command to get one valid JSON document on stdout.
 | --- | --- |
 | `codekb spaces list` | List the spaces you may read: `<space_id>  <space_name>  <status>`. JSON: `{"total": n, "items": [{"space_id", "space_name", "status"}]}` |
 | `codekb query <tool> [--space <id>] [--arg key=value ...]` | Run an MCP tool by name |
+| `codekb impact --space <id> --diff <file or -> [--max-depth n]` | What a unified diff can affect: direct and indirect callers, how each is reached and the entry points they belong to |
 
 `--space <id>` is passed as the tool's `space_id` argument. A value in `--arg key=value` is read as JSON when it parses (`depth=3` is the number 3), otherwise as a string. Tools that take a component need a space-qualified id, `space_id::component_name`, passed with `--arg`.
 
@@ -47,6 +48,14 @@ codekb query show_dependencies --arg component=my-space::Uploader.retry --arg ra
 ```
 
 With `--json`, a tool that answers in plain text is wrapped as `{"text": "..."}`.
+
+## Reading an impact report
+
+```
+git diff origin/main... | codekb impact --space my-space --diff - --json
+```
+
+Every link is inferred from names in the source and none is proven. Before saying that something is unaffected, read `not_examined` (files and lines that matched nothing, unresolved references, parse errors, the depth limit) and `limitations`. An entry with `name_ambiguous: true` rests on a name that more than one component has. An empty `affected` list is not proof. The exit code is 0 whatever the report lists; it does not judge the change.
 
 ## Exit codes
 

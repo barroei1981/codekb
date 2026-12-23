@@ -10,7 +10,10 @@ uv sync
 uv run codekb login --url https://<your-codekb-host>
 uv run codekb spaces list
 uv run codekb query get_stats --space <space-id> --json
+git diff origin/main... | uv run codekb impact --space <space-id> --diff -
 ```
+
+The links in an impact report are inferred from names, not proven; the report lists what it did not examine. Exit code 0 means that the report was produced, not that the change is safe.
 
 To get a `codekb` command on the path: `uv tool install ./clients/cli`.
 

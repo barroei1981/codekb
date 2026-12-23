@@ -23,6 +23,9 @@ logger = logging.getLogger("codekb_cli")
 
 SPACE_ARGUMENT = "space_id"
 SPACES_PAGE_TOOL = "list_spaces"
+IMPACT_TOOL = "impact_of_change"
+# How the tool starts a readable report; it answers its own failures as ordinary text.
+IMPACT_TEXT_HEADING = "Change impact."
 
 
 @dataclass(frozen=True)
@@ -74,6 +77,13 @@ def _build_parser() -> argparse.ArgumentParser:
         metavar="KEY=VALUE",
         help="tool argument; the value is read as JSON when it parses, else as a string",
     )
+
+    impact = commands.add_parser(
+        "impact", parents=[common], help="what a diff can affect; links are inferred, not proven"
+    )
+    impact.add_argument("--space", required=True, help="space the diff applies to")
+    impact.add_argument("--diff", required=True, help="unified diff file, or - for standard input")
+    impact.add_argument("--max-depth", type=int, help="levels of callers to walk (1-50)")
     return parser
 
 
@@ -145,6 +155,34 @@ async def _list_all_spaces(session: McpToolSession) -> list[dict[str, Any]]:
         offset = next_offset
 
 
+def _read_diff(source: str) -> str:
+    try:
+        if source == "-":
+            diff = sys.stdin.read()
+        else:
+            with open(source, encoding="utf-8", errors="replace") as diff_file:
+                diff = diff_file.read()
+    except OSError as error:
+        raise CliError(EXIT_USAGE, f"Cannot read the diff: {error.strerror}")
+    if not diff.strip():
+        raise CliError(EXIT_USAGE, "The diff is empty")
+    return diff
+
+
+async def _impact(session: McpToolSession, arguments: argparse.Namespace, diff: str) -> str:
+    call: dict[str, Any] = {
+        "targets": arguments.space,
+        "diff": diff,
+        "raw_output": arguments.json,
+    }
+    if arguments.max_depth is not None:
+        call["max_depth"] = arguments.max_depth
+    text = await _call_tool(session, IMPACT_TOOL, call)
+    if not text.startswith("{" if arguments.json else IMPACT_TEXT_HEADING):
+        raise CliError(EXIT_SERVER, text or "No impact report came back")
+    return render_tool_text(text, arguments.json)
+
+
 async def _run_command(arguments: argparse.Namespace, environment: Environment) -> str | None:
     server_url = _resolve_server_url(arguments.url)
     if arguments.command == "login":
@@ -157,12 +195,16 @@ async def _run_command(arguments: argparse.Namespace, environment: Environment) 
             now=environment.now,
         )
         return render_login(server_url, arguments.json)
+    # Read before connecting, so a wrong path is a usage error and nothing is sent.
+    diff = _read_diff(arguments.diff) if arguments.command == "impact" else ""
     token = await auth.access_token_for(
         server_url, transport=environment.transport, now=environment.now
     )
     async with environment.open_session(server_url, token) as session:
         if arguments.command == "spaces":
             return render_spaces(await _list_all_spaces(session), arguments.json)
+        if arguments.command == "impact":
+            return await _impact(session, arguments, diff)
         tool_arguments = _parse_tool_arguments(arguments.arg)
         schemas = await session.tool_input_schemas()
         call = _build_tool_call(arguments.tool, schemas, arguments.space, tool_arguments)
