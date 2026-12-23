@@ -42,6 +42,7 @@ LANGUAGE_FIXTURES: dict[str, tuple[str, ...]] = {
     "python": ("parser_test_python.py",),
     "ruby": ("parser_test_ruby.rb",),
     "rust": ("parser_test_rust.rs",),
+    "scala": ("parser_test_scala.scala",),
     "terraform": ("parser_test_terraform.tf",),
     "typescript": ("parser_test_typescript.ts",),
 }

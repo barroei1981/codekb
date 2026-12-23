@@ -138,6 +138,7 @@ tree-sitter-php==0.23.11
 tree-sitter-python==0.25.0
 tree-sitter-ruby==0.23.1
 tree-sitter-rust==0.24.2
+tree-sitter-scala==0.26.15
 tree-sitter-typescript==0.23.2
 typing-inspection==0.4.4
 typing_extensions==4.16.0

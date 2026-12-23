@@ -41,6 +41,7 @@ GRAMMARS: dict[str, GrammarSpec] = {
         # The PyPI grammar lags the language: it cannot parse Dart 3.13 declaring
         # constructors, which the name-trust check refuses. See docs/languages.md.
         GrammarSpec("dart", "tree_sitter_dart"),
+        GrammarSpec("scala", "tree_sitter_scala"),
     )
 }
 

@@ -16,6 +16,7 @@ CodeKB parses supported languages into components:
 | Python | |
 | Ruby | |
 | Rust | |
+| Scala | `.scala`, `.sc`; Scala 2 and 3 |
 | Terraform | HCL files |
 | TypeScript | |
 

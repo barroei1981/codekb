@@ -50,6 +50,7 @@ from .rust_flow_support import (
     extract_rust_parameter_types,
     get_rust_parameter_names,
 )
+from .scala_flow_support import extract_scala_assignment_type
 from .typescript_flow_support import (
     extract_typescript_assignment_type,
     extract_typescript_parameter_types,
@@ -157,6 +158,16 @@ def extract_local_variable_types(
         # Python: assignment node
         if in_range and language == "python" and node.type == "assignment":
             var_name, type_name = extract_python_assignment_type(
+                node, analyzer._get_node_text_simple
+            )
+            if var_name and type_name:
+                var_types[var_name] = type_name
+
+        # Scala: val_definition, var_definition
+        elif (
+            in_range and language == "scala" and node.type in ("val_definition", "var_definition")
+        ):
+            var_name, type_name = extract_scala_assignment_type(
                 node, analyzer._get_node_text_simple
             )
             if var_name and type_name:

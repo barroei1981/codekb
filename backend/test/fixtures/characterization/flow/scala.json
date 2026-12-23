@@ -1,0 +1,320 @@
+{
+  "call_depths": [
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_scala<462df4c3f202>.Greeter.greet"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_scala<462df4c3f202>.Printer.print"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_scala<462df4c3f202>.Registry.helper"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_scala<462df4c3f202>.Registry.lookup"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_scala<462df4c3f202>.Service.format"
+    },
+    {
+      "depth": 2,
+      "id": "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_scala<462df4c3f202>.topLevel"
+    }
+  ],
+  "call_graph": {
+    "flow-characterization::parser_test_scala<462df4c3f202>.Greeter.greet": [],
+    "flow-characterization::parser_test_scala<462df4c3f202>.Printer.print": [],
+    "flow-characterization::parser_test_scala<462df4c3f202>.Registry.helper": [],
+    "flow-characterization::parser_test_scala<462df4c3f202>.Registry.lookup": [
+      [
+        "flow-characterization::parser_test_scala<462df4c3f202>.Registry.helper",
+        13
+      ]
+    ],
+    "flow-characterization::parser_test_scala<462df4c3f202>.Service.format": [],
+    "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet": [
+      [
+        "flow-characterization::parser_test_scala<462df4c3f202>.Printer",
+        22
+      ],
+      [
+        "flow-characterization::parser_test_scala<462df4c3f202>.Printer.print",
+        23
+      ],
+      [
+        "flow-characterization::parser_test_scala<462df4c3f202>.Registry.lookup",
+        24
+      ],
+      [
+        "flow-characterization::parser_test_scala<462df4c3f202>.Service.format",
+        25
+      ]
+    ],
+    "flow-characterization::parser_test_scala<462df4c3f202>.topLevel": []
+  },
+  "call_graph_built": true,
+  "callable_components": 7,
+  "circular": [],
+  "components_by_depth": [
+    {
+      "count": 5,
+      "depth": 0,
+      "ids": [
+        "flow-characterization::parser_test_scala<462df4c3f202>.Greeter.greet",
+        "flow-characterization::parser_test_scala<462df4c3f202>.Printer.print",
+        "flow-characterization::parser_test_scala<462df4c3f202>.Registry.helper",
+        "flow-characterization::parser_test_scala<462df4c3f202>.Service.format",
+        "flow-characterization::parser_test_scala<462df4c3f202>.topLevel"
+      ]
+    },
+    {
+      "count": 1,
+      "depth": 1,
+      "ids": [
+        "flow-characterization::parser_test_scala<462df4c3f202>.Registry.lookup"
+      ]
+    },
+    {
+      "count": 1,
+      "depth": 2,
+      "ids": [
+        "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet"
+      ]
+    }
+  ],
+  "dart_inferred_named_param_types": [],
+  "dependencies": {
+    "flow-characterization::parser_test_scala<462df4c3f202>.Printer": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_scala<462df4c3f202>.Printer",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_scala<462df4c3f202>.Printer.print": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_scala<462df4c3f202>.Printer.print",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_scala<462df4c3f202>.Registry.helper": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_scala<462df4c3f202>.Registry.helper",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_scala<462df4c3f202>.Registry.lookup"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_scala<462df4c3f202>.Registry.lookup": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_scala<462df4c3f202>.Registry.lookup",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [
+        "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_scala<462df4c3f202>.Registry.helper"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_scala<462df4c3f202>.Service.format": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_scala<462df4c3f202>.Service.format",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet",
+      "coupling_strength": "medium",
+      "dependency_depth": 2,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_scala<462df4c3f202>.Printer",
+        "flow-characterization::parser_test_scala<462df4c3f202>.Printer.print",
+        "flow-characterization::parser_test_scala<462df4c3f202>.Registry.lookup",
+        "flow-characterization::parser_test_scala<462df4c3f202>.Service.format"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::parser_test_scala<462df4c3f202>.Registry.helper"
+      ]
+    }
+  },
+  "edges": 5,
+  "entry_points": [
+    "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet",
+    "flow-characterization::parser_test_scala<462df4c3f202>.Registry.lookup"
+  ],
+  "fixtures": [
+    "parser_test_scala.scala"
+  ],
+  "flow_cut_at_depth_one": {
+    "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet",
+          "component": "flow-characterization::parser_test_scala<462df4c3f202>.Printer",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet:22",
+          "line_number": 22,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet",
+          "component": "flow-characterization::parser_test_scala<462df4c3f202>.Printer.print",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet:23",
+          "line_number": 23,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet",
+          "component": "flow-characterization::parser_test_scala<462df4c3f202>.Registry.lookup",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet:24",
+          "line_number": 24,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet",
+          "component": "flow-characterization::parser_test_scala<462df4c3f202>.Service.format",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet:25",
+          "line_number": 25,
+          "sequence_number": 4
+        }
+      ],
+      "incomplete": true,
+      "start_component": "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet",
+      "total_depth": 4
+    }
+  },
+  "flows": {
+    "flow-characterization::parser_test_scala<462df4c3f202>.Registry.lookup": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_scala<462df4c3f202>.Registry.lookup",
+          "component": "flow-characterization::parser_test_scala<462df4c3f202>.Registry.helper",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_scala<462df4c3f202>.Registry.lookup:13",
+          "line_number": 13,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_scala<462df4c3f202>.Registry.lookup",
+      "total_depth": 1
+    },
+    "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet",
+          "component": "flow-characterization::parser_test_scala<462df4c3f202>.Printer",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet:22",
+          "line_number": 22,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet",
+          "component": "flow-characterization::parser_test_scala<462df4c3f202>.Printer.print",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet:23",
+          "line_number": 23,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet",
+          "component": "flow-characterization::parser_test_scala<462df4c3f202>.Registry.lookup",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet:24",
+          "line_number": 24,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_scala<462df4c3f202>.Registry.lookup",
+          "component": "flow-characterization::parser_test_scala<462df4c3f202>.Registry.helper",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_scala<462df4c3f202>.Registry.lookup:13",
+          "line_number": 13,
+          "sequence_number": 4
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet",
+          "component": "flow-characterization::parser_test_scala<462df4c3f202>.Service.format",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet:25",
+          "line_number": 25,
+          "sequence_number": 5
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet",
+      "total_depth": 5
+    }
+  },
+  "inferred_param_types": {
+    "flow-characterization::parser_test_scala<462df4c3f202>.Printer": {},
+    "flow-characterization::parser_test_scala<462df4c3f202>.Registry.helper": {},
+    "flow-characterization::parser_test_scala<462df4c3f202>.Registry.lookup": {},
+    "flow-characterization::parser_test_scala<462df4c3f202>.Service.format": {}
+  },
+  "language": "scala",
+  "max_depth": 2,
+  "parsed_trees_kept_after_build": 0,
+  "reverse_call_graph": {
+    "flow-characterization::parser_test_scala<462df4c3f202>.Printer": [
+      "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet"
+    ],
+    "flow-characterization::parser_test_scala<462df4c3f202>.Printer.print": [
+      "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet"
+    ],
+    "flow-characterization::parser_test_scala<462df4c3f202>.Registry.helper": [
+      "flow-characterization::parser_test_scala<462df4c3f202>.Registry.lookup"
+    ],
+    "flow-characterization::parser_test_scala<462df4c3f202>.Registry.lookup": [
+      "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet"
+    ],
+    "flow-characterization::parser_test_scala<462df4c3f202>.Service.format": [
+      "flow-characterization::parser_test_scala<462df4c3f202>.Service.greet"
+    ]
+  },
+  "schema_version": 1
+}

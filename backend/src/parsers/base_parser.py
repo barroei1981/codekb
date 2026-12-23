@@ -150,6 +150,10 @@ class BaseLanguageParser(ABC):
         except (IndexError, AttributeError):
             return "unknown"
 
+    def _first_line_signature(self, node: Any) -> str:
+        """The first line of a declaration, at most 200 characters."""
+        return self._get_node_text_simple(node).split("\n")[0][:200]
+
     def _get_node_text_simple(self, node: Any) -> str:
         """Get simple text content of a node."""
         try:

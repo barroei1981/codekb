@@ -52,6 +52,7 @@
         "python",
         "ruby",
         "rust",
+        "scala",
         "terraform",
         "typescript"
       ],
@@ -67,6 +68,7 @@
         "php": 0,
         "ruby": 0,
         "rust": 0,
+        "scala": 0,
         "terraform": 0
       },
       "files_injected": 0,
@@ -83,6 +85,7 @@
         "php",
         "ruby",
         "rust",
+        "scala",
         "terraform"
       ]
     },
