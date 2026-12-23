@@ -505,8 +505,12 @@ describe('CreateSpace upload', () => {
     const { user } = await renderPage();
     await fillUpload(user);
     await user.click(submitButton());
-    expect(await screen.findByText('Failed to upload and analyze: Upload failed: HTTP 403')).toBeInTheDocument();
+    const reason = en.estimate.failed.replace('{{error}}', 'Upload failed: HTTP 403');
+    expect(await screen.findByText(reason)).toBeInTheDocument();
     expect(screen.queryByText('Uploading source code')).not.toBeInTheDocument();
+    expect(api.startUploadAnalysis).not.toHaveBeenCalled();
+    await confirmEstimate(user);
+    expect(await screen.findByText('Failed to upload and analyze: Upload failed: HTTP 403')).toBeInTheDocument();
     expect(api.startUploadAnalysis).not.toHaveBeenCalled();
     expect(submitButton()).toBeEnabled();
   });

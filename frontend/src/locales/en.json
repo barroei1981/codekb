@@ -1161,6 +1161,8 @@
     "failed": "The estimate could not be computed: {{error}}",
     "retry": "Try again",
     "busy": "The server is busy. Try again in a moment.",
+    "unavailable": "No estimate is available",
+    "createWithout": "You can still create the space without an estimate.",
     "rowLabel": "Estimate"
   },
   "audit": {

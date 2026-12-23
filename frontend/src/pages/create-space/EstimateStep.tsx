@@ -10,6 +10,7 @@ import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import { ApiError } from "../../api/client";
 import type { EstimateResult } from "../../api/estimates";
 import { formatCost } from "../../estimateCost";
+import { friendlyGitError } from "./gitUrl";
 import type { Estimate } from "./useEstimate";
 
 function duration(t: TFunction, seconds: number) {
@@ -43,19 +44,27 @@ function EstimateFigures({ result }: { result: EstimateResult }) {
   );
 }
 
+function failureReason(t: TFunction, failure: unknown, allowedHosts: string[] | null) {
+  if (failure instanceof ApiError && failure.status === 429) return t("estimate.busy");
+  if (failure instanceof ApiError && failure.isAuthz) return t("estimate.failed", { error: failure.displayMessage });
+  const message = (failure as Error).message;
+  return message ? t("estimate.failed", { error: friendlyGitError(message, allowedHosts, t) }) : undefined;
+}
+
 /** Shows what an analysis is expected to take and asks before anything is created. */
 export default function EstimateStep({
   estimate,
   creating,
+  allowedHosts,
   onConfirm,
 }: {
   estimate: Estimate;
   creating: boolean;
+  allowedHosts: string[] | null;
   onConfirm: () => void;
 }) {
   const { t } = useTranslation();
   const { result, failure } = estimate;
-  const busy = failure instanceof ApiError && failure.status === 429;
 
   return (
     <Modal
@@ -66,19 +75,24 @@ export default function EstimateStep({
         <Box float="right">
           <SpaceBetween direction="horizontal" size="xs">
             <Button onClick={estimate.cancel} disabled={creating}>{t("estimate.cancel")}</Button>
-            <Button variant="primary" disabled={!result} loading={creating} onClick={onConfirm}>
+            <Button variant="primary" disabled={!result && !failure} loading={creating} onClick={onConfirm}>
               {t("estimate.confirm")}
             </Button>
           </SpaceBetween>
         </Box>
       }
     >
-      {failure ? (
-        <Alert type="error" action={<Button onClick={estimate.retry}>{t("estimate.retry")}</Button>}>
-          {busy ? t("estimate.busy") : t("estimate.failed", { error: (failure as Error).message })}
-        </Alert>
-      ) : result ? (
+      {result ? (
         <EstimateFigures result={result} />
+      ) : failure ? (
+        <Alert
+          type="warning"
+          header={t("estimate.unavailable")}
+          action={<Button onClick={estimate.retry}>{t("estimate.retry")}</Button>}
+        >
+          <Box variant="p">{failureReason(t, failure, allowedHosts)}</Box>
+          <Box variant="p">{t("estimate.createWithout")}</Box>
+        </Alert>
       ) : (
         <StatusIndicator type="loading">{t("estimate.running")}</StatusIndicator>
       )}

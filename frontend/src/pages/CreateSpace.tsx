@@ -217,7 +217,12 @@ export default function CreateSpace() {
         </SpaceBetween>
       </Modal>
 
-      <EstimateStep estimate={estimate} creating={submitting} onConfirm={confirmEstimate} />
+      <EstimateStep
+        estimate={estimate}
+        creating={submitting}
+        allowedHosts={allowedHosts}
+        onConfirm={confirmEstimate}
+      />
 
       {infraReady === false && (
         <Alert type="warning" header={t("createSpace.infraHeader")}>
