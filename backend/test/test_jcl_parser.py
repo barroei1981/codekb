@@ -214,6 +214,16 @@ def test_repeated_step_is_distinct_from_a_step_named_like_its_suffix():
     assert [step.get_simple_name() for step in steps] == ["A", "A#2", "A"]
 
 
+def test_procedure_step_override_keeps_its_dot_in_one_id_segment():
+    output = _parse("//J JOB\n//CALC EXEC PROC=P\n//LOAD.SYSIN DD DUMMY\n")
+    (override,) = [c for c in output.components if c.type is ComponentType.VARIABLE]
+
+    assert override.get_simple_name() == "LOAD.SYSIN"
+    assert derive_display_name(override.id, override.language) == "J.CALC.LOAD.SYSIN"
+    override.id = f"space::{override.id}"
+    assert override.get_simple_name() == "LOAD.SYSIN"
+
+
 def test_dd_concatenation():
     output = _fixture("INCLGRP.jcl")
     (dd,) = [c for c in output.components if c.type is ComponentType.VARIABLE]

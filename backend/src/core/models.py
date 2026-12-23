@@ -11,7 +11,12 @@ from typing import List, Dict, Optional, Any, Tuple
 from enum import Enum
 from pathlib import Path
 
-from .component_ids import DISAMBIG_SEP as DISAMBIG_SEP, strip_discriminator
+from .component_ids import (
+    DISAMBIG_SEP as DISAMBIG_SEP,
+    NAME_SEP,
+    strip_discriminator,
+    terraform_address,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -30,7 +35,6 @@ from .component_ids import DISAMBIG_SEP as DISAMBIG_SEP, strip_discriminator
 # ---------------------------------------------------------------------------
 
 SPACE_SEP = "::"  # separates space_id from the local component id
-NAME_SEP = "."  # separates dotted segments within a local id
 
 
 class IdScheme(Enum):
@@ -113,21 +117,6 @@ def simple_name(qualified_or_local_id: str) -> str:
     return qualified_or_local_id.split(NAME_SEP)[-1]
 
 
-def _terraform_address(local_id: str) -> str:
-    """Return the Terraform reference address held at the end of a local id.
-
-    Works for V1 ids (`aws_s3_bucket.logs`) and V2 ids
-    (`main_<hash>.aws_s3_bucket.logs`). Taken from the END of the id because a
-    V2 file prefix can itself contain dots (`network.prod_<hash>`).
-    `data.TYPE.NAME` is three segments; every other address (TYPE.NAME, var.X,
-    local.X, module.X, output.X, provider.X) is two.
-    """
-    parts = local_id.split(NAME_SEP)
-    if len(parts) >= 3 and parts[-3] == "data":
-        return NAME_SEP.join(parts[-3:])
-    return NAME_SEP.join(parts[-2:])
-
-
 def derive_display_name(
     local_id: str,
     language: str,
@@ -149,7 +138,7 @@ def derive_display_name(
 
     It reuses exactly the splitting and quirk handling of
     ``Component.get_simple_name`` — the ``SPACE_SEP``/``NAME_SEP``/discriminator
-    separators, the Terraform ``_terraform_address`` form, and the Dart accessor
+    separators, the Terraform ``terraform_address`` form, and the Dart accessor
     stepping — so the two can never drift apart. The one intended difference is
     that the qualifier chain between the file prefix and the bare name is
     retained rather than discarded.
@@ -164,7 +153,7 @@ def derive_display_name(
     # Terraform ids display their reference address, exactly as get_simple_name
     # returns for terraform. There is no file-prefixed qualifier chain to keep.
     if language == "terraform":
-        return _terraform_address(local)
+        return terraform_address(local)
 
     segments = local.split(NAME_SEP)
 
@@ -527,7 +516,13 @@ class Component:
         what Terraform references name.
         """
         if self.language == "terraform":
-            return _terraform_address(self.id.split(SPACE_SEP, 1)[-1])
+            return terraform_address(self.id.split(SPACE_SEP, 1)[-1])
+
+        if self.language == "jcl" and self.parent_component:
+            # A procedure-step override is named STEP.DD: the name is all that follows the parent.
+            parent_local = self.parent_component.split(SPACE_SEP, 1)[-1]
+            own = self.id.split(SPACE_SEP, 1)[-1].removeprefix(f"{parent_local}{NAME_SEP}")
+            return strip_discriminator(own, self.language)
 
         segments = self.id.split(NAME_SEP)
         segments[-1] = strip_discriminator(segments[-1], self.language)
