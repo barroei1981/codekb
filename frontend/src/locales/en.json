@@ -1088,5 +1088,24 @@
     "analysisStoppedBody": "The analysis was stopped by a user before it finished. Start it again to index this repository.",
     "nothingToStop": "Nothing is running.",
     "errStopFailed": "Could not stop the run: {{message}}"
+  },
+  "spaceSettings": {
+    "title": "Space settings",
+    "ignore": {
+      "title": "Ignore patterns",
+      "deployment": "Deployment patterns",
+      "repository": "From .codekbignore",
+      "space": "Space patterns",
+      "help": "One pattern per line. A line starting with ! includes a path again. Changes apply on the next refresh.",
+      "readOnly": "You can view these patterns but not change them.",
+      "none": "No patterns",
+      "save": "Save patterns",
+      "saved": "Saved. The next refresh uses these patterns.",
+      "invalidLine": "Line {{line}}: {{reason}}",
+      "invalidSummary": "Nothing was saved. Fix the lines below.",
+      "loadFailed": "Failed to load the ignore patterns.",
+      "saveFailed": "Could not save the patterns: {{message}}",
+      "tooLong": "Nothing was saved. Use at most {{patterns}} lines of {{characters}} characters each."
+    }
   }
 }

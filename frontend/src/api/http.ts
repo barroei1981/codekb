@@ -3,6 +3,12 @@ import { getAccessToken, getUser } from '../auth';
 export const API_BASE =
   (import.meta.env.VITE_API_URL as string) || `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/api`;
 
+/** One rejected line of a submitted list, by its 1-based position. */
+export interface InvalidLine {
+  line: number;
+  reason: string;
+}
+
 /**
  * A failed API response, carrying the HTTP status and — for authorization
  * failures — the body `error` code and its extras. The space-authorization
@@ -24,6 +30,7 @@ export class ApiError extends Error {
   /** The operation holding the space, on a space_busy refusal. */
   operation?: string;
   updateUrl?: string;
+  invalidLines?: InvalidLine[];
   inaccessibleSpaceIds?: string[];
   retryAfter?: number;
 
@@ -36,6 +43,7 @@ export class ApiError extends Error {
     this.reason = body?.reason;
     this.operation = body?.operation;
     this.updateUrl = body?.update_url;
+    this.invalidLines = body?.invalid_lines;
     this.inaccessibleSpaceIds = body?.inaccessible_space_ids;
     this.retryAfter = retryAfter;
   }

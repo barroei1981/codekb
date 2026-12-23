@@ -1077,5 +1077,24 @@
     "analysisStoppedBody": "分析は完了前にユーザーによって停止されました。このリポジトリをインデックスするには、もう一度開始してください。",
     "nothingToStop": "実行中の処理はありません。",
     "errStopFailed": "実行を停止できませんでした: {{message}}"
+  },
+  "spaceSettings": {
+    "title": "スペース設定",
+    "ignore": {
+      "title": "除外パターン",
+      "deployment": "デプロイメントのパターン",
+      "repository": ".codekbignore から",
+      "space": "スペースのパターン",
+      "help": "1 行に 1 パターン。! で始まる行はパスを再び含めます。変更は次回の更新から適用されます。",
+      "readOnly": "これらのパターンは表示のみ可能で、変更できません。",
+      "none": "パターンはありません",
+      "save": "パターンを保存",
+      "saved": "保存しました。次回の更新でこれらのパターンが使用されます。",
+      "invalidLine": "{{line}} 行目: {{reason}}",
+      "invalidSummary": "保存されていません。以下の行を修正してください。",
+      "loadFailed": "除外パターンの読み込みに失敗しました。",
+      "saveFailed": "パターンを保存できませんでした: {{message}}",
+      "tooLong": "保存されていません。{{patterns}} 行以内、1 行 {{characters}} 文字以内にしてください。"
+    }
   }
 }

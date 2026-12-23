@@ -1,8 +1,9 @@
 import { getAccessToken, getUser } from '../auth';
 import { API_BASE, errorFromResponse, request } from './http';
 import { runControlApi, type RunStatusFields } from './runControl';
+import { spaceSettingsApi } from './spaceSettings';
 
-export { ApiError, errorFromResponse } from './http';
+export { ApiError, errorFromResponse, type InvalidLine } from './http';
 export type { SpaceLockView, StopResponse } from './runControl';
 
 /** Path to the Git credentials page (used by error UIs linking to token setup). */
@@ -337,6 +338,7 @@ export interface GitCredentialStatus {
 
 export const api = {
   ...runControlApi,
+  ...spaceSettingsApi,
   listSpaces: () => request<SpaceSummary[]>("/spaces"),
 
   getGitBranches: (gitUrl: string) =>
