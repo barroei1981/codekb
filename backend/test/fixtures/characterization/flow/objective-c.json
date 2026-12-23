@@ -1,0 +1,286 @@
+{
+  "call_depths": [
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.declaredOnly"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.g:"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.greet:"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.initWithName:age:"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.make"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_objc<ed00d98de7c9>.Greeter.greet:"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_objc<ed00d98de7c9>.Printer.output:times:"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_objc<ed00d98de7c9>.helper"
+    }
+  ],
+  "call_graph": {
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.A.declaredOnly": [],
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f": [
+      [
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.A.g:",
+        18
+      ],
+      [
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.Printer.output:times:",
+        20
+      ],
+      [
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.helper",
+        21
+      ]
+    ],
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.A.g:": [],
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.A.greet:": [],
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.A.initWithName:age:": [],
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.A.make": [
+      [
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.A.initWithName:age:",
+        33
+      ]
+    ],
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.Greeter.greet:": [],
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.Printer.output:times:": [],
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.helper": []
+  },
+  "call_graph_built": true,
+  "callable_components": 9,
+  "circular": [],
+  "components_by_depth": [
+    {
+      "count": 7,
+      "depth": 0,
+      "ids": [
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.A.declaredOnly",
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.A.g:",
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.A.greet:",
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.A.initWithName:age:",
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.Greeter.greet:",
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.Printer.output:times:",
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.helper"
+      ]
+    },
+    {
+      "count": 2,
+      "depth": 1,
+      "ids": [
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f",
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.A.make"
+      ]
+    }
+  ],
+  "dart_inferred_named_param_types": [],
+  "dependencies": {
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f",
+      "coupling_strength": "medium",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.A.g:",
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.Printer.output:times:",
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.helper"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.A.g:": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.g:",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.A.initWithName:age:": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.initWithName:age:",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.A.make"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.A.make": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.make",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.A.initWithName:age:"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.Printer.output:times:": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_objc<ed00d98de7c9>.Printer.output:times:",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.helper": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_objc<ed00d98de7c9>.helper",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    }
+  },
+  "edges": 4,
+  "entry_points": [
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f",
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.A.make"
+  ],
+  "fixtures": [
+    "parser_test_objc.m"
+  ],
+  "flow_cut_at_depth_one": {
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f",
+          "component": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.g:",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f:18",
+          "line_number": 18,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f",
+          "component": "flow-characterization::parser_test_objc<ed00d98de7c9>.Printer.output:times:",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f:20",
+          "line_number": 20,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f",
+          "component": "flow-characterization::parser_test_objc<ed00d98de7c9>.helper",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f:21",
+          "line_number": 21,
+          "sequence_number": 3
+        }
+      ],
+      "incomplete": true,
+      "start_component": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f",
+      "total_depth": 3
+    }
+  },
+  "flows": {
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f",
+          "component": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.g:",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f:18",
+          "line_number": 18,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f",
+          "component": "flow-characterization::parser_test_objc<ed00d98de7c9>.Printer.output:times:",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f:20",
+          "line_number": 20,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f",
+          "component": "flow-characterization::parser_test_objc<ed00d98de7c9>.helper",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f:21",
+          "line_number": 21,
+          "sequence_number": 3
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f",
+      "total_depth": 3
+    },
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.A.make": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.make",
+          "component": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.initWithName:age:",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.make:33",
+          "line_number": 33,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_objc<ed00d98de7c9>.A.make",
+      "total_depth": 1
+    }
+  },
+  "inferred_param_types": {
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.helper": {}
+  },
+  "language": "objective-c",
+  "max_depth": 1,
+  "parsed_trees_kept_after_build": 0,
+  "reverse_call_graph": {
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.A.g:": [
+      "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f"
+    ],
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.A.initWithName:age:": [
+      "flow-characterization::parser_test_objc<ed00d98de7c9>.A.make"
+    ],
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.Printer.output:times:": [
+      "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f"
+    ],
+    "flow-characterization::parser_test_objc<ed00d98de7c9>.helper": [
+      "flow-characterization::parser_test_objc<ed00d98de7c9>.A.f"
+    ]
+  },
+  "schema_version": 1
+}

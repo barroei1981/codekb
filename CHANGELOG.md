@@ -13,6 +13,7 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- Objective-C sources (`.m`) are analysed.
 - Swift sources (`.swift`) are analysed.
 - SQL scripts (`.sql`) are analysed; see [Languages](docs/languages.md#sql).
 - Vue single-file components (`.vue`) are analysed through their script blocks.

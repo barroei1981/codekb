@@ -23,6 +23,7 @@ from .groovy_parser import GroovyParser
 from .vue_parser import VueParser
 from .sql_parser import SqlParser
 from .swift_parser import SwiftParser
+from .objc_parser import ObjcParser
 from .cloudformation_parser import CloudFormationParser
 
 logger = logging.getLogger(__name__)
@@ -51,6 +52,7 @@ class ParserFactory:
         "vue": VueParser,
         "sql": SqlParser,
         "swift": SwiftParser,
+        "objective-c": ObjcParser,
         "cloudformation": CloudFormationParser,
     }
 

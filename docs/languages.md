@@ -14,6 +14,7 @@ CodeKB parses supported languages into components:
 | Java | |
 | JavaScript | |
 | Kotlin | |
+| Objective-C | `.m`; `.mm` is not supported and `.h` headers are read as C or C++ |
 | PHP | |
 | Python | |
 | Ruby | |

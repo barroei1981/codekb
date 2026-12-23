@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 logger = get_logger(__name__)
 
 # Languages where an unqualified call inside a class can name another member of it.
-_BARE_CALLS_REACH_MEMBERS = frozenset({"java", "csharp", "cpp", "kotlin", "dart", "c", "scala", "groovy", "swift"})
+_BARE_CALLS_REACH_MEMBERS = frozenset({"java", "csharp", "cpp", "kotlin", "dart", "c", "scala", "groovy", "swift", "objective-c"})
 
 _CALLABLE_KINDS = frozenset(
     {ComponentType.FUNCTION, ComponentType.METHOD, ComponentType.CONSTRUCTOR}

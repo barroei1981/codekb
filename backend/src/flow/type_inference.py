@@ -36,6 +36,7 @@ from .kotlin_flow_support import (
     extract_kotlin_parameter_types,
     get_kotlin_parameter_names,
 )
+from .objc_flow_support import extract_objc_assignment_type
 from .php_flow_support import (
     extract_php_assignment_type,
     extract_php_parameter_types,
@@ -178,6 +179,14 @@ def extract_local_variable_types(
         # Swift: property_declaration (let x = Foo())
         elif in_range and language == "swift" and node.type == "property_declaration":
             var_name, type_name = extract_swift_assignment_type(
+                node, analyzer._get_node_text_simple
+            )
+            if var_name and type_name:
+                var_types[var_name] = type_name
+
+        # Objective-C: declaration (Foo *x = ...)
+        elif in_range and language == "objective-c" and node.type == "declaration":
+            var_name, type_name = extract_objc_assignment_type(
                 node, analyzer._get_node_text_simple
             )
             if var_name and type_name:
