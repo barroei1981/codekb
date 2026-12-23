@@ -1,6 +1,22 @@
 """System prompts for the Agent Hopper modes."""
 
-from ..core.prompt_spotlighting import with_spotlight_rules
+from collections.abc import Mapping
+
+from ..core.config import require_config
+from ..core.logging_utils import ConfigurationError, get_logger
+from ..core.prompt_spotlighting import neutralize, with_spotlight_rules
+
+logger = get_logger(__name__)
+
+MAX_INSTRUCTIONS_CHARS = 8000
+MAX_TERM_CHARS = 80
+MAX_MEANING_CHARS = 500
+MAX_VOCABULARY_TERMS = 200
+
+_INSTRUCTIONS_KEY = "agent.custom_instructions"
+_VOCABULARY_KEY = "agent.vocabulary"
+_INSTRUCTIONS_HEADING = "## Deployment instructions (from the operator of this CodeKB deployment)"
+_GLOSSARY_HEADING = "## Glossary (terms used in this organisation; use these meanings in answers)"
 
 CHAT_PROMPT = """You are CodeKB Agent (Hopper), an AI-powered code analysis assistant.
 
@@ -120,7 +136,108 @@ MODE_PROMPTS = {
 }
 
 
+def _refuse_marker_lookalike(key: str, text: str) -> None:
+    # Operator text sits outside the spotlighted data, so it must not forge a data boundary.
+    if neutralize(text) != text:
+        raise ConfigurationError(f"{key} must not contain spotlight marker text")
+
+
+def _configured_instructions() -> str:
+    raw = require_config(_INSTRUCTIONS_KEY)
+    if raw is None:
+        return ""
+    if not isinstance(raw, str):
+        raise ConfigurationError(f"{_INSTRUCTIONS_KEY} must be text")
+    instructions = raw.strip()
+    if len(instructions) > MAX_INSTRUCTIONS_CHARS:
+        raise ConfigurationError(
+            f"{_INSTRUCTIONS_KEY} must be at most {MAX_INSTRUCTIONS_CHARS} characters"
+        )
+    _refuse_marker_lookalike(_INSTRUCTIONS_KEY, instructions)
+    return instructions
+
+
+def _vocabulary_pairs(raw: object) -> list[tuple[object, object]]:
+    """Term and meaning pairs from a YAML mapping, or from lines of ``term: meaning``."""
+    if raw is None:
+        return []
+    if isinstance(raw, Mapping):
+        return list(raw.items())
+    if not isinstance(raw, str):
+        raise ConfigurationError(f"{_VOCABULARY_KEY} must map each term to its meaning")
+    pairs: list[tuple[object, object]] = []
+    for line_number, line in enumerate(raw.splitlines(), start=1):
+        if not line.strip():
+            continue
+        term, separator, meaning = line.partition(":")
+        if not separator:
+            raise ConfigurationError(
+                f"{_VOCABULARY_KEY} line {line_number} must be 'term: meaning'"
+            )
+        pairs.append((term, meaning))
+    return pairs
+
+
+def _single_line(value: object, max_chars: int) -> str:
+    if not isinstance(value, str):
+        raise ConfigurationError(f"{_VOCABULARY_KEY} terms and meanings must be text")
+    text = " ".join(value.split())
+    if not 1 <= len(text) <= max_chars:
+        raise ConfigurationError(
+            f"{_VOCABULARY_KEY} terms and meanings must be 1 to {max_chars} characters"
+        )
+    _refuse_marker_lookalike(_VOCABULARY_KEY, text)
+    return text
+
+
+def _configured_vocabulary() -> dict[str, str]:
+    pairs = _vocabulary_pairs(require_config(_VOCABULARY_KEY))
+    if len(pairs) > MAX_VOCABULARY_TERMS:
+        raise ConfigurationError(
+            f"{_VOCABULARY_KEY} must have at most {MAX_VOCABULARY_TERMS} terms"
+        )
+    vocabulary: dict[str, str] = {}
+    seen_terms: set[str] = set()
+    for raw_term, raw_meaning in pairs:
+        term = _single_line(raw_term, MAX_TERM_CHARS)
+        if term.casefold() in seen_terms:
+            raise ConfigurationError(f"{_VOCABULARY_KEY} defines a term twice (ignoring case)")
+        seen_terms.add(term.casefold())
+        vocabulary[term] = _single_line(raw_meaning, MAX_MEANING_CHARS)
+    return vocabulary
+
+
+def deployment_prompt_section(custom_instructions: str, vocabulary: Mapping[str, str]) -> str:
+    """The operator's instructions and glossary as prompt text; empty when both are empty."""
+    section = ""
+    if custom_instructions:
+        section += f"\n\n{_INSTRUCTIONS_HEADING}\n{custom_instructions}"
+    if vocabulary:
+        entries = sorted(vocabulary.items(), key=lambda entry: entry[0].casefold())
+        glossary = "\n".join(f"- {term}: {meaning}" for term, meaning in entries)
+        section += f"\n\n{_GLOSSARY_HEADING}\n{glossary}"
+    return section
+
+
+def validate_agent_customisation() -> None:
+    """Refuse to start on instructions or a vocabulary that are invalid or could forge a data marker.
+
+    Raises:
+        ConfigurationError: a limit is exceeded, a type is wrong, a term is defined twice
+            or the text holds spotlight marker text. The message names the key, never the text.
+    """
+    instructions = _configured_instructions()
+    vocabulary = _configured_vocabulary()
+    logger.info(
+        "agent customisation",
+        extra={"instructions_chars": len(instructions), "vocabulary_terms": len(vocabulary)},
+    )
+
+
 def build_system_prompt(mode: str, spaces_label: str) -> str:
-    """The system prompt for ``mode``, with the spotlighting rules and the loaded spaces."""
+    """The system prompt for ``mode``: spotlight rules, loaded spaces, then the operator's text."""
     instruction = with_spotlight_rules(MODE_PROMPTS.get(mode, CHAT_PROMPT))
-    return f"{instruction}\n\nLoaded spaces: {spaces_label}"
+    deployment_section = deployment_prompt_section(
+        _configured_instructions(), _configured_vocabulary()
+    )
+    return f"{instruction}\n\nLoaded spaces: {spaces_label}{deployment_section}"
