@@ -40,7 +40,7 @@ export function AccessDeniedView({ spaceId, accessError, navigate }: { spaceId: 
   );
 }
 
-export function StatusUnavailableView({ spaceId, navigate, loadStatus }: { spaceId: string | undefined; navigate: NavigateFunction; loadStatus: () => Promise<unknown> }) {
+export function StatusUnavailableView({ spaceId, navigate, reload }: { spaceId: string | undefined; navigate: NavigateFunction; reload: () => Promise<unknown> }) {
   const { t } = useTranslation();
   return (
     <SpaceBetween size="l">
@@ -48,7 +48,7 @@ export function StatusUnavailableView({ spaceId, navigate, loadStatus }: { space
       <Alert
         type="warning"
         header={t("spaceDetail.gitPermHeader")}
-        action={<Button onClick={() => loadStatus()}>{t("spaceDetail.retry")}</Button>}
+        action={<Button onClick={() => reload()}>{t("spaceDetail.retry")}</Button>}
       >
         {t("spaceDetail.gitProviderUnreachable")}
       </Alert>

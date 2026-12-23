@@ -99,12 +99,12 @@ export function useSpaceStatus(
     return () => clearInterval(interval);
   }, [spaceUnavailable, space, accessError, loadSpace]);
 
-  // Retry loadStatus after a transient 503 until it recovers (see statusUnavailable).
+  // Retry after a transient 503 on the status until it recovers (see statusUnavailable).
   useEffect(() => {
     if (!statusUnavailable || status || accessError) return;
-    const interval = setInterval(() => { loadStatus(); }, 5000);
+    const interval = setInterval(reload, 5000);
     return () => clearInterval(interval);
-  }, [statusUnavailable, status, accessError, loadStatus]);
+  }, [statusUnavailable, status, accessError, reload]);
 
   // Return to the space list once an in-progress deletion finishes (the
   // DELETING view promises this). The 5s poller above keeps running while the
