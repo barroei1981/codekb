@@ -22,7 +22,7 @@ from ..core.config import ConfigError, get_config, require_config
 from ..core.language_directive import LanguageDirective
 from ..gitcreds.providers import get_visibility  # noqa: F401  re-exported
 from ..gitcreds.resolver import resolve_repo_credential  # noqa: F401  re-exported
-from . import audit_log, job_start, refresh_schedules, space_status_store
+from . import audit_log, chat_sessions, job_start, refresh_schedules, space_status_store
 from .analysis_pipeline import AnalysisPipeline
 from .component_queries import ComponentQueries
 from .errors import (
@@ -61,10 +61,9 @@ from .space_status_store import SpaceStatusStore
 from .space_status_view import SpaceStatusView
 from .upload_intake import UploadIntake, _is_git_dir_member, safe_extract_zip  # noqa: F401  re-exported
 
-# The local source cache — its root path, its scratch-directory conventions, and
-# the startup sweep — lives in source_provider, which owns that cache end to end.
-# These names are re-exported from this module because refresh_orchestrator and
-# api/app already import them from here.
+# The local source cache (root path, scratch-directory conventions, startup sweep) lives in
+# source_provider. These names are re-exported because refresh_orchestrator and api/app
+# already import them from here.
 from .source_provider import (
     SOURCE_CACHE_ROOT,
     WORK_DIR_ANALYSIS,
@@ -159,6 +158,7 @@ class CodeKBService:
         return SpaceLock.from_config(self.kb_manager)
 
     audit = cached_property(lambda self: audit_log.AuditLog.from_config(self.kb_manager))
+    chats = cached_property(lambda self: chat_sessions.ChatSessions.from_config(self.kb_manager))
 
     def _load_context(self, space_id: str) -> AnalysisContext:
         return self.context._load_context(space_id)
