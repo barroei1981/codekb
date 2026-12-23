@@ -11,7 +11,7 @@ from contextlib import ExitStack
 from unittest.mock import MagicMock, patch
 
 from src.authz.errors import CredentialExpired, HyperspaceAccessDenied, ReadDenied
-from src.mcp.tools import analysis_tools, query_tools, vector_tools
+from src.mcp.tools import analysis_tools, insight_tools, query_tools, vector_tools
 
 
 def _call(coro):
@@ -249,3 +249,16 @@ def test_load_knowledge_base_denied():
         out = _call(analysis_tools.load_knowledge_base("s1"))
     assert "do not have access" in out.lower()
     svc.get_space.assert_not_called()
+
+
+def test_impact_of_change_gates_each_space():
+    svc = MagicMock()
+    svc.read_status.side_effect = lambda sid: {"space_id": sid, "visibility": "private"}
+    stack, svc, _ = _env(
+        svc=svc,
+        extra={"src.mcp.tools.common.repo_access.can_read": {"side_effect": [None, ReadDenied()]}},
+    )
+    with stack:
+        out = _call(insight_tools.impact_of_change("s1::foo,s2::bar"))
+    assert "do not have access" in out.lower()
+    svc.insight.impact_across.assert_not_called()

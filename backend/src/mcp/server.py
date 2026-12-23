@@ -22,6 +22,7 @@ from .tools.query_tools import (
 )
 from .tools.flow_tools import trace_flow, show_dependencies, get_call_graph_with_source
 from .tools.vector_tools import get_component_from_description
+from .tools.insight_tools import impact_of_change
 
 # Server-level usage guidance delivered to every MCP client (Kiro, Claude Code,
 # Amazon Q, etc.) in the `initialize` handshake. Encodes the brownfield-change
@@ -104,6 +105,7 @@ mcp.tool()(show_component)
 mcp.tool()(trace_flow)
 mcp.tool()(show_dependencies)
 mcp.tool()(get_call_graph_with_source)
+mcp.tool()(impact_of_change)
 mcp.tool()(get_stats)
 mcp.tool()(list_spaces)
 mcp.tool()(list_hyperspaces)

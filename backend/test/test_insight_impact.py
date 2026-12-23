@@ -1,5 +1,7 @@
 """What a change can reach, over the stored call graph (FR-25, FR-30)."""
 
+import asyncio
+import json
 import shutil
 from pathlib import Path
 from unittest.mock import patch
@@ -7,6 +9,7 @@ from unittest.mock import patch
 import pytest
 
 from src.analysis.orchestrator import AnalysisOrchestrator
+from src.mcp.tools import insight_tools
 from src.persistence.knowledge_base_manager import KnowledgeBaseManager
 from src.service.codekb_service import CodeKBService, SpaceNotFoundError
 from src.service.insight_queries import ImpactRequest
@@ -187,3 +190,33 @@ def test_several_spaces_count_the_omitted_and_name_the_unavailable(space, tmp_pa
     assert report["not_examined"]["unavailable_spaces"] == ["not-indexed"]
     assert report["not_examined"]["unmatched_files"] == []
     assert "Calls from one space into another are not followed." in report["limitations"]
+
+
+@pytest.fixture
+def authorization_off():
+    with patch("src.mcp.tools.common.require_authorization", return_value=False):
+        yield
+
+
+@pytest.mark.usefixtures("authorization_off")
+@pytest.mark.parametrize("raw_output", [True, False], ids=["json", "text"])
+def test_the_tool_reports_the_callers_and_what_it_could_not_examine(space, raw_output):
+    out = asyncio.run(
+        insight_tools.impact_of_change(
+            f"{space}::compute_total", diff=_diff("docs/notes.txt", 1), raw_output=raw_output
+        )
+    )
+
+    assert "checkout" in out and "docs/notes.txt" in out
+    assert "inferred" in out
+    if raw_output:
+        assert json.loads(out)["affected"][-1]["depth"] == 2
+
+
+@pytest.mark.usefixtures("authorization_off")
+def test_the_tool_takes_a_space_alone_for_a_diff(space):
+    out = asyncio.run(
+        insight_tools.impact_of_change(space, diff=_diff("shop/pricing.py", 6), raw_output=True)
+    )
+
+    assert [_short(e["component"]) for e in json.loads(out)["affected"]] == ["checkout"]
