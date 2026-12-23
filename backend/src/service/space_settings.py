@@ -7,6 +7,7 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from ..core.file_utils import LEGACY_DEFAULT_EXCLUDE_PATTERNS
+from ..core.llm_settings import ModelNotAllowed, Workload, allowed_models, resolve
 from ..core.path_patterns import PatternError, parse_ignore_lines
 from .errors import ServiceError, SpaceNotFoundError
 from .status_change import change_status
@@ -47,6 +48,12 @@ def validate_space_ignore_patterns(lines: list[str]) -> list[str]:
     return effective
 
 
+def validate_model_choice(model_id: str | None) -> None:
+    """Raises ModelNotAllowed unless ``model_id`` is None (the deployment default) or allowed."""
+    if model_id is not None and model_id not in allowed_models():
+        raise ModelNotAllowed(model_id)
+
+
 class SpaceSettings:
     """Reads and changes the settings a space keeps in its status."""
 
@@ -77,3 +84,34 @@ class SpaceSettings:
                 lambda current: {**current, "space_ignore_patterns": patterns},
             )
         logger.info("space ignore patterns saved: space=%s count=%d", space_id, len(patterns))
+
+    def model_setting(self, space_id: str) -> dict[str, str | None]:
+        """The model a space chose (None for the deployment default) and the one its runs use.
+
+        Raises SpaceNotFoundError.
+        """
+        status = self._facade._read_status(space_id)
+        if status is None:
+            raise SpaceNotFoundError(space_id)
+        model_id = status.get("model_id")
+        return {
+            "model_id": model_id,
+            "effective_model_id": model_id or resolve(Workload.SUMMARIZATION).model_id,
+        }
+
+    def set_model(self, space_id: str, model_id: str | None) -> dict[str, str | None]:
+        """Store the model of a space, or clear the choice with None; ``model_id`` is already
+        checked by :func:`validate_model_choice`. Raises SpaceNotFoundError or SpaceBusyError.
+        """
+        self.model_setting(space_id)
+        with self._facade.space_lock.hold(space_id, "settings"):
+            change_status(
+                self._facade,
+                space_id,
+                lambda current: {
+                    **{name: value for name, value in current.items() if name != "model_id"},
+                    **({} if model_id is None else {"model_id": model_id}),
+                },
+            )
+        logger.info("Space model set: space_id=%s model_id=%s", space_id, model_id)
+        return self.model_setting(space_id)

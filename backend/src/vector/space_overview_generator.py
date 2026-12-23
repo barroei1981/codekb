@@ -23,9 +23,8 @@ import os
 import time
 from collections import defaultdict
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
-
 from string import Template
+from typing import Any, Dict, List, Optional
 
 from strands import Agent, tool
 
@@ -409,8 +408,9 @@ class SpaceOverviewGenerator(OverviewGeneratorBase):
         space_id: str,
         on_progress: Optional[ProgressCallback] = None,
         language_directive: Optional[LanguageDirective] = None,
+        model_override: Optional[str] = None,
     ):
-        super().__init__(log_prefix="[space_overview]")
+        super().__init__(log_prefix="[space_overview]", model_override=model_override)
         self.space_id = space_id
         self.on_progress = on_progress
         self.language_directive = language_directive or resolve_language_directive(None)

@@ -13,6 +13,11 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- Model choice per space: `PUT /api/spaces/{space_id}/settings` stores one of the allowed models
+  (`CODEKB_LLM_ALLOWED_MODELS`) for a space, or clears it with `null`; an id that is not allowed
+  answers `400`. The space's refreshes and overview generation use it, `GET /api/spaces/{space_id}/status`
+  returns it as `model_id`, and the change is audited as `space.settings.model`. See
+  [Configuration](docs/configuration.md#choosing-a-model-for-a-space).
 - Space-level ignore patterns: `GET /api/spaces/{space_id}/ignore-patterns` lists the deployment,
   repository and space patterns, and `PUT` replaces the space list for users who can change the
   space. Invalid lines answer `422` with their positions and nothing is saved; the change is

@@ -228,6 +228,12 @@
     ]
   ],
   [
+    "/api/spaces/{space_id}/settings",
+    [
+      "PUT"
+    ]
+  ],
+  [
     "/api/spaces/{space_id}/status",
     [
       "GET"

@@ -20,7 +20,7 @@ from strands.models.bedrock import BedrockModel
 from ..core.config import require_config
 from ..core.llm_settings import Workload
 from ..core.model_client import strands_model
-from ..core.llm_settings import resolve as resolve_llm_settings
+from ..core.llm_settings import resolve_space_model
 from ..core.logging_utils import get_logger
 from ..core.token_usage import TokenUsage, from_strands_metrics, workload_record
 from .mermaid_utils import normalize_markdown_mermaid
@@ -71,15 +71,16 @@ class OverviewGeneratorBase:
     live here.
     """
 
-    def __init__(self, *, log_prefix: str) -> None:
+    def __init__(self, *, log_prefix: str, model_override: str | None = None) -> None:
         """
         Args:
             log_prefix: Bracketed tag prepended to this generator's log lines,
                 e.g. ``"[space_overview]"``.
+            model_override: The model the space chose; None uses the deployment default.
         """
         self._log_prefix = log_prefix
 
-        self._llm = resolve_llm_settings(Workload.OVERVIEW)
+        self._llm = resolve_space_model(Workload.OVERVIEW, model_override)
         self._bedrock_model_id = self._llm.model_id
         if not self._bedrock_model_id:
             raise ValueError("No model configured for overview (CODEKB_BEDROCK_MODEL_ID)")

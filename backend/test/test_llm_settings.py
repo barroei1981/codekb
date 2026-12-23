@@ -18,6 +18,7 @@ from src.core.llm_settings import (
     anthropic_request_fields,
     max_tokens_error,
     resolve,
+    resolve_space_model,
     settings_error_from_bedrock,
 )
 from src.core.logging_utils import ConfigurationError
@@ -970,6 +971,24 @@ class TestModelOverride:
         with pytest.raises(ModelNotAllowed):
             resolve(Workload.SUMMARIZATION, HAIKU_55)
         assert resolve(Workload.SUMMARIZATION, SONNET_55).model_id == SONNET_55
+
+    def test_a_stored_model_that_left_the_list_fails_the_run(self, load):
+        load()
+
+        with pytest.raises(ConfigurationError) as refused:
+            resolve_space_model(Workload.SUMMARIZATION, HAIKU_55)
+
+        assert str(refused.value) == f"[settings] model '{HAIKU_55}' is no longer allowed"
+
+    def test_a_stored_model_that_is_still_allowed_is_used(self, load):
+        load(CODEKB_LLM_ALLOWED_MODELS=HAIKU_55)
+
+        assert resolve_space_model(Workload.SUMMARIZATION, HAIKU_55).model_id == HAIKU_55
+
+    def test_no_stored_model_resolves_the_default(self, load):
+        load()
+
+        assert resolve_space_model(Workload.SUMMARIZATION, None) == resolve(Workload.SUMMARIZATION)
 
     def test_every_workload_default_stays_allowed(self, load):
         load(CODEKB_LLM_ALLOWED_MODELS=HAIKU_55, CODEKB_CHAT_MODEL_ID=SONNET_55)
