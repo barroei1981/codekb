@@ -12,6 +12,7 @@ import uuid
 from pathlib import Path
 from typing import List, Set, Optional, Iterator, Dict, Any, Pattern, Union
 from .config import get_config, require_config
+from .link_resolver import LinkResolver, SkippedLink
 from .logging_utils import get_logger, ErrorContext
 from .path_patterns import IgnorePatternSet, _glob_to_regex
 
@@ -94,6 +95,9 @@ class FileScanner:
         # Populated by scan_directory: language name -> count of files skipped
         # because CodeKB has no parser for that language.
         self.skipped_files: Dict[str, int] = {}
+        # Populated by scan_directory: the symbolic links not analysed at their own path.
+        self.skipped_links: List[SkippedLink] = []
+        self._extracted_links: List[SkippedLink] = []
 
         # Per-language generated-file patterns from the config. A language
         # carrying no list gets an empty one, which excludes nothing, so a
@@ -130,6 +134,10 @@ class FileScanner:
         """
         self.available_languages = set(languages) if languages is not None else None
 
+    def report_extracted_links(self, links: List[SkippedLink]) -> None:
+        """Add to every scan's report the links that extraction never created on disk."""
+        self._extracted_links = list(links)
+
     def scan_directory(self, directory_path: Path) -> List[Path]:
         """
         Recursively scan directory for source code files.
@@ -158,7 +166,10 @@ class FileScanner:
 
             logger.info(f"Scanning directory: {directory_path}")
 
-            for file_path in self._walk_directory(directory_path):
+            resolver = LinkResolver(
+                directory_path, max_links=require_config("analysis.max_symlinks")
+            )
+            for file_path in self._walk_directory(directory_path, resolver):
                 generated_language = self.generated_language_for(file_path)
                 if generated_language:
                     generated_files[generated_language] = (
@@ -186,6 +197,8 @@ class FileScanner:
                         skipped_files[language] = skipped_files.get(language, 0) + 1
 
             self.skipped_files = skipped_files
+            self.skipped_links = [*self._extracted_links, *resolver.skipped]
+            resolver.log_summary()
             self.generated_files = generated_files
             total_skipped = sum(skipped_files.values())
             total_generated = sum(generated_files.values())
@@ -303,7 +316,7 @@ class FileScanner:
 
         return None
 
-    def _walk_directory(self, directory_path: Path) -> Iterator[Path]:
+    def _walk_directory(self, directory_path: Path, resolver: LinkResolver) -> Iterator[Path]:
         """
         Walk directory tree yielding file paths.
 
@@ -311,8 +324,13 @@ class FileScanner:
             directory_path: Directory to walk
 
         Yields:
-            File paths in the directory tree
+            File paths in the directory tree, symbolic links left out
         """
+
+        def is_walked(rel_posix: str) -> bool:
+            is_dir = (directory_path / rel_posix).is_dir()
+            return not self._ignore_set.decide(rel_posix, is_dir=is_dir)
+
         try:
             for current_root, dirs, files in os.walk(directory_path):
                 root_path = Path(current_root)
@@ -328,11 +346,20 @@ class FileScanner:
                     )
                 ]
 
+                # os.walk lists a linked directory but never descends it.
+                for dir_name in dirs:
+                    if os.path.islink(root_path / dir_name):
+                        resolver.decide(root_path / dir_name, will_walk=is_walked)
+
                 # Yield files that pass initial filters
                 for file_name in files:
                     file_path = root_path / file_name
-                    if not self._is_excluded(file_path, directory_path, is_dir=False):
-                        yield file_path
+                    if self._is_excluded(file_path, directory_path, is_dir=False):
+                        continue
+                    if os.path.islink(file_path):
+                        resolver.decide(file_path, will_walk=is_walked)
+                        continue
+                    yield file_path
 
         except PermissionError as e:
             logger.warning(f"Permission denied accessing directory: {directory_path}")

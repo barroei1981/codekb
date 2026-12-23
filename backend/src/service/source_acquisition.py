@@ -15,6 +15,7 @@ from .errors import ServiceError
 from .git_access import _GIT_SUBPROCESS_ENV, build_git_env
 from .git_url_policy import validate_git_url
 from .upload_intake import _is_git_dir_member
+from ..core.link_resolver import MAX_REPORTED_LINKS, is_unsafe_link_member
 from .zip_extraction import extract_zip_flattening_single_root
 
 if TYPE_CHECKING:
@@ -40,7 +41,9 @@ class SourceAcquisition:
                 tar.add(
                     source_dir,
                     arcname=".",
-                    filter=lambda ti: None if _is_git_dir_member(ti.name) else ti,
+                    filter=lambda ti: None
+                    if _is_git_dir_member(ti.name) or is_unsafe_link_member(source_dir, ti)
+                    else ti,
                 )
             bucket = self.kb_manager._get_s3_bucket()
             key = self._facade._source_s3_key(space_id)
@@ -297,7 +300,7 @@ class SourceAcquisition:
         zip_path = source_dir.parent / f"{space_id}-upload.zip"
         try:
             zip_path.write_bytes(zip_bytes)
-            extract_zip_flattening_single_root(
+            skipped_links = extract_zip_flattening_single_root(
                 zip_path, source_dir, self._facade._max_extract_bytes()
             )
         except (zipfile.BadZipFile, ValueError) as e:
@@ -316,7 +319,20 @@ class SourceAcquisition:
         finally:
             zip_path.unlink(missing_ok=True)
 
-        self._facade._update_pipeline_status(space_id, "ANALYZING", "extract", "completed")
+        # Extraction never creates a link, so the scan cannot find these on disk.
+        self._facade._update_pipeline_status(
+            space_id,
+            "ANALYZING",
+            "extract",
+            "completed",
+            extra={
+                "upload_skipped_links": [
+                    link._asdict() for link in skipped_links[:MAX_REPORTED_LINKS]
+                ]
+            }
+            if skipped_links
+            else None,
+        )
         logger.info(f"[worker] Extracted upload to {source_dir}")
 
         self._upload_source_archive(space_id, source_dir)

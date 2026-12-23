@@ -175,6 +175,8 @@ analysis:
 
   max_file_size_mb: 10
   max_files_per_directory: 10000
+  # Symbolic links resolved in one scan or zip; the rest are skipped and reported
+  max_symlinks: 10000
 
   # Maximum syntax-tree depth allowed
   max_ast_depth: 500

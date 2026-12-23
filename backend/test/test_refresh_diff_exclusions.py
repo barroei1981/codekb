@@ -5,6 +5,7 @@ refresh filters the git diff with the patterns recorded in the space's status.
 Historical spaces, which have none recorded, use the legacy default.yaml list.
 """
 
+import os
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -120,3 +121,27 @@ def test_refresh_records_what_the_codekbignore_contributed(tmp_path):
     extra = completed.kwargs["extra"]
     assert extra["repository_ignore_patterns"] == ["generated/"]
     assert [error["line"] for error in extra["ignore_file_errors"]] == [2]
+
+
+def test_changed_symlink_not_opened_by_refresh(tmp_path):
+    """An added link is dropped; a file that became one has its components removed."""
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "app.py").write_text("x = 1\n")
+    (tmp_path / "generated").mkdir()
+    os.symlink("/etc/hosts", tmp_path / "generated" / "api.py")
+    os.symlink("/etc/hosts", tmp_path / "generated" / "keep.py")
+
+    orch = _run_diff_in(tmp_path, {})
+    assert [(fc.path, fc.change_type) for fc in orch._file_changes] == [
+        ("src/app.py", ChangeType.ADDED)
+    ]
+
+    orch.git_ops.diff_name_status.return_value = [
+        FileChange("generated/api.py", ChangeType.MODIFIED),
+        FileChange("generated/gone.py", ChangeType.REMOVED),
+    ]
+    orch._step_refresh_diff()
+    assert [(fc.path, fc.change_type) for fc in orch._file_changes] == [
+        ("generated/api.py", ChangeType.REMOVED),
+        ("generated/gone.py", ChangeType.REMOVED),
+    ]

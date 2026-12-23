@@ -114,6 +114,8 @@ class AnalysisStatus(BaseModel):
     business_context: dict | None = None
     omit_low_business_relevance: bool | None = None
     statistics: dict | None = None
+    # Symbolic links not analysed at their own path; absent when there were none.
+    skipped_link_count: int | None = None
     # Per-operation Bedrock token consumption (e.g. {"space_creation": {...}}).
     # Cost is not computed here — pricing_url points to AWS Bedrock pricing.
     token_usage: dict | None = None

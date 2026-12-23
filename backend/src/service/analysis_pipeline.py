@@ -193,6 +193,7 @@ class AnalysisPipeline:
             if step_status != "in_progress":
                 _checkpoint(control, "business_context")
 
+        extracted_links = (self._facade._read_status(space_id) or {}).get("upload_skipped_links")
         ctx = self._facade.orchestrator.analyze_space(
             source_dir,
             space_id,
@@ -200,6 +201,7 @@ class AnalysisPipeline:
             on_business_context_status=_on_business_context_status,
             persisted_source_root=self._facade.source_provider.cache_path(space_id),
             prior_business_context=prior_business_context,
+            extracted_links=extracted_links,
         )
         _checkpoint(control, "analyze")
         component_count = ctx.knowledge_base.get_component_count()
@@ -437,6 +439,11 @@ class AnalysisPipeline:
             "exclude_patterns": list(require_config("analysis.exclude_patterns")),
             **ctx.ignore_status,
             "vector_count": summary_stats["total_analyzed"] if summary_stats else 0,
+            **(
+                {"skipped_link_count": kb.analysis_metadata["skipped_link_count"]}
+                if kb.analysis_metadata.get("skipped_link_count")
+                else {}
+            ),
             "pipeline_steps": pipeline_steps,
             "updated_at": datetime.now(timezone.utc).isoformat(),
             **source_metadata,

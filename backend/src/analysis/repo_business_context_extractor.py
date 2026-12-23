@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, Iterable, List
 
+from ..core.link_resolver import LinkResolver
 from ..core.config import require_config
 from ..core.llm_settings import (
     Workload,
@@ -175,9 +176,12 @@ Rules:
 
     def _read_repo_docs(self, source_directory: Path) -> str:
         snippets: list[str] = []
+        resolver = LinkResolver(source_directory)
         try:
             for path in sorted(source_directory.rglob("*")):
-                if not path.is_file() or path.name.lower() not in self._DOC_NAMES:
+                if path.name.lower() not in self._DOC_NAMES:
+                    continue
+                if not resolver.is_regular_inside_root(path) or not path.is_file():
                     continue
                 try:
                     rel = path.relative_to(source_directory)

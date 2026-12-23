@@ -202,6 +202,8 @@
         },
         "skipped_file_count": 0,
         "skipped_files": {},
+        "skipped_link_count": 0,
+        "skipped_links": [],
         "source_directory": "<tmp>/<space-id>",
         "supported_languages": [
           "c",

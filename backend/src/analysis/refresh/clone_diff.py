@@ -7,10 +7,11 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from ...core.link_resolver import LinkResolver, skip_metadata
 from ...core.codekb_ignore import ignore_set_for_refresh
 from ...core.file_utils import FileScanner, discard_directory
 from ...core.logging_utils import get_logger
-from ...core.models import ChangeType, Component
+from ...core.models import ChangeType, FileChange, Component
 from ..errors import GitCommandError, RefreshFailed
 from ..git_ops import redact_git_url
 
@@ -222,6 +223,20 @@ def step_remediate_depth(ctx: RefreshContext) -> None:
     )
 
 
+def _without_links(clone_dir: Path, file_changes: list[FileChange]) -> list[FileChange]:
+    """Keep the parse away from links; a file that became one has its components removed."""
+    resolver = LinkResolver(clone_dir)
+    kept: list[FileChange] = []
+    for change in file_changes:
+        if change.change_type == ChangeType.REMOVED or resolver.is_regular_inside_root(
+            clone_dir / change.path
+        ):
+            kept.append(change)
+        elif change.change_type == ChangeType.MODIFIED:
+            kept.append(FileChange(path=change.path, change_type=ChangeType.REMOVED))
+    return kept
+
+
 def step_refresh_diff(ctx: RefreshContext) -> None:
     """Compute file-level changes between the prior and new commits.
 
@@ -282,6 +297,7 @@ def step_refresh_diff(ctx: RefreshContext) -> None:
     # life, so filter the diff with those, not with the current config.
     scanner = ctx._space_scanner()
     file_changes = [fc for fc in file_changes if not scanner.is_excluded_path(fc.path)]
+    file_changes = _without_links(clone_dir, file_changes)
 
     # Classify files by change type
     added_count = sum(1 for fc in file_changes if fc.change_type == ChangeType.ADDED)
@@ -369,13 +385,11 @@ def whole_tree_totals(
         language = scanner.detect_language(path)
         if language:
             detected.add(language)
-    skipped = dict(scanner.skipped_files)
     return {
         "files_analyzed": files_analyzed,
         "total_components": len(components),
         "total_lines": total_lines,
         "languages_detected": sorted(detected),
-        "skipped_files": skipped,
-        "skipped_file_count": sum(skipped.values()),
+        **skip_metadata(scanner),
         "unparsed_files": sorted(unparsed),
     }

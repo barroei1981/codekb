@@ -73,6 +73,7 @@ For sign-in settings, see [Deploying to AWS → Sign-in](deployment.md#sign-in).
 | `CODEKB_OVERVIEW_GENERATION_ENABLED` | `true` | You want to stop users generating Space and Hyperspace Overviews |
 | `CODEKB_BUSINESS_RELEVANCE_ENABLED` | `true` | You want every function described. New spaces can't turn on "Omit low business relevance", and spaces that already have it are refreshed without scoring |
 | `CODEKB_AGENT_HOPPER_ENABLED` | `true` | You want to turn off Agent Hopper, the web chat (both chat and impact analysis). MCP tools are unaffected |
+| `CODEKB_MAX_SYMLINKS` | `10000` | Symbolic links resolved per scan or upload; the rest are skipped and reported. See [Symbolic links](#symbolic-links) |
 | `CODEKB_EXCLUDE_PATTERNS_EXTRA` | unset | You want to skip more files, e.g. `*.min.js,vendor/`. See [the FAQ](faq.md#how-do-exclusion-patterns-work) |
 | `CODEKB_SUMMARIZATION_CONCURRENCY` | `40` in `.env.example`, `1` if unset | Analysis is slow (raise it) or Bedrock throttles (lower it) |
 | `CODEKB_PIPELINE_POOL_SIZE` | `32` | Background jobs one process runs at once. Further job requests get HTTP 429. Lower it if memory runs out |
@@ -93,6 +94,15 @@ For sign-in settings, see [Deploying to AWS → Sign-in](deployment.md#sign-in).
 Audit entries and saved chats hold personal data, so both have a retention period. Once a day, one replica runs the retention job at the time in `CODEKB_RETENTION_RUN_AT_UTC`. It deletes every audit day that is older than `CODEKB_AUDIT_RETENTION_DAYS` and every chat that was last updated more than `CODEKB_CHATS_RETENTION_DAYS` days ago. The job is the only way audit entries are removed. If a replica stops mid-run, the next day's run deletes whatever is still past its period.
 
 The knowledge-base bucket is versioned. A deleted entry or chat therefore stays readable as a noncurrent version until a lifecycle rule expires it. The reference deployment expires noncurrent versions under `audit/` and `chats/` after one day; for a reused bucket, see [Reuse existing storage](deployment.md#reuse-existing-storage-or-a-user-pool).
+
+## Symbolic links
+
+A link is never followed out of the repository or the uploaded zip, and a zip
+upload never creates a link on disk. A link whose target is inside the source is
+not analysed again: the target is analysed at its own path. Every link is listed
+with a reason (`alias`, `outside_root`, `loop`, `broken`, `target_excluded`,
+`too_many_links`) in the knowledge base metadata (`skipped_links`, at most 1,000
+entries), and the space status reports `skipped_link_count`.
 
 ## Per-repository exclusions (`.codekbignore`)
 
