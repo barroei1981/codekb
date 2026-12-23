@@ -37,6 +37,9 @@ analysis:
     kotlin:
       extensions: [".kt", ".kts"]
       parser: "tree-sitter-kotlin"
+    scala:
+      extensions: [".scala", ".sc"]
+      parser: "tree-sitter-scala"
     go:
       extensions: [".go"]
       parser: "tree-sitter-go"
@@ -75,8 +78,6 @@ analysis:
   unsupported_languages:
     swift:
       extensions: [".swift"]
-    scala:
-      extensions: [".scala", ".sc"]
     objective-c:
       extensions: [".m", ".mm"]
     perl:

@@ -18,6 +18,7 @@ from .php_parser import PhpParser
 from .ruby_parser import RubyParser
 from .terraform_parser import TerraformParser
 from .dart_parser import DartParser
+from .scala_parser import ScalaParser
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +41,7 @@ class ParserFactory:
         "ruby": RubyParser,
         "terraform": TerraformParser,
         "dart": DartParser,
+        "scala": ScalaParser,
     }
 
     @classmethod

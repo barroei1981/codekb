@@ -38,6 +38,7 @@ dependencies = [
     # Only release on PyPI, and it lags the language; see docs/languages.md for what
     # it cannot parse.
     "tree-sitter-dart==0.1.0",
+    "tree-sitter-scala>=0.26.15",
     "pyyaml>=6.0",
     "boto3[crt]>=1.28.0",
     "python-dotenv>=1.0.0",

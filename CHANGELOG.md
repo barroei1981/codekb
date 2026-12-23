@@ -13,6 +13,12 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- Scala sources (`.scala`, `.sc`) are analysed: classes, traits, objects, enums, methods and
+  their calls. Existing spaces pick the files up at their next refresh.
+- Azure DevOps Services as a Git provider, with `azure_devops` in
+  `CODEKB_GIT_CREDENTIALS_PROVIDERS` for private repositories.
+- Symbolic links are followed once inside the source and otherwise skipped and reported
+  (`skipped_link_count` in the space status); zip uploads that hold links are accepted.
 - Space history: every successful analysis and refresh records one size point (time,
   commit, component counts by type and language, files, lines and call-graph entries),
   and `GET /api/spaces/{id}/trend` returns a readable space's points oldest first.
