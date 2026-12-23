@@ -29,7 +29,6 @@
     "backend/src/service/source_provider.py": 692,
     "backend/src/core/tree_sitter_wrapper.py": 680,
     "backend/src/vector/space_overview_generator.py": 675,
-    "backend/src/core/file_utils.py": 672,
     "backend/src/analysis/code_analyzer.py": 654
   }
 }

@@ -171,6 +171,11 @@ infrastructure together.
   `resume_source_unavailable` and no model call. The new setting `analysis.resume.enabled`
   (`CODEKB_ANALYSIS_RESUME_ENABLED`, default `true`) switches the resume off. Nothing starts a
   resume yet: the sweeper for expired locks follows separately.
+- A repository can exclude paths from analysis with a `.codekbignore` file at its
+  root. It uses the syntax of the existing exclusion patterns and adds `!` to
+  re-include a file under an excluded directory. Analysis and refresh both read it,
+  and the space status records the accepted lines and the rejected ones. See
+  [Configuration](docs/configuration.md#per-repository-exclusions-codekbignore).
 
 ### Fixed
 - A refresh that a user stopped is recorded in the audit log as `failed` (with the stop

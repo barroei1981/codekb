@@ -2,7 +2,7 @@
 
 import time
 from pathlib import Path
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable, Dict, Any
 
 from ..catalog.component_catalog import ComponentCatalog, SimpleBusinessBehaviorAnalyzer
@@ -10,6 +10,7 @@ from ..flow.flow_analyzer import FlowAnalyzer
 from .business_relevance_analyzer import BusinessRelevanceAnalyzer
 from .repo_business_context_extractor import RepoBusinessContextExtractor
 from ..persistence.knowledge_base_manager import KnowledgeBaseManager
+from ..core.codekb_ignore import ignore_set_for_space, ignore_status_fields
 from ..core.models import KnowledgeBase, ComponentType
 from ..core.logging_utils import get_logger
 from ..core.token_usage import TokenUsage
@@ -40,6 +41,8 @@ class AnalysisContext:
     # from, and when it was last checked against S3 (the version-check clock).
     etag: str | None = None
     checked_at: float = 0.0
+    # The .codekbignore fields a fresh analysis records in status.json.
+    ignore_status: Dict[str, Any] = field(default_factory=dict)
 
 
 class AnalysisOrchestrator:
@@ -180,7 +183,7 @@ class AnalysisOrchestrator:
         catalog = ComponentCatalog(
             SimpleBusinessBehaviorAnalyzer() if business_behavior_enabled else None
         )
-        analyzer = CodeAnalyzer(catalog)
+        analyzer = CodeAnalyzer(catalog, exclude_patterns=ignore_set_for_space({}, directory))
 
         logger.info(f"[analyze_space] Analyzing directory: {directory}")
         t0 = time.perf_counter()
@@ -316,6 +319,7 @@ class AnalysisOrchestrator:
         # Initialize context
         context = self._initialize_context(knowledge_base)
         context.statistics["directory"] = str(directory)
+        context.ignore_status = ignore_status_fields(directory, space_id)
 
         return context
 
