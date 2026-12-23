@@ -8,10 +8,8 @@ from __future__ import annotations
 
 import threading
 import time
-from collections import Counter, deque
-from collections.abc import Iterable
+from collections import deque
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, Field, model_validator
@@ -19,10 +17,11 @@ from pydantic import BaseModel, Field, model_validator
 from ..analysis.orchestrator import AnalysisContext
 from ..core.config import get_config, require_config
 from ..core.logging_utils import get_logger
-from ..core.models import SPACE_SEP, Component, ComponentType, derive_display_name
-from ..flow.flow_language import split_by_language_family
+from ..core.models import SPACE_SEP, Component, derive_display_name
 from ..flow.member_references import RECORDS_KEY
 from .errors import SpaceNotFoundError
+from .insight_reachability import ReachabilityQueries
+from .insight_shared import LINK_BASIS, components_by_path, components_with_shared_names
 from .unified_diff import ChangedBlock, ChangedFile, parse
 
 if TYPE_CHECKING:
@@ -32,7 +31,6 @@ logger = get_logger(__name__)
 
 SCHEMA_VERSION = 1
 MAX_DIFF_BYTES = 2 * 1024 * 1024
-LINK_BASIS = "inferred_from_source_names"
 LIMITATIONS = (
     "Every link is inferred from names in the source; none was observed at run time.",
     "Calls made by reflection, dynamic dispatch, callbacks, events, configuration or over the "
@@ -42,7 +40,6 @@ LIMITATIONS = (
     "were not examined.",
     "Calls from one space into another are not followed.",
 )
-_CALLABLE_TYPES = (ComponentType.FUNCTION, ComponentType.METHOD)
 
 
 class ImpactRequest(BaseModel):
@@ -74,7 +71,7 @@ class _SpaceTargets:
         self.matched_by.setdefault(component_id, set()).add(how)
 
 
-class InsightQueries:
+class InsightQueries(ReachabilityQueries):
     """Read-only questions about the call graph, cached with the space's context."""
 
     def __init__(self, facade: "CodeKBService") -> None:
@@ -126,7 +123,7 @@ class InsightQueries:
             matches.append(match)
             if not match.matched_by:
                 continue
-            shared_names = _components_with_shared_names(context)
+            shared_names = components_with_shared_names(context)
             targets.extend(
                 {
                     "space_id": space_id,
@@ -197,7 +194,7 @@ class InsightQueries:
     ) -> _SpaceTargets:
         match = _SpaceTargets()
         components = context.catalog.get_all_components()
-        by_path = _components_by_path(context, components)
+        by_path = components_by_path(context, components)
         match.indexed_paths = set(by_path)
 
         for path in request.files or ():
@@ -229,16 +226,22 @@ class InsightQueries:
         self, context: AnalysisContext, target_ids: list[str], max_depth: int
     ) -> tuple[dict[str, Any], bool]:
         key = ("impact", tuple(target_ids), max_depth)
-        with self._cache_lock:
-            cached = context.insight_cache.get(key)
+        cached = self._cached(context, key)
         if cached is not None:
             return cached, True
         walk = _walk_callers(context, target_ids, max_depth)
+        self._store(context, key, walk)
+        return walk, False
+
+    def _cached(self, context: AnalysisContext, key: tuple) -> Any:
+        with self._cache_lock:
+            return context.insight_cache.get(key)
+
+    def _store(self, context: AnalysisContext, key: tuple, value: Any) -> None:
         with self._cache_lock:
             while len(context.insight_cache) >= int(get_config("insight.cache_entries_per_space")):
                 context.insight_cache.pop(next(iter(context.insight_cache)))
-            context.insight_cache[key] = walk
-        return walk, False
+            context.insight_cache[key] = value
 
 
 def _display_name(component: Component) -> str:
@@ -248,34 +251,6 @@ def _display_name(component: Component) -> str:
         parent_component=component.parent_component,
         accessor_kind=component.attributes.accessor_kind,
     )
-
-
-def _components_by_path(
-    context: AnalysisContext, components: Iterable[Component]
-) -> dict[str, list[Component]]:
-    root = Path(context.knowledge_base.source_directory)
-    by_path: dict[str, list[Component]] = {}
-    for component in components:
-        path = Path(component.file_path)
-        relative = path.relative_to(root) if path.is_relative_to(root) else path
-        by_path.setdefault(relative.as_posix(), []).append(component)
-    return by_path
-
-
-def _components_with_shared_names(context: AnalysisContext) -> set[str]:
-    """Components whose name another one of a reachable language also has.
-
-    A call names its target, so a link to (or missing from) any of them may belong to another.
-    """
-    shared: set[str] = set()
-    for family in split_by_language_family(context.catalog.get_all_components()):
-        keys = {
-            component.id: (component.type in _CALLABLE_TYPES, component.get_simple_name())
-            for component in family
-        }
-        counts = Counter(keys.values())
-        shared.update(component_id for component_id, key in keys.items() if counts[key] > 1)
-    return shared
 
 
 def _overlaps(component: Component, lines: tuple[int, int]) -> bool:

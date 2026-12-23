@@ -412,6 +412,34 @@ Settings of the [impact report](mcp.md#reading-an-impact-report).
 | --- | --- | --- |
 | `insight.max_results` (`CODEKB_INSIGHT_MAX_RESULTS`) | `2000` | Reports should list fewer or more affected components. A longer one is marked truncated |
 | `insight.cache_entries_per_space` | `64` | Memory of repeated reports matters |
+| `insight.coverage_max_depth` (`CODEKB_INSIGHT_COVERAGE_MAX_DEPTH`) | `10` | Tests reach the code they exercise through longer or shorter call chains |
+
+### Unreachable components and test coverage
+
+`GET /api/spaces/{space_id}/unreachable` lists callables that no entry point leads to, and
+`GET /api/spaces/{space_id}/test-coverage` the tests that lead to each callable. Both read the
+inferred call graph, so neither proves that code is dead or untested.
+
+- Entry points are recognized from the declaration lines: routes and handlers of common Python,
+  Java, Kotlin, NestJS, Express and Rails frameworks, tests, `main`, public exports and names
+  used at module level. A handler of another framework is listed although it is used.
+- Each unreachable item carries `caveats` that say why to doubt it. The response headers say
+  when the list is truncated, the source could not be read, or a language was not evaluated
+  (SQL, Terraform, CloudFormation, JCL and COBOL).
+- "Covered" means that a test leads there in the graph. No test is run.
+
+The default exclusions drop `test/`, `tests/` and `__tests__/`, so those tests are not indexed
+and coverage answers `tests_indexed: false`. To index them, add these lines to the repository's
+[`.codekbignore`](#per-repository-exclusions-codekbignore) and refresh the space. A line that
+names only the directory, such as `!tests/`, does not bring its files back.
+
+```text
+!**/test/**
+!**/tests/**
+!**/__tests__/**
+```
+
+Indexed tests are also summarized and embedded, which adds model cost.
 
 ## Logs
 

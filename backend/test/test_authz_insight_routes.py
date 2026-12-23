@@ -11,6 +11,7 @@ from src.api.app import authz_exception_handler
 from src.api.routes import insight
 from src.authz.errors import AuthzError, CredentialExpired, ReadDenied
 from src.service.codekb_service import SpaceNotFoundError
+from src.service.insight_reachability import Unreachable
 from src.service.unified_diff import DiffError
 
 HYPERSPACE = {"hyperspace_id": "h1", "space_ids": ["open", "secret"]}
@@ -99,3 +100,27 @@ def test_bad_requests_are_refused(service, client, body, status):
         response = client.post("/api/spaces/s1/impact", json=body)
 
     assert response.status_code == status
+
+
+@pytest.mark.parametrize("route", ["unreachable", "test-coverage"])
+def test_reachability_routes_require_read(service, client, route):
+    with patch("src.api.gates.repo_access.can_read", side_effect=ReadDenied()):
+        response = client.get(f"/api/spaces/s1/{route}")
+
+    assert response.status_code == 401
+    assert service.insight.method_calls == []
+
+
+def test_unreachable_says_what_it_rests_on_in_headers(service, client):
+    service.insight.unreachable.return_value = Unreachable(
+        [{"component": "s1::a"}], True, True, ["sql"]
+    )
+    with patch("src.api.gates.repo_access.can_read", return_value=None):
+        response = client.get("/api/spaces/s1/unreachable?limit=1")
+
+    assert response.json() == [{"component": "s1::a"}]
+    assert response.headers["X-CodeKB-Link-Basis"] == "inferred_from_source_names"
+    assert response.headers["X-CodeKB-Truncated"] == "true"
+    assert response.headers["X-CodeKB-Source-Unavailable"] == "true"
+    assert response.headers["X-CodeKB-Not-Evaluated"] == "sql"
+    service.insight.unreachable.assert_called_once_with("s1", 1)

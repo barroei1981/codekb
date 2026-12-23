@@ -242,6 +242,9 @@ insight:
   max_results: 2000
   # Walks of the call graph kept with each cached space context.
   cache_entries_per_space: 64
+  # How many calls a test is followed when mapping which tests reach a component.
+  # Override: CODEKB_INSIGHT_COVERAGE_MAX_DEPTH.
+  coverage_max_depth: 10
 
 # Refresh — continuing an interrupted refresh
 refresh:

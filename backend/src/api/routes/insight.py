@@ -1,17 +1,21 @@
-"""Insight REST routes: what a change can reach.
+"""Insight REST routes: what a change can reach, what nothing reaches and what tests reach.
 
 POST /spaces/{id}/impact       — change impact in one space
 POST /hyperspaces/{id}/impact  — change impact in the readable member spaces
+GET  /spaces/{id}/unreachable  — callables no entry point leads to
+GET  /spaces/{id}/test-coverage — tests that lead to each callable
 """
 
 import asyncio
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
 from ...authz import repo_access
 from ...authz.startup import require_authorization
 from ...service.codekb_service import CodeKBService, HyperspaceNotFoundError, SpaceNotFoundError
 from ...service.insight_queries import MAX_DIFF_BYTES, ImpactRequest
+from ...service.insight_reachability import DEFAULT_LIMIT
+from ...service.insight_shared import LINK_BASIS
 from ...service.unified_diff import DiffError
 from ..auth import current_auth_context, require_current_user
 from ..gates import gate_read
@@ -75,3 +79,41 @@ async def hyperspace_impact(request: Request, hyperspace_id: str, body: ImpactRe
         raise HTTPException(status_code=404, detail=f"Hyperspace not found: {hyperspace_id}")
     except DiffError as e:
         raise HTTPException(status_code=422, detail=str(e))
+
+
+@router.get("/{space_id}/unreachable")
+async def unreachable_components(
+    request: Request,
+    response: Response,
+    space_id: str,
+    limit: int = Query(DEFAULT_LIMIT, ge=1, le=5000),
+    _authz: None = Depends(gate_read),
+) -> list[dict]:
+    """Callables no entry point leads to in the inferred call graph."""
+    require_current_user(request)
+    try:
+        result = await asyncio.to_thread(
+            CodeKBService.instance().insight.unreachable, space_id, limit
+        )
+    except SpaceNotFoundError:
+        raise HTTPException(status_code=404, detail=f"Space not found: {space_id}")
+    response.headers["X-CodeKB-Link-Basis"] = LINK_BASIS
+    if result.truncated:
+        response.headers["X-CodeKB-Truncated"] = "true"
+    if result.source_unavailable:
+        response.headers["X-CodeKB-Source-Unavailable"] = "true"
+    if result.not_evaluated:
+        response.headers["X-CodeKB-Not-Evaluated"] = ",".join(result.not_evaluated)
+    return result.items
+
+
+@router.get("/{space_id}/test-coverage")
+async def test_coverage(
+    request: Request, space_id: str, _authz: None = Depends(gate_read)
+) -> dict:
+    """The tests that lead to each callable in the inferred call graph."""
+    require_current_user(request)
+    try:
+        return await asyncio.to_thread(CodeKBService.instance().insight.test_coverage, space_id)
+    except SpaceNotFoundError:
+        raise HTTPException(status_code=404, detail=f"Space not found: {space_id}")

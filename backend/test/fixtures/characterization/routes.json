@@ -300,7 +300,19 @@
     ]
   ],
   [
+    "/api/spaces/{space_id}/test-coverage",
+    [
+      "GET"
+    ]
+  ],
+  [
     "/api/spaces/{space_id}/trend",
+    [
+      "GET"
+    ]
+  ],
+  [
+    "/api/spaces/{space_id}/unreachable",
     [
       "GET"
     ]
