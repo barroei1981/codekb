@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import createWrapper from '@cloudscape-design/components/test-utils/dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -10,6 +11,7 @@ const apiMock = vi.hoisted(() => ({
   listSpaces: vi.fn(),
   listHyperspaces: vi.fn(),
   getConfig: vi.fn(),
+  listChats: vi.fn(async () => []),
 }));
 
 vi.mock('../../src/api/client', async (importOriginal) => ({
@@ -31,7 +33,11 @@ function streamedReply(done: Record<string, unknown>) {
 
 async function openChat() {
   const user = userEvent.setup();
-  render(<AgentChat />);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <AgentChat />
+    </QueryClientProvider>
+  );
   const scope = page().findMultiselect()!;
   await user.click(scope.findTrigger().getElement());
   await user.click(await screen.findByRole('option', { name: new RegExp(t('agentChat.allSpaces')) }));

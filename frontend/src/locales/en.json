@@ -124,7 +124,9 @@
     "thinkingEllipsis": "Thinking…",
     "send": "Send message",
     "placeholderImpact": "Paste a GitHub issue URL or describe the defect/enhancement…",
-    "placeholderChat": "Ask about your codebase…"
+    "placeholderChat": "Ask about your codebase…",
+    "stop": "Stop",
+    "stoppedNote": "Stopped. The answer above is incomplete."
   },
   "globalSearch": {
     "spacesCount": "{{count}} spaces",
@@ -1186,5 +1188,17 @@
       "succeeded": "Succeeded",
       "failed": "Failed"
     }
+  },
+  "chatHistory": {
+    "title": "Past chats",
+    "empty": "No saved chats yet.",
+    "delete": "Delete",
+    "deleteLabel": "Delete {{title}}",
+    "deleteTitle": "Delete chat?",
+    "deleteBody": "\"{{title}}\" will be deleted permanently.",
+    "stoppedBadge": "Stopped",
+    "updated": "Updated {{when}}",
+    "loadError": "Saved chats could not be loaded.",
+    "deleteError": "The chat could not be deleted."
   }
 }

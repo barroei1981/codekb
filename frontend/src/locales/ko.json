@@ -122,7 +122,9 @@
     "thinkingEllipsis": "생각 중…",
     "send": "메시지 보내기",
     "placeholderImpact": "GitHub 이슈 URL을 붙여 넣거나 결함·개선 사항을 설명하세요…",
-    "placeholderChat": "코드베이스에 관해 물어보세요…"
+    "placeholderChat": "코드베이스에 관해 물어보세요…",
+    "stop": "중지",
+    "stoppedNote": "중지되었습니다. 위 답변은 일부입니다."
   },
   "globalSearch": {
     "spacesCount": "스페이스 {{count}}개",
@@ -1175,5 +1177,17 @@
       "succeeded": "성공",
       "failed": "실패"
     }
+  },
+  "chatHistory": {
+    "title": "이전 채팅",
+    "empty": "저장된 채팅이 아직 없습니다.",
+    "delete": "삭제",
+    "deleteLabel": "{{title}} 삭제",
+    "deleteTitle": "채팅을 삭제할까요?",
+    "deleteBody": "\"{{title}}\" 채팅이 영구적으로 삭제됩니다.",
+    "stoppedBadge": "중지됨",
+    "updated": "업데이트: {{when}}",
+    "loadError": "저장된 채팅을 불러오지 못했습니다.",
+    "deleteError": "채팅을 삭제하지 못했습니다."
   }
 }
