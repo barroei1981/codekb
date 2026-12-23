@@ -36,6 +36,7 @@ ROUTE_ACTIONS: dict[str, str] = {
     "remove_schedule": "space.schedule.remove",
     "put_ignore_patterns": "space.settings.ignore_patterns",
     "put_space_settings": "space.settings.model",
+    "rotate_webhook": "space.webhook.rotate",
 }
 
 

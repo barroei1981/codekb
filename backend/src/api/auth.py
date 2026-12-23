@@ -213,6 +213,7 @@ PUBLIC_PATHS: tuple[PublicPath, ...] = (
     PublicPath("/api/health", True, "load-balancer and container health check"),
     PublicPath("/.well-known/", False, "OAuth and MCP discovery metadata"),
     PublicPath("/oauth2/", False, "OAuth relay endpoints; the user authenticates at Cognito"),
+    PublicPath("/api/webhooks/", False, "authenticated by provider signature (FR-15)"),
 )
 
 

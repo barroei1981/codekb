@@ -81,15 +81,11 @@ class CodeKBService:
     construction (``CodeKBService()``) is rejected, emulating a private constructor.
     """
 
-    # A source zip is rejected when its decompressed size exceeds this multiple
-    # of the compressed-upload cap -- an effective compression-ratio ceiling
-    # (zip-bomb guard). Tied to the upload cap so the two cannot drift apart.
-    _MAX_DECOMPRESSION_RATIO = 10
-
     # The one shared instance, created lazily by instance().
     _instance: "CodeKBService | None" = None
     _constructing: bool = False
     _instance_lock: "threading.Lock" = threading.Lock()
+    _MAX_DECOMPRESSION_RATIO = UploadIntake.MAX_DECOMPRESSION_RATIO
 
     def __new__(cls, *args: object, **kwargs: object) -> "CodeKBService":
         if not cls._constructing:
@@ -346,6 +342,7 @@ class CodeKBService:
         visibility: str | None = None,
         overview_language: str | None = None,
         analysis_language: str | None = None,
+        estimate_id: str | None = None,
     ) -> dict[str, Any]:
         return self.space_runs.start_analysis(
             git_url,
@@ -358,6 +355,7 @@ class CodeKBService:
             visibility,
             overview_language,
             analysis_language,
+            estimate_id,
         )
 
     def refresh_space(
@@ -418,6 +416,7 @@ class CodeKBService:
         actor_sub: str | None = None,
         overview_language: str | None = None,
         analysis_language: str | None = None,
+        estimate_id: str | None = None,
     ) -> dict[str, Any]:
         return self.upload_intake.start_upload_analysis(
             space_id,
@@ -428,6 +427,7 @@ class CodeKBService:
             actor_sub,
             overview_language,
             analysis_language,
+            estimate_id,
         )
 
     def get_analysis_status(self, space_id: str) -> dict[str, Any]:

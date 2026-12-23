@@ -118,6 +118,8 @@ class AnalysisStatus(BaseModel):
     # Cost is not computed here — pricing_url points to AWS Bedrock pricing.
     token_usage: dict | None = None
     pricing_url: str | None = None
+    # The pre-analysis estimate the space was created with: {estimate_id, created_at, result}.
+    estimate: dict | None = None
     # Space-level Bedrock model identity ({"model_id": ..., "region": ...}).
     bedrock_model: dict | None = None
     refresh_result: RefreshResultPayload | None = None

@@ -37,6 +37,13 @@ USER_SCOPED_ROUTES: dict[tuple[str, str], str] = {
     ("/api/spaces/git-branches", "GET"): "lists branches of a remote checked against the host list",
     ("/api/spaces/upload-url", "POST"): _NEW_RESOURCE,
     ("/api/spaces/upload", "POST"): _NEW_RESOURCE,
+    ("/api/spaces/estimate/upload-url", "POST"): _NEW_RESOURCE,
+    (
+        "/api/spaces/estimate",
+        "POST",
+    ): "READ on the repository is checked in the handler by gate_repo_read",
+    ("/api/spaces/estimates/{estimate_id}", "GET"): _OWN_DATA,
+    ("/api/spaces/estimates/{estimate_id}", "DELETE"): _OWN_DATA,
     ("/api/metrics", "GET"): _SCOPED_RESULTS,
     ("/api/search", "GET"): _SCOPED_RESULTS,
     ("/api/agent/chat", "POST"): _SCOPED_AGENT,
@@ -144,6 +151,7 @@ def test_public_paths_are_exactly_listed():
         ("/api/health", True),
         ("/.well-known/", False),
         ("/oauth2/", False),
+        ("/api/webhooks/", False),
     ]
     assert all(entry.reason for entry in PUBLIC_PATHS)
 
@@ -158,6 +166,9 @@ def test_public_paths_are_exactly_listed():
         ("/.well-known", False),
         ("/oauth2/token", True),
         ("/oauth2x", False),
+        ("/api/webhooks/github/space-1", True),
+        ("/api/webhooks", False),
+        ("/api/webhookz/github/space-1", False),
         ("/api/spaces", False),
         ("/mcp", False),
         ("/", False),

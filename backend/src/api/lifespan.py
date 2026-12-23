@@ -15,6 +15,7 @@ from ..service.pipeline_pool import pipeline_pool
 from ..service.replica_jobs import PeriodicJob, ReplicaJobRunner, periodic_jobs
 from ..service.run_recovery import lease_sweeper_for, mark_runs_interrupted
 from ..service.source_provider import sweep_source_cache_scratch
+from ..service.webhooks import webhooks_of
 
 logger = logging.getLogger("codekb.api")
 
@@ -45,6 +46,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # so the first concurrent requests can't race its lazy construction (and any
     # config error surfaces here at startup rather than on the first request).
     service = CodeKBService.instance()
+    service.space_lock.follow_up_starter = webhooks_of(service).start_follow_up
 
     # Start the pipeline pool here too, so a bad CODEKB_PIPELINE_POOL_SIZE fails
     # startup rather than every job-starting request.

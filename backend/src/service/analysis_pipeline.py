@@ -432,8 +432,7 @@ class AnalysisPipeline:
             "id_scheme": getattr(kb, "id_scheme", ""),
             "created_at": kb.created_at,
             "statistics": stats,
-            # The exclusion patterns this space was created with; refresh applies
-            # them for the life of the space.
+            # The patterns this space was created with; refresh applies them for its life.
             "exclude_patterns": list(require_config("analysis.exclude_patterns")),
             **ctx.ignore_status,
             "vector_count": summary_stats["total_analyzed"] if summary_stats else 0,
@@ -464,6 +463,8 @@ class AnalysisPipeline:
                 final_data[_lang_field] = existing_status[_lang_field]
         if existing_status.get("space_overview_docs"):
             final_data["space_overview_docs"] = existing_status["space_overview_docs"]
+        if existing_status.get("estimate"):
+            final_data["estimate"] = existing_status["estimate"]
         business_context = existing_status.get("business_context") or (
             kb.analysis_metadata.get("business_context")
             if isinstance(kb.analysis_metadata, dict)

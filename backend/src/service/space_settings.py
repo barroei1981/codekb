@@ -10,7 +10,6 @@ from ..core.file_utils import LEGACY_DEFAULT_EXCLUDE_PATTERNS
 from ..core.llm_settings import ModelNotAllowed, Workload, allowed_models, resolve
 from ..core.path_patterns import PatternError, parse_ignore_lines
 from .errors import ServiceError, SpaceNotFoundError
-from .status_change import change_status
 
 if TYPE_CHECKING:
     from .codekb_service import CodeKBService
@@ -78,10 +77,8 @@ class SpaceSettings:
         if self._facade._read_status(space_id) is None:
             raise SpaceNotFoundError(space_id)
         with self._facade.space_lock.hold(space_id, "settings"):
-            change_status(
-                self._facade,
-                space_id,
-                lambda current: {**current, "space_ignore_patterns": patterns},
+            self._facade.status_store.change_status(
+                space_id, lambda current: {**current, "space_ignore_patterns": patterns}
             )
         logger.info("space ignore patterns saved: space=%s count=%d", space_id, len(patterns))
 
@@ -105,8 +102,7 @@ class SpaceSettings:
         """
         self.model_setting(space_id)
         with self._facade.space_lock.hold(space_id, "settings"):
-            change_status(
-                self._facade,
+            self._facade.status_store.change_status(
                 space_id,
                 lambda current: {
                     **{name: value for name, value in current.items() if name != "model_id"},

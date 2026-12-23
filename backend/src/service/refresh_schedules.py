@@ -23,7 +23,6 @@ from .errors import (
     SpaceNotFoundError,
 )
 from .space_lock import current_replica_id
-from .status_change import change_status
 
 if TYPE_CHECKING:
     from .codekb_service import CodeKBService
@@ -93,10 +92,8 @@ class ScheduleStore:
         if not status.get("git_url"):
             raise ServiceError("Scheduled refresh needs a Git-sourced space.", status_code=400)
         with self._facade.space_lock.hold(space_id, "settings"):
-            change_status(
-                self._facade,
-                space_id,
-                lambda current: {**current, "refresh_schedule": schedule.to_json()},
+            self._facade.status_store.change_status(
+                space_id, lambda current: {**current, "refresh_schedule": schedule.to_json()}
             )
             body = {
                 "schema_version": SCHEMA_VERSION,
@@ -114,8 +111,7 @@ class ScheduleStore:
         status = self._facade._read_status(space_id)
         if status is not None and "refresh_schedule" in status:
             with self._facade.space_lock.hold(space_id, "settings"):
-                change_status(
-                    self._facade,
+                self._facade.status_store.change_status(
                     space_id,
                     lambda current: {k: v for k, v in current.items() if k != "refresh_schedule"},
                 )
