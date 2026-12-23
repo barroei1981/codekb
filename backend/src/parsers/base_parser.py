@@ -3,7 +3,7 @@ Base parser interface for language-specific parsing logic.
 """
 
 from abc import ABC, abstractmethod
-from typing import List, Optional, Any
+from typing import List, NamedTuple, Optional, Any
 from pathlib import Path
 
 from ..core.models import (
@@ -17,6 +17,23 @@ from ..core.models import (
     NAME_SEP,
     path_prefix,
 )
+
+
+class SourceReference(NamedTuple):
+    """One reference a text parser found; ``source_id`` is the referring component's name."""
+
+    source_id: str
+    target: str
+    line: int
+    kind: str
+
+
+class TextParseOutput(NamedTuple):
+    """What a text parser reads from one file."""
+
+    components: List[Component]
+    references: List[SourceReference]
+    parse_errors: List[str]
 
 
 class BaseLanguageParser(ABC):
@@ -184,3 +201,34 @@ class BaseLanguageParser(ABC):
             attributes=attributes,
             parent_component=parent_component,
         )
+
+
+class TextLanguageParser(BaseLanguageParser):
+    """A parser that reads source text itself, for a language without a tree-sitter grammar.
+
+    It has no syntax tree: ``parse_source`` supplies the components and the references that
+    become call-graph edges, so the tree methods have nothing to report.
+    """
+
+    @abstractmethod
+    def parse_source(self, source_code: bytes, file_path: Path) -> TextParseOutput:
+        """Read one file."""
+
+    def get_call_node_types(self) -> List[str]:
+        return []
+
+    def get_function_node_types(self) -> List[str]:
+        return []
+
+    def extract_call_name(self, function_node: Any) -> Optional[str]:
+        return None
+
+    def extract_components(
+        self, root_node: Any, source_code: bytes, file_path: Path
+    ) -> List[Component]:
+        return []
+
+    def extract_function_parameters(
+        self, function_node: Any, source_lines: List[str]
+    ) -> List[Parameter]:
+        return []

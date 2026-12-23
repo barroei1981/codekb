@@ -15,7 +15,7 @@ from .models import ParseDiagnostic, ParseDiagnosticKind, ParseResult, IdScheme,
 from .config import get_config, get_positive_int
 from .grammar_loading import GRAMMARS, grammar_version, load_grammars
 from .logging_utils import get_logger, ErrorContext, ParseError
-from ..parsers import ParserFactory, BaseLanguageParser
+from ..parsers import ParserFactory, BaseLanguageParser, TextLanguageParser
 
 
 logger = get_logger(__name__)
@@ -178,6 +178,12 @@ class TreeSitterWrapper:
                 if GRAMMARS[language].required:
                     raise ImportError(f"Could not initialize {language} parser: {e}")
 
+        for language in self.supported_languages:
+            if ParserFactory.is_text_language(language):
+                self.language_parsers[language] = ParserFactory.create_parser(language)
+                # Listed like any loaded language; it has no grammar parser.
+                self.parsers[language] = None
+
         if not self.parsers:
             raise ImportError("No Tree-sitter parsers could be initialized")
 
@@ -218,6 +224,10 @@ class TreeSitterWrapper:
                     source_code = file.read()
             except Exception as e:
                 raise ParseError(f"Failed to read file: {e}", file_path)
+
+            language_parser = self.language_parsers.get(language)
+            if isinstance(language_parser, TextLanguageParser):
+                return self._parse_text(language_parser, source_code, file_path, language)
 
             # C/C++ only: neutralize declaration-position macros that tree-sitter
             # cannot expand (API export macros, Clang thread-safety annotations).
@@ -300,6 +310,37 @@ class TreeSitterWrapper:
                 f"Parsed {file_path}: {len(components)} components, {len(parse_errors)} errors"
             )
             return result
+
+    def _parse_text(
+        self,
+        language_parser: TextLanguageParser,
+        source_code: bytes,
+        file_path: Path,
+        language: str,
+    ) -> ParseResult:
+        """Parse a language without a grammar; the result has references in place of a tree."""
+        language_parser._root = self._run_root
+        language_parser._scheme = self._run_scheme
+        components, references, parse_errors = [], [], []
+        try:
+            components, references, parse_errors = language_parser.parse_source(
+                source_code, file_path
+            )
+        except Exception as e:
+            parse_errors = [f"Component extraction failed: {e}"]
+            logger.error(f"Component extraction error in {file_path}: {e}")
+        return ParseResult(
+            file_path=file_path,
+            language=language,
+            components=components,
+            parse_errors=parse_errors,
+            syntax_tree=None,
+            metadata={
+                "references": references,
+                "source_size": len(source_code),
+                "node_count": 0,
+            },
+        )
 
     def _tree_exceeds_depth(self, node: Any, limit: int) -> bool:
         """Report whether the syntax tree nests deeper than ``limit``.
