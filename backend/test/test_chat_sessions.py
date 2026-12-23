@@ -190,7 +190,7 @@ def test_a_stored_owner_that_differs_from_the_caller_is_refused(sessions, chat_s
         sessions.get_chat(subject, chat_id)
 
 
-@pytest.mark.parametrize("chat_id", [uuid4().hex, "not-an-id", "../escape", ""])
+@pytest.mark.parametrize("chat_id", ["0" * 32, "not-an-id", "../escape", ""])
 def test_an_unknown_or_malformed_id_is_not_found(sessions, subject, chat_id):
     with pytest.raises(ChatNotFoundError):
         sessions.require_owned(subject, chat_id)
