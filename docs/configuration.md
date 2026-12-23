@@ -105,6 +105,13 @@ with a reason (`alias`, `outside_root`, `loop`, `broken`, `target_excluded`,
 `too_many_links`) in the knowledge base metadata (`skipped_links`, at most 1,000
 entries), and the space status reports `skipped_link_count`.
 
+## COBOL grammar
+
+`TREE_SITTER_LANGUAGE_PACK_LIBS_DIR` names the directory that holds the COBOL
+grammar library. The image sets it. A source run sets it after fetching the
+library; see [How the image is built](development.md#how-the-image-is-built).
+The library reads it directly: it is not an application setting.
+
 ## Azure DevOps
 
 Allow the hosts, for example

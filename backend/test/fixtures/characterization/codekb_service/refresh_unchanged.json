@@ -44,6 +44,7 @@
         "current_languages": [
           "c",
           "cloudformation",
+          "cobol",
           "cpp",
           "csharp",
           "dart",
@@ -67,6 +68,7 @@
         "files_by_language": {
           "c": 0,
           "cloudformation": 0,
+          "cobol": 0,
           "cpp": 0,
           "csharp": 0,
           "dart": 0,
@@ -90,6 +92,7 @@
         "reprocessed_languages": [
           "c",
           "cloudformation",
+          "cobol",
           "cpp",
           "csharp",
           "dart",
@@ -334,6 +337,7 @@
         "current_languages": [
           "c",
           "cloudformation",
+          "cobol",
           "cpp",
           "csharp",
           "dart",
@@ -357,6 +361,7 @@
         "files_by_language": {
           "c": 0,
           "cloudformation": 0,
+          "cobol": 0,
           "cpp": 0,
           "csharp": 0,
           "dart": 0,
@@ -380,6 +385,7 @@
         "reprocessed_languages": [
           "c",
           "cloudformation",
+          "cobol",
           "cpp",
           "csharp",
           "dart",

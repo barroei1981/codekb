@@ -19,6 +19,7 @@ from src.catalog.component_catalog import ComponentCatalog
 from src.flow import flow_analyzer as flow_analyzer_module
 from src.flow.flow_analyzer import FlowAnalyzer
 from test.characterization import build_fixture_repo
+from test.cobol_support import require_cobol_grammar
 
 SPACE_ID = "flow-characterization"
 TRACED_ENTRY_POINTS = 3
@@ -26,6 +27,7 @@ TRACED_ENTRY_POINTS = 3
 LANGUAGE_FIXTURES: dict[str, tuple[str, ...]] = {
     "c": ("parser_test_c.c",),
     "cloudformation": ("parser_test_cloudformation.yaml", "parser_test_cloudformation.json"),
+    "cobol": ("parser_test_cobol_fixed.cbl", "parser_test_cobol_calls.cob"),
     "cpp": ("parser_test_cpp.cpp",),
     "csharp": ("parser_test_csharp.cs",),
     "dart": (
@@ -88,6 +90,8 @@ def build_flow_analyzer(
 
     Returns the analyzer and the number of parsed trees handed over (0 unless ``use_tree_cache``).
     """
+    if language == "cobol":
+        require_cobol_grammar()
     repository_root = build_fixture_repo(root, LANGUAGE_FIXTURES[language], git=False)
     catalog = ComponentCatalog()
     code_analyzer = CodeAnalyzer(catalog)

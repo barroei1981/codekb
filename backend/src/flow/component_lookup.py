@@ -10,6 +10,7 @@ from ..core.tree_sitter_wrapper import tree_cache_key
 from ..parsers.base_parser import parsed_source
 from .call_extraction import extract_calls_from_ast
 from .cloudformation_flow_support import add_template_name
+from .cobol_flow_support import add_cobol_paragraph
 from .csharp_flow_support import (
     CSharpTypeDeclarations,
     ExtensionMethodIndex,
@@ -62,6 +63,7 @@ def build_component_lookup(analyzer: "FlowAnalyzer", components: List[Component]
         component_lookup[comp.id] = comp.id
         component_lookup[f"{comp.type.value}:{simple_name}"] = comp.id
         add_sql_object_name(component_lookup, comp)
+        add_cobol_paragraph(component_lookup, comp)
         add_template_name(
             component_lookup, comp, analyzer._tree_sitter_wrapper.language_parsers
         )

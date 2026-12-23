@@ -93,6 +93,10 @@ analysis:
         - "*.freezed.dart"
         - "*.gr.dart"
         - "*.mocks.dart"
+    cobol:
+      # Fixed-format source. .cpy files that hold a program are parsed; copybooks are not yet.
+      extensions: [".cbl", ".cob", ".cobol", ".cpy"]
+      parser: "tree-sitter-language-pack"
 
   # Languages CodeKB does not yet support. Tracked so we can report "skipped N
   # Swift/Scala/... files" rather than silently ignoring them.

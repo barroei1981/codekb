@@ -208,6 +208,7 @@
         "supported_languages": [
           "c",
           "cloudformation",
+          "cobol",
           "cpp",
           "csharp",
           "dart",

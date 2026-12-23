@@ -1,0 +1,173 @@
+{
+  "components": [
+    {
+      "decorators": [
+        "program"
+      ],
+      "file": "parser_test_cobol_calls.cob",
+      "id": "INNER",
+      "lines": [
+        10,
+        12
+      ],
+      "parent": "OUTER",
+      "signature": "PROGRAM-ID. INNER",
+      "type": "function"
+    },
+    {
+      "decorators": [],
+      "file": "parser_test_cobol_calls.cob",
+      "id": "INNER.MAIN-PARA",
+      "lines": [
+        13,
+        14
+      ],
+      "parent": "INNER",
+      "signature": "PARAGRAPH MAIN-PARA",
+      "type": "function"
+    },
+    {
+      "decorators": [],
+      "file": "parser_test_cobol_calls.cob",
+      "id": "INNER.STEP-PARA",
+      "lines": [
+        15,
+        16
+      ],
+      "parent": "INNER",
+      "signature": "PARAGRAPH STEP-PARA",
+      "type": "function"
+    },
+    {
+      "decorators": [
+        "program"
+      ],
+      "file": "parser_test_cobol_calls.cob",
+      "id": "OUTER",
+      "lines": [
+        1,
+        3
+      ],
+      "parent": null,
+      "signature": "PROGRAM-ID. OUTER",
+      "type": "function"
+    },
+    {
+      "decorators": [],
+      "file": "parser_test_cobol_calls.cob",
+      "id": "OUTER.MAIN-PARA",
+      "lines": [
+        4,
+        7
+      ],
+      "parent": "OUTER",
+      "signature": "PARAGRAPH MAIN-PARA",
+      "type": "function"
+    },
+    {
+      "decorators": [],
+      "file": "parser_test_cobol_calls.cob",
+      "id": "OUTER.STEP-PARA",
+      "lines": [
+        8,
+        9
+      ],
+      "parent": "OUTER",
+      "signature": "PARAGRAPH STEP-PARA",
+      "type": "function"
+    },
+    {
+      "decorators": [
+        "program"
+      ],
+      "file": "parser_test_cobol_fixed.cbl",
+      "id": "PAYROLL",
+      "lines": [
+        1,
+        7
+      ],
+      "parent": null,
+      "signature": "PROGRAM-ID. PAYROLL",
+      "type": "function"
+    },
+    {
+      "decorators": [],
+      "file": "parser_test_cobol_fixed.cbl",
+      "id": "PAYROLL.CALC-PARA",
+      "lines": [
+        20,
+        21
+      ],
+      "parent": "PAYROLL.MAIN-SECTION",
+      "signature": "PARAGRAPH CALC-PARA",
+      "type": "function"
+    },
+    {
+      "decorators": [],
+      "file": "parser_test_cobol_fixed.cbl",
+      "id": "PAYROLL.INIT-EXIT",
+      "lines": [
+        18,
+        19
+      ],
+      "parent": "PAYROLL.MAIN-SECTION",
+      "signature": "PARAGRAPH INIT-EXIT",
+      "type": "function"
+    },
+    {
+      "decorators": [],
+      "file": "parser_test_cobol_fixed.cbl",
+      "id": "PAYROLL.INIT-PARA",
+      "lines": [
+        16,
+        17
+      ],
+      "parent": "PAYROLL.MAIN-SECTION",
+      "signature": "PARAGRAPH INIT-PARA",
+      "type": "function"
+    },
+    {
+      "decorators": [],
+      "file": "parser_test_cobol_fixed.cbl",
+      "id": "PAYROLL.MAIN-PARA",
+      "lines": [
+        9,
+        15
+      ],
+      "parent": "PAYROLL.MAIN-SECTION",
+      "signature": "PARAGRAPH MAIN-PARA",
+      "type": "function"
+    },
+    {
+      "decorators": [
+        "section"
+      ],
+      "file": "parser_test_cobol_fixed.cbl",
+      "id": "PAYROLL.MAIN-SECTION",
+      "lines": [
+        8,
+        8
+      ],
+      "parent": "PAYROLL",
+      "signature": "SECTION MAIN-SECTION",
+      "type": "function"
+    }
+  ],
+  "references": {
+    "INNER.MAIN-PARA": [
+      "INNER.STEP-PARA"
+    ],
+    "OUTER.MAIN-PARA": [
+      "OUTER.STEP-PARA"
+    ],
+    "PAYROLL": [
+      "PAYROLL.INIT-PARA"
+    ],
+    "PAYROLL.MAIN-PARA": [
+      "PAYROLL.CALC-PARA",
+      "PAYROLL.CALC-PARA",
+      "PAYROLL.INIT-EXIT",
+      "PAYROLL.INIT-PARA"
+    ]
+  }
+}

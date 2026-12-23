@@ -152,7 +152,7 @@ Embeddings V2.
   index commit history. Use **Refresh space** to update a Git space. For a zip,
   upload the new archive as a new space.
 - **Only supported languages are parsed** (Python, JavaScript, TypeScript, Java,
-  Kotlin, Go, Rust, C, C++, C#, PHP, Ruby, Terraform, Dart). Other source files
+  Kotlin, Go, Rust, C, C++, C#, PHP, Ruby, Terraform, Dart, COBOL). Other source files
   are counted and skipped. Tests, build output and AI-agent folders are excluded
   by default.
 - **Size limits.** An analysis parses at most 10,000 eligible source files; any

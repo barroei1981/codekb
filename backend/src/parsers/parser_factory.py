@@ -25,6 +25,7 @@ from .sql_parser import SqlParser
 from .swift_parser import SwiftParser
 from .objc_parser import ObjcParser
 from .cloudformation_parser import CloudFormationParser
+from .cobol_parser import CobolParser
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +55,7 @@ class ParserFactory:
         "swift": SwiftParser,
         "objective-c": ObjcParser,
         "cloudformation": CloudFormationParser,
+        "cobol": CobolParser,
     }
 
     @classmethod
