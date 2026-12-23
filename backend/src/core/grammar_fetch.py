@@ -16,7 +16,13 @@ import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-PLATFORMS = ("linux-x86_64", "linux-aarch64")
+# The bundles of tree-sitter-language-pack 2.0.0, as its release manifest lists them.
+PINNED_BUNDLE_SHA256 = {
+    "linux-x86_64": "af8e848bf8fafcc77fdb8cda11d413048ed90991b03bb75b2171ec0a6e182266",
+    "linux-aarch64": "c3240fdae7b9aff48f8494a89cbb13c14a37500f84e708513aaf90028f49c71a",
+    "macos-arm64": "00aea14c3fdbc06c4c4952696c2d57ee0feac1404ca5ba7f1f01a7e0dd42ade9",
+}
+_SYSTEMS = {"linux": ("linux", ".so"), "darwin": ("macos", ".dylib")}
 _LIBRARY_MODE = 0o644
 _EXIT_FAILED = 1
 _EXIT_UNKNOWN_PLATFORM = 2
@@ -30,14 +36,16 @@ class GrammarFetchError(RuntimeError):
     """The grammar could not be fetched and verified."""
 
 
-def _build_platform() -> str:
-    name = f"linux-{platform.machine()}"
-    if name not in PLATFORMS:
+def _host_platform() -> tuple[str, str]:
+    """The bundle name of this machine and the suffix of its libraries."""
+    system, library_suffix = _SYSTEMS.get(sys.platform, (sys.platform, ""))
+    name = f"{system}-{platform.machine()}"
+    if name not in PINNED_BUNDLE_SHA256:
         raise UnknownPlatformError(f"no pinned grammar bundle for {name}")
-    return name
+    return name, library_suffix
 
 
-def _verify_bundle(cache_dir: Path, build_platform: str, expected_sha256: str | None) -> None:
+def _verify_bundle(cache_dir: Path, build_platform: str, expected_sha256: str) -> None:
     bundles = list(cache_dir.rglob(f"bundles/{build_platform}-*.tar.zst"))
     if len(bundles) != 1:
         raise GrammarFetchError(f"expected one bundle for {build_platform}, found {len(bundles)}")
@@ -47,8 +55,7 @@ def _verify_bundle(cache_dir: Path, build_platform: str, expected_sha256: str | 
         raise GrammarFetchError(f"bundle checksum mismatch for {build_platform}")
 
 
-def _copy_library(cache_dir: Path, language: str, dest: Path) -> Path:
-    library_name = f"libtree_sitter_{language}.so"
+def _copy_library(cache_dir: Path, library_name: str, dest: Path) -> Path:
     found = next(cache_dir.rglob(f"libs/{library_name}"), None)
     if found is None:
         raise GrammarFetchError(f"grammar library {library_name} is missing from the bundle")
@@ -66,11 +73,16 @@ def fetch(
 ) -> list[Path]:
     """Download the platform bundle, verify it and copy the libraries of ``languages`` to ``dest``.
 
+    ``bundle_sha256`` replaces the pinned checksum of the platforms it names.
+
     Raises:
         UnknownPlatformError: no bundle is pinned for this machine.
         GrammarFetchError: the bundle does not match its pin or lacks a library.
     """
-    build_platform = _build_platform()
+    build_platform, library_suffix = _host_platform()
+    expected_sha256 = {**PINNED_BUNDLE_SHA256, **bundle_sha256}[build_platform]
+    # With it set the pack would read libraries from there instead of unpacking the bundle.
+    os.environ.pop("TREE_SITTER_LANGUAGE_PACK_LIBS_DIR", None)
     with tempfile.TemporaryDirectory() as scratch:
         cache_dir = Path(scratch)
         os.environ["TREE_SITTER_LANGUAGE_PACK_CACHE_DIR"] = scratch
@@ -81,9 +93,12 @@ def fetch(
 
         pack = pack_with_config(PackConfig(cache_dir=scratch, languages=list(languages)))
         pack.download(list(languages))
-        _verify_bundle(cache_dir, build_platform, bundle_sha256.get(build_platform))
+        _verify_bundle(cache_dir, build_platform, expected_sha256)
         dest.mkdir(parents=True, exist_ok=True)
-        return [_copy_library(cache_dir, language, dest) for language in languages]
+        return [
+            _copy_library(cache_dir, f"libtree_sitter_{language}{library_suffix}", dest)
+            for language in languages
+        ]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -91,9 +106,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Fetch and verify tree-sitter grammar libraries.")
     parser.add_argument("--dest", type=Path, required=True)
     parser.add_argument("--languages", nargs="+", required=True)
-    parser.add_argument(
-        "--bundle-sha256", action="append", required=True, metavar="PLATFORM=SHA256"
-    )
+    parser.add_argument("--bundle-sha256", action="append", default=[], metavar="PLATFORM=SHA256")
     parser.add_argument("--manifest-url")
     arguments = parser.parse_args(argv)
     try:

@@ -300,6 +300,11 @@ deployment keeps this mode off.
 - Under a path prefix, set `CODEKB_ROOT_PATH=/codekb` and build with
   `VITE_BASE=/codekb/`, and include the prefix in the callback URLs.
 - Outbound access: see [Security → Network access](security.md#network-access).
+- Building the image needs HTTPS to github.com release downloads, for the COBOL grammar. Without
+  that access, set the build argument `CODEKB_GRAMMAR_MANIFEST_URL` to a mirror, or
+  `CODEKB_COBOL_GRAMMAR=disabled`; see
+  [How the image is built](development.md#how-the-image-is-built). A running container downloads
+  no grammar.
 
 SSH clone URLs do not work in the CDK deployment, which allows outbound TCP 443
 only; use HTTPS clone URLs, for Azure DevOps too.
