@@ -252,3 +252,16 @@ def test_tree_without_links_unchanged(tree):
         "toplevel_only/x.py",
         "sub/toplevel_only/y.py",
     }
+
+
+def test_detect_by_content_only_for_flagged_languages(tmp_path):
+    """A shared extension is claimed by content; an ordinary one by the extension alone."""
+    (tmp_path / "empty.py").write_text("")
+    (tmp_path / "settings.yaml").write_text("key: value\n")
+    (tmp_path / "stack.yaml").write_text("AWSTemplateFormatVersion: '2010-09-09'\n")
+    scanner = FileScanner(exclude_patterns=[])
+
+    assert scanner.detect_language(tmp_path / "empty.py") == "python"
+    assert scanner.detect_language(tmp_path / "settings.yaml") is None
+    assert scanner.detect_language(tmp_path / "stack.yaml") == "cloudformation"
+    assert scanner.detect_language(tmp_path / "removed.yaml") is None

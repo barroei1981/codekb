@@ -7,7 +7,8 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple
 from ..core.logging_utils import get_logger
 from ..core.models import Component, ComponentType
 from ..core.tree_sitter_wrapper import tree_cache_key
-from .call_extraction import extract_calls_from_ast, parsed_source
+from ..parsers.base_parser import parsed_source
+from .call_extraction import extract_calls_from_ast
 from .cloudformation_flow_support import add_template_name
 from .csharp_flow_support import (
     CSharpTypeDeclarations,

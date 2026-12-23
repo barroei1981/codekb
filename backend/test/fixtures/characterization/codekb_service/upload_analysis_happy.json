@@ -207,6 +207,7 @@
         "source_directory": "<tmp>/<space-id>",
         "supported_languages": [
           "c",
+          "cloudformation",
           "cpp",
           "csharp",
           "dart",

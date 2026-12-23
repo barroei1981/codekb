@@ -1,10 +1,10 @@
 """Call extraction from syntax trees for the flow analyzer."""
 
-from typing import TYPE_CHECKING, Any, Dict, List, NamedTuple, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Tuple
 
 from ..core.logging_utils import get_logger
-from ..core.models import Component, ParseResult
-from ..parsers.base_parser import SourceReference
+from ..core.models import Component
+from ..parsers.base_parser import TextReferences
 from .cloudformation_flow_support import resolve_reference
 from .type_inference import (
     extract_argument_types_at_call,
@@ -17,19 +17,6 @@ if TYPE_CHECKING:
     from .flow_analyzer import FlowAnalyzer
 
 logger = get_logger(__name__)
-
-
-class TextReferences(NamedTuple):
-    """What the flow analyzer keeps for a file that was parsed without a syntax tree."""
-
-    references: Tuple[SourceReference, ...]
-
-
-def parsed_source(parse_result: ParseResult) -> Any:
-    """The tree of a parsed file, or its references when its language has no grammar."""
-    if "references" in parse_result.metadata:
-        return TextReferences(tuple(parse_result.metadata["references"]))
-    return parse_result.syntax_tree
 
 
 def calls_from_references(

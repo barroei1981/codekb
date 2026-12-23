@@ -43,6 +43,12 @@ analysis:
     groovy:
       extensions: [".groovy", ".gradle"]
       parser: "tree-sitter-groovy"
+    # Shares its extensions with data and configuration files, so only a file whose
+    # content is a CloudFormation or SAM template is analysed.
+    cloudformation:
+      extensions: [".yaml", ".yml", ".json", ".template"]
+      parser: "pyyaml"
+      detect_by_content: true
     go:
       extensions: [".go"]
       parser: "tree-sitter-go"

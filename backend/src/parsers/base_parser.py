@@ -3,7 +3,7 @@ Base parser interface for language-specific parsing logic.
 """
 
 from abc import ABC, abstractmethod
-from typing import List, NamedTuple, Optional, Any
+from typing import List, NamedTuple, Optional, Any, Tuple
 from pathlib import Path
 
 from ..core.models import (
@@ -12,6 +12,7 @@ from ..core.models import (
     ComponentAttributes,
     Parameter,
     ParseDiagnostic,
+    ParseResult,
     IdScheme,
     DEFAULT_SCHEME,
     NAME_SEP,
@@ -34,6 +35,19 @@ class TextParseOutput(NamedTuple):
     components: List[Component]
     references: List[SourceReference]
     parse_errors: List[str]
+
+
+class TextReferences(NamedTuple):
+    """What the flow analyzer keeps for a file that was parsed without a syntax tree."""
+
+    references: Tuple[SourceReference, ...]
+
+
+def parsed_source(parse_result: ParseResult) -> Any:
+    """The tree of a parsed file, or its references when its language has no grammar."""
+    if "references" in parse_result.metadata:
+        return TextReferences(tuple(parse_result.metadata["references"]))
+    return parse_result.syntax_tree
 
 
 class BaseLanguageParser(ABC):
