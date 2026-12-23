@@ -1096,5 +1096,15 @@
       "saveFailed": "パターンを保存できませんでした: {{message}}",
       "tooLong": "保存されていません。{{patterns}} 行以内、1 行 {{characters}} 文字以内にしてください。"
     }
+  },
+  "modelSelector": {
+    "label": "モデル",
+    "deploymentDefault": "デプロイの既定 ({{model}})",
+    "save": "モデルを保存",
+    "saved": "モデルを保存しました。次回の実行から使用されます。",
+    "saveFailed": "モデルを保存できませんでした: {{message}}",
+    "notAllowed": "このモデルはこのデプロイでは許可されていません。",
+    "answeredBy": "回答モデル: {{model}}",
+    "readOnly": "モデルを変更できるのは変更権限を持つユーザーのみです。"
   }
 }

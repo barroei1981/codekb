@@ -11,6 +11,7 @@ import SpaceSettingsPanel from '../../src/pages/space-detail/settings/SpaceSetti
 const apiMock = vi.hoisted(() => ({
   getIgnorePatterns: vi.fn(),
   putIgnorePatterns: vi.fn(),
+  getConfig: vi.fn(async () => ({})),
 }));
 
 vi.mock('../../src/api/client', async (importOriginal) => ({
@@ -53,7 +54,7 @@ beforeEach(() => {
 
 describe('the space settings panel', () => {
   it('loads the patterns only when it is opened', async () => {
-    renderWithQueries(<SpaceSettingsPanel spaceId="alpha" />);
+    renderWithQueries(<SpaceSettingsPanel spaceId="alpha" modelId={null} loadStatus={async () => null} />);
     expect(apiMock.getIgnorePatterns).not.toHaveBeenCalled();
 
     await userEvent.setup().click(screen.getByRole('button', { name: t('spaceSettings.title') }));
