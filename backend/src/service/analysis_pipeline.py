@@ -11,6 +11,7 @@ from ..analysis.errors import LockLost, RunStopped
 from ..analysis.orchestrator import AnalysisContext
 from ..analysis.run_checkpoint import AnalysisResumeState
 from ..core.config import require_config
+from ..core.language_patterns import recorded_pattern_fields
 from ..core.file_utils import discard_directory
 from ..core.logging_utils import get_logger
 from ..vector.summarizer_stop import STOPPED_REASON, end_summary_on_stop
@@ -479,6 +480,7 @@ class AnalysisPipeline:
             "statistics": stats,
             # The patterns this space was created with; refresh applies them for its life.
             "exclude_patterns": list(require_config("analysis.exclude_patterns")),
+            **recorded_pattern_fields(),
             **ctx.ignore_status,
             "vector_count": summary_stats["total_analyzed"] if summary_stats else 0,
             **(

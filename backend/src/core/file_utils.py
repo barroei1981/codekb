@@ -10,9 +10,10 @@ import re
 import shutil
 import uuid
 from pathlib import Path
-from typing import List, Set, Optional, Iterator, Dict, Pattern, Union
+from typing import List, Sequence, Set, Optional, Iterator, Dict, Pattern, Union
 from .config import get_config, require_config
 from .content_detection import holds_language
+from .language_patterns import LanguagePathPattern
 from .link_resolver import LinkResolver, SkippedLink
 from .logging_utils import get_logger, ErrorContext
 from .path_patterns import IgnorePatternSet, _glob_to_regex
@@ -126,6 +127,16 @@ class FileScanner:
         # to the config list.
         self.available_languages: Optional[Set[str]] = None
 
+        self._language_patterns: Sequence[LanguagePathPattern] = ()
+        self._pattern_root: Optional[Path] = None
+
+    def set_language_patterns(
+        self, patterns: Sequence[LanguagePathPattern], source_root: Path
+    ) -> None:
+        """Give members under ``source_root`` a language by path, ahead of their extension."""
+        self._language_patterns = patterns
+        self._pattern_root = source_root
+
     def set_available_languages(self, languages: Optional[Set[str]]) -> None:
         """Restrict analyzable languages to those with a working parser.
 
@@ -237,8 +248,9 @@ class FileScanner:
 
     def detect_language(self, file_path: Path) -> Optional[str]:
         """
-        Detect programming language from the file extension, and from the content for a
-        language configured with ``detect_by_content`` because it shares its extensions.
+        Detect programming language from the first matching path pattern, else from the file
+        extension, and from the content for a language configured with ``detect_by_content``
+        because it shares its extensions.
 
         Args:
             file_path: Path to the file
@@ -246,6 +258,12 @@ class FileScanner:
         Returns:
             Language identifier or None if not supported
         """
+        if self._pattern_root is not None:
+            relative_path = self._relative_posix(file_path, self._pattern_root)
+            for pattern in self._language_patterns:
+                if pattern.matches(relative_path):
+                    return pattern.language
+
         file_extension = file_path.suffix.lower()
 
         for language, config in self.supported_languages.items():
@@ -272,11 +290,9 @@ class FileScanner:
             True if file is supported
         """
         language = self.detect_language(file_path)
-        if language is None:
-            return False
-        if self.available_languages is not None and language not in self.available_languages:
-            return False
-        return True
+        if self.available_languages is None:
+            return language in self.supported_languages
+        return language in self.available_languages
 
     def _skipped_language_for(self, file_path: Path) -> Optional[str]:
         """Return a language label if this un-analyzed file is recognizable source code.

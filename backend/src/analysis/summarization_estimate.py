@@ -14,6 +14,7 @@ from pathlib import Path
 
 from ..catalog.component_catalog import ComponentCatalog
 from ..core.codekb_ignore import ignore_set_for_space
+from ..core.language_patterns import language_patterns_for_space
 from ..core.logging_utils import get_logger
 from ..core.models import Component, ComponentType
 from ..flow.flow_analyzer import FlowAnalyzer
@@ -51,6 +52,7 @@ def estimate_summarization(directory: Path, settings: EstimateSettings) -> Estim
     """Parse ``directory`` and estimate the requests and tokens of summarizing all its functions."""
     catalog = ComponentCatalog(None)
     analyzer = CodeAnalyzer(catalog, exclude_patterns=ignore_set_for_space({}, directory))
+    analyzer._file_scanner.set_language_patterns(language_patterns_for_space({}), directory)
     knowledge_base = analyzer.analyze_directory(directory, _ESTIMATE_SPACE_ID)
     flow_analyzer = FlowAnalyzer(catalog)
     flow_analyzer.build_call_graph(

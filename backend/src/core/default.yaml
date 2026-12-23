@@ -133,6 +133,30 @@ analysis:
       extensions: [".svelte"]
     razor:
       extensions: [".razor", ".cshtml"]
+    # Mainframe members: recognised and counted until a parser for them lands.
+    jcl:
+      extensions: [".jcl", ".proc", ".prc"]
+    rpg:
+      extensions: [".rpg", ".rpgle", ".sqlrpgle"]
+    pl-i:
+      extensions: [".pli", ".pl1"]
+    hlasm:
+      extensions: [".hlasm", ".mlc"]
+    assembler:
+      extensions: [".asm"]
+    rexx:
+      extensions: [".rexx", ".rex"]
+    bms:
+      extensions: [".bms"]
+    natural:
+      extensions: [".nsp", ".nsn", ".nss", ".nsh", ".nsl", ".nsg", ".nsa", ".nsc", ".nsm"]
+
+  # Path patterns that give a language to members whose name does not say it, such as
+  # mainframe members without an extension. Each entry is {pattern, language}: the pattern
+  # uses the exclusion-pattern syntax below without "!", the language is a key of
+  # supported_languages or unsupported_languages. The first matching entry wins over the
+  # extension. At most 200 entries. Recorded on a space when it is created.
+  language_path_patterns: []
 
   # Directories/patterns excluded from analysis.
   #

@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 
 from fastapi import FastAPI
 
+from ..core.language_patterns import validate_deployment_language_patterns
 from ..core.llm_startup_check import probe_llm_settings
 from ..mcp.server import get_mcp_session_manager
 from ..service.codekb_service import CodeKBService
@@ -47,6 +48,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # config error surfaces here at startup rather than on the first request).
     service = CodeKBService.instance()
     service.space_lock.follow_up_starter = webhooks_of(service).start_follow_up
+
+    validate_deployment_language_patterns()
 
     # Start the pipeline pool here too, so a bad CODEKB_PIPELINE_POOL_SIZE fails
     # startup rather than every job-starting request.
