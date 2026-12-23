@@ -1,4 +1,4 @@
-"""COBOL parser: programs, sections and paragraphs, and what each PERFORMs; copybooks.
+"""COBOL parser: programs, sections and paragraphs, what each PERFORMs and CALLs; copybooks.
 
 The grammar reads fixed-format source only. It has no node that holds the statements of a
 section or paragraph, so each one runs from its header to the line before the next header,
@@ -59,15 +59,23 @@ class CobolParser(BaseLanguageParser):
         return references
 
     def get_call_node_types(self) -> List[str]:
-        return ["label"]
+        return ["label", "call_statement"]
 
     def get_function_node_types(self) -> List[str]:
         """Headers hold no statements, so no node nests inside another component."""
         return []
 
     def extract_call_name(self, function_node: Any) -> Optional[str]:
-        """The procedure a PERFORM names, without its OF or IN qualifier."""
+        """The procedure a PERFORM names, without its OF or IN qualifier, or the program a
+        CALL names with a literal; a CALL through a variable names none.
+        """
         label = function_node.parent
+        if label is not None and label.type == "call_statement":
+            program = label.child_by_field_name("x")
+            if program is None or program.type != "string":
+                return None
+            name = self._get_node_text_simple(program).strip("\"'").upper()
+            return name if COBOL_NAME.fullmatch(name) else None
         if label is None or label.parent is None or label.parent.type != "perform_procedure":
             return None
         name = self._get_node_text_simple(function_node.children[0]).upper()

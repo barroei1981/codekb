@@ -57,7 +57,10 @@ async def show_dependencies(component: str, raw_output: bool = False, ctx: Conte
     if result is None:
         return f"Component '{component_name}' not found."
     if raw_output:
-        return json.dumps(wrap_external_fields(result), default=str)
+        records = [_wrap_reference(record) for record in result["member_references"]]
+        return json.dumps(
+            wrap_external_fields({**result, "member_references": records}), default=str
+        )
     return _format_dependencies(result)
 
 
@@ -136,7 +139,38 @@ def _format_dependencies(deps: dict) -> str:
             lines.append(f"     {dep}")
         if len(direct) > 10:
             lines.append(f"     ... and {len(direct) - 10} more")
+    lines.extend(_format_member_references(deps.get("member_references", [])))
     return "\n".join(lines)
+
+
+def _format_member_references(references: list) -> list:
+    """The member references, problems first, as one block of external data."""
+    if not references:
+        return []
+    rows = []
+    for record in sorted(references, key=lambda item: item["status"] == "resolved"):
+        row = (
+            f"{record['status']} {record['kind']} {record['target_name']} "
+            f"(line {record['line']})"
+        )
+        if record["target_ids"]:
+            row += f" -> {', '.join(record['target_ids'])}"
+        if record["reason"]:
+            row += f" [{record['reason']}]"
+        if record["detail"]:
+            row += f" {json.dumps(record['detail'])}"
+        rows.append(row)
+    return ["\n   Member references:", wrap_external("\n".join(rows))]
+
+
+def _wrap_reference(record: dict) -> dict:
+    """The record with the text taken from the source wrapped as external data."""
+    detail = record["detail"] and {
+        key: wrap_external(value) if isinstance(value, str) else value
+        for key, value in record["detail"].items()
+    }
+    target_name = record["target_name"] and wrap_external(record["target_name"])
+    return {**record, "target_name": target_name, "detail": detail}
 
 
 def _format_call_graph(

@@ -6,7 +6,7 @@ from ..core.logging_utils import get_logger
 from ..core.models import Component
 from ..parsers.base_parser import MEMBER_REFERENCE_KINDS, TextReferences
 from .cloudformation_flow_support import resolve_reference
-from .cobol_flow_support import resolve_perform
+from .cobol_flow_support import resolve_called_program, resolve_perform
 from .flow_language import flow_language
 from .sql_flow_support import resolve_object
 from .type_inference import (
@@ -153,6 +153,8 @@ def process_call_node(
     if language == "sql":
         # A SQL name means a SQL object, never a same-named symbol of another language.
         target_id = resolve_object(call_name, component_lookup)
+    elif language == "cobol" and node.type == "call_statement":
+        target_id = resolve_called_program(call_name, component_id, component_lookup)
     elif language == "cobol":
         target_id = resolve_perform(call_name, component_id, component_lookup)
     else:

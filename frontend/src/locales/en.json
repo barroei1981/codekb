@@ -1231,5 +1231,29 @@
     "updated": "Updated {{when}}",
     "loadError": "Saved chats could not be loaded.",
     "deleteError": "The chat could not be deleted."
+  },
+  "memberRefs": {
+    "title": "Member references",
+    "line": "line {{line}}",
+    "status": {
+      "resolved": "Resolved",
+      "unresolved": "Unresolved",
+      "ambiguous": "Ambiguous"
+    },
+    "kind": {
+      "exec_pgm": "Runs program",
+      "exec_proc": "Runs procedure",
+      "include": "Includes",
+      "copy": "Copies"
+    },
+    "reason": {
+      "not_in_space": "Not in this space",
+      "symbolic": "Symbolic name",
+      "referback": "Backward reference",
+      "dynamic": "Dynamic name"
+    },
+    "candidates": "Candidates",
+    "problemCount_one": "{{count}} unresolved or ambiguous member reference",
+    "problemCount_other": "{{count}} unresolved or ambiguous member references"
   }
 }

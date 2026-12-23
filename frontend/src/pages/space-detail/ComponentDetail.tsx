@@ -10,6 +10,7 @@ import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import CodeBlock, { languageFromPath } from "../../components/CodeBlock";
 import CopyButton from "../../components/CopyButton";
 import { BusinessRelevanceDetails, uniqueStrings } from "./BusinessRelevance";
+import MemberReferencesPanel from "./MemberReferencesPanel";
 
 export function ComponentDetail({ component, flowData, depsData, loading, flowLoading, depsLoading, onTraceFlow, onShowDeps, showBusinessRelevance }: {
   component: Record<string, any>; flowData: Record<string, any> | null; depsData: Record<string, any> | null;
@@ -92,6 +93,11 @@ export function ComponentDetail({ component, flowData, depsData, loading, flowLo
                 </SpaceBetween>
               </div>
             </ColumnLayout>
+            {depsData.member_references?.length > 0 && (
+              <Box padding={{ top: "s" }}>
+                <MemberReferencesPanel references={depsData.member_references} displayNames={depsDisplayNames} />
+              </Box>
+            )}
             <Box padding={{ top: "s" }}>
               <StatusIndicator type={depsData.coupling_strength === "high" ? "error" : depsData.coupling_strength === "medium" ? "warning" : "success"}>
                 {t("spaceDetail.coupling", { value: depsData.coupling_strength ?? t("spaceDetail.unknown") })}

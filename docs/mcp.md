@@ -56,7 +56,7 @@ assistant.
 | `search_components` | Finds components by wildcard name pattern |
 | `list_components` | Lists components, optionally by type |
 | `show_component` | Shows a component's source code and metadata |
-| `show_dependencies` | Shows outgoing dependencies. Set `raw_output=true` to include incoming dependents for impact analysis |
+| `show_dependencies` | Shows outgoing dependencies. Set `raw_output=true` to include incoming dependents for impact analysis. For JCL and COBOL it also lists the member references (programs, procedures, includes, copybooks), unresolved and ambiguous ones first |
 | `trace_flow` | Traces the calls made from a function |
 | `get_call_graph_with_source` | Returns a call graph with the source of every function in it |
 | `get_stats` | Summarizes an analyzed codebase |

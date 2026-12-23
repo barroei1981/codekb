@@ -105,6 +105,7 @@
       "direct_dependencies": [
         "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid"
       ],
+      "member_references": [],
       "transitive_dependencies": [
         "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate"
       ]

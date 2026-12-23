@@ -99,7 +99,9 @@ parse, the copybook component alone. Know these limits:
   text is not expanded into the program. A name no copybook answers to, or that
   several do, is recorded on the knowledge base and counted in the space
   statistics, and gets no edge.
-- `CALL` produces no edge.
+- `CALL` with a literal name becomes a call edge when exactly one program in the
+  space answers to the name, by `PROGRAM-ID` or member name. A `CALL` through a
+  variable, and a name that no program or several programs answer to, get no edge.
 - A qualified name (`PERFORM A OF B`) resolves by `A` alone, to the first
   paragraph of that name in the program.
 - Sources are read as UTF-8; EBCDIC is not supported.
@@ -115,6 +117,11 @@ The grammar is [tree-sitter-cobol](https://github.com/nolanlwin/tree-sitter-cobo
 Jobs, steps, in-stream and cataloged procedures, include members and DD
 statements become components. Know these limits:
 
+- A step's `PGM=` or `PROC`, and an `INCLUDE MEMBER=`, link to the program,
+  procedure or member of that name in the space. In-stream procedures are looked
+  at first. A name that nothing or several members answer to is shown with the
+  component's dependencies and counted in the space statistics, and gets no edge.
+  Utility programs outside the space (`IEBGENER`) are counted this way too.
 - In-stream data is skipped and never stored; dataset contents are never read.
 - A symbolic parameter is substituted only when the same member gives it exactly
   one literal value with `SET` or a `PROC` default.

@@ -39,12 +39,16 @@ export default function CodebaseTab({ space, status }: CodebaseTabProps) {
   const skippedSummary = skippedLangs
     .map((l) => `${l} (${skippedByLang[l]})`)
     .join(", ");
+  const memberReferenceProblems: number = stats.member_reference_problem_count ?? 0;
   return (
     <SpaceBetween size="l">
       {skippedCount > 0 && (
         <Alert type="info" header={t("spaceDetail.skippedHeader")}>
           {t("spaceDetail.skippedBody", { count: skippedCount, languages: skippedSummary })}
         </Alert>
+      )}
+      {memberReferenceProblems > 0 && (
+        <Alert type="info">{t("memberRefs.problemCount", { count: memberReferenceProblems })}</Alert>
       )}
       <Container header={<Header variant="h2">{t("spaceDetail.codebaseStatistics")}</Header>}>
         <SpaceBetween size="l">
