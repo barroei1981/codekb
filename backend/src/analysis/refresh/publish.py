@@ -41,7 +41,7 @@ def step_stage_kb(ctx: RefreshContext) -> None:
     # The staged KB is built from the prior one, so without this its analysis
     # metadata would describe the previous run. Rows for files this run
     # reparsed or removed are superseded; every other prior row still holds.
-    from ..code_analyzer import merge_parse_failure_metadata
+    from ..analysis_metadata import merge_parse_failure_metadata
 
     superseded = {
         fc.path
@@ -362,7 +362,11 @@ def space_statistics(ctx: RefreshContext, kb: KnowledgeBase) -> dict[str, Any] |
             extra={"space_id": ctx.space_id, "error": str(exc)},
         )
         return None
-    return {**(ctx.prior_status.get("statistics") or {}), **statistics}
+    prior_statistics = dict(ctx.prior_status.get("statistics") or {})
+    # Absent means none, so an earlier run's counts must not show through.
+    prior_statistics.pop("member_references", None)
+    prior_statistics.pop("member_reference_problem_count", None)
+    return {**prior_statistics, **statistics}
 
 
 def language_set_record_fields(ctx: RefreshContext, *, swap_succeeded: bool) -> dict[str, Any]:

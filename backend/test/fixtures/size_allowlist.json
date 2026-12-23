@@ -23,7 +23,6 @@
     "backend/src/gitcreds/providers.py": 704,
     "backend/src/parsers/csharp_parser.py": 741,
     "backend/src/service/source_provider.py": 692,
-    "backend/src/vector/space_overview_generator.py": 675,
-    "backend/src/analysis/code_analyzer.py": 651
+    "backend/src/vector/space_overview_generator.py": 675
   }
 }

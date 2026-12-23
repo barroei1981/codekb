@@ -275,7 +275,7 @@ def test_existing_language_diagnostic_free_output_is_unchanged(wrapper, tmp_path
 
 def test_parse_failure_metadata_keeps_diagnostic_counts_separate():
     """The run's metadata carries each count apart, per language and in total."""
-    from src.analysis.code_analyzer import collect_parse_failure_metadata
+    from src.analysis.analysis_metadata import collect_parse_failure_metadata
 
     metadata = collect_parse_failure_metadata(
         [
@@ -315,7 +315,7 @@ def test_a_refused_name_is_summarised_not_only_tallied():
     `is_structurally_clean` factors the refusal in, so without this the summary
     reports a defective file with every tracked count at zero.
     """
-    from src.analysis.code_analyzer import collect_parse_failure_metadata
+    from src.analysis.analysis_metadata import collect_parse_failure_metadata
 
     metadata = collect_parse_failure_metadata(
         [ParseFailureReport(Path("d.dart"), "dart", untrusted_name_count=2)]
@@ -329,7 +329,7 @@ def test_a_refused_name_is_summarised_not_only_tallied():
 
 def test_parse_failure_metadata_is_present_with_no_diagnostic_reports():
     """A reader never has to tell "no key" from "zero defects"."""
-    from src.analysis.code_analyzer import collect_parse_failure_metadata
+    from src.analysis.analysis_metadata import collect_parse_failure_metadata
 
     metadata = collect_parse_failure_metadata([])
 
@@ -340,7 +340,7 @@ def test_parse_failure_metadata_is_present_with_no_diagnostic_reports():
 
 def test_refresh_keeps_prior_diagnostic_rows_for_files_it_did_not_reparse():
     """A refresh's metadata describes the merged KB, not the previous run alone."""
-    from src.analysis.code_analyzer import merge_parse_failure_metadata
+    from src.analysis.analysis_metadata import merge_parse_failure_metadata
 
     prior = {
         "parse_failure_reports": [
@@ -367,7 +367,7 @@ def test_refresh_keeps_prior_diagnostic_rows_for_files_it_did_not_reparse():
 
 
 def test_unreadable_prior_diagnostic_row_is_skipped_not_raised():
-    from src.analysis.code_analyzer import merge_parse_failure_metadata
+    from src.analysis.analysis_metadata import merge_parse_failure_metadata
 
     prior = {
         "parse_failure_reports": [
@@ -430,7 +430,8 @@ def test_a_full_index_records_its_defect_rows_repo_relative():
 
 def test_a_refresh_supersedes_a_row_the_full_index_wrote():
     """The defect itself: a file fixed after indexing must lose its stale row."""
-    from src.analysis.code_analyzer import CodeAnalyzer, merge_parse_failure_metadata
+    from src.analysis.analysis_metadata import merge_parse_failure_metadata
+    from src.analysis.code_analyzer import CodeAnalyzer
     from src.catalog.component_catalog import ComponentCatalog, SimpleBusinessBehaviorAnalyzer
 
     directory = _defective_tree()

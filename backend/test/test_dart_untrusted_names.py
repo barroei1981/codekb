@@ -25,7 +25,7 @@ except ImportError:  # pragma: no cover
 
 from tree_sitter import Language, Parser
 
-from src.analysis.code_analyzer import collect_parse_failure_metadata
+from src.analysis.analysis_metadata import collect_parse_failure_metadata
 from src.core.models import (
     Component,
     ParseDiagnostic,

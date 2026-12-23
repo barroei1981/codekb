@@ -16,6 +16,7 @@ from .models import ParseDiagnostic, ParseDiagnosticKind, ParseResult, IdScheme,
 from .config import get_config, get_positive_int
 from .grammar_loading import GRAMMARS, grammar_version, load_grammars
 from .logging_utils import get_logger, ErrorContext, ParseError
+from .source_blanking import blank
 from ..parsers import ParserFactory, BaseLanguageParser, TextLanguageParser
 
 
@@ -83,24 +84,19 @@ _TS_ANNOT_RE = re.compile(
 )
 
 
-def _blank(span: bytes) -> bytes:
-    """Overwrite a byte span with spaces, preserving newlines (and length)."""
-    return bytes(b if b in (0x0A, 0x0D) else 0x20 for b in span)
-
-
 def _sanitize_c_family_source(source: bytes) -> bytes:
     """Length-preserving neutralization of declaration-position C/C++ macros."""
     try:
         # 1. Class/struct-position modifier macro: blank only the macro token.
         source = _CLASS_MACRO_RE.sub(
-            lambda m: m.group(1) + m.group(2) + _blank(m.group(3)) + m.group(4),
+            lambda m: m.group(1) + m.group(2) + blank(m.group(3)) + m.group(4),
             source,
         )
         # 2. Compiler visibility attributes anywhere.
-        source = _DECLSPEC_RE.sub(lambda m: _blank(m.group(0)), source)
-        source = _ATTRIBUTE_RE.sub(lambda m: _blank(m.group(0)), source)
+        source = _DECLSPEC_RE.sub(lambda m: blank(m.group(0)), source)
+        source = _ATTRIBUTE_RE.sub(lambda m: blank(m.group(0)), source)
         # 3. Trailing Clang thread-safety annotation macros.
-        source = _TS_ANNOT_RE.sub(lambda m: _blank(m.group(0)), source)
+        source = _TS_ANNOT_RE.sub(lambda m: blank(m.group(0)), source)
     except Exception:
         # Never let sanitization break parsing; fall back to the raw source.
         return source
@@ -254,6 +250,7 @@ class TreeSitterWrapper:
             # Extract components using language-specific parser
             components = []
             parser_diagnostics: list[ParseDiagnostic] = []
+            member_references: list = []
 
             try:
                 if language in self.language_parsers:
@@ -280,6 +277,7 @@ class TreeSitterWrapper:
                             # name a declaration must not be lost to a later
                             # exception.
                             parser_diagnostics = language_parser.drain_parse_diagnostics()
+                            member_references = language_parser.drain_member_references()
                 else:
                     logger.warning(f"Component extraction not implemented for language: {language}")
             except Exception as e:
@@ -314,6 +312,7 @@ class TreeSitterWrapper:
                     else "unknown",
                     "source_size": len(source_code),
                     "node_count": node_count,
+                    **({"member_references": member_references} if member_references else {}),
                 },
                 diagnostics=diagnostics,
             )

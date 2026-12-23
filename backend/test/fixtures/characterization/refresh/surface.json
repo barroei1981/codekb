@@ -33,6 +33,7 @@
     "_parse_dropped_paths: frozenset",
     "_parse_failure_reports: list",
     "_parsed_components: list",
+    "_parsed_member_references: list",
     "_preloaded_prior_kb: NoneType",
     "_prior_commit_hash: str",
     "_prior_kb: NoneType",

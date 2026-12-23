@@ -3,6 +3,15 @@
 from typing import Dict, Mapping, Optional
 
 from ..core.models import Component
+from .namespace_provider import NamespaceProvider
+
+
+
+def _member_name(component: Component) -> tuple[str, ...]:
+    return (component.file_path.stem.upper(),)
+
+
+COPYBOOK_PROVIDER = NamespaceProvider("copybook", "copybook", _member_name, scoped=False)
 
 _PROGRAM_KEY_PREFIX = "cobol-program:"
 _COMPONENT_KEY_PREFIX = "cobol:"

@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 from ..core.file_utils import FileScanner, discard_directory
 from ..core.logging_utils import get_logger
+from ..flow.member_references import MemberReference
 from ..core.models import (
     Component,
     FileChange,
@@ -127,6 +128,7 @@ class RefreshOrchestrator:
         self._prior_commit_hash: str | None = prior_status.get("git_commit_hash")
         self._file_changes: list[FileChange] = []
         self._parsed_components: list[Component] = []
+        self._parsed_member_references: list[MemberReference] = []
         self._prior_kb: KnowledgeBase | None = None
         self._refresh_plan: RefreshPlan | None = None
         self._merged_components: list[Component] = []

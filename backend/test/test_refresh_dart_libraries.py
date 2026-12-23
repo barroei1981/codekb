@@ -22,9 +22,9 @@ try:  # pragma: no cover - import guard, mirrors test_dart_library_grouping.py
 except ImportError:  # pragma: no cover
     DART_AVAILABLE = False
 
+from src.analysis.analysis_metadata import PARSE_FAILURE_SUMMARY_KEY
 from src.analysis.code_analyzer import (
     DART_UNRESOLVED_PARTS_KEY,
-    PARSE_FAILURE_SUMMARY_KEY,
     CodeAnalyzer,
 )
 from src.analysis.dart_libraries import REASON_ORPHANED_PART

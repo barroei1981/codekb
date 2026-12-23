@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Protocol
 
 if TYPE_CHECKING:
+    from ...flow.member_references import MemberReference
     from ...core.file_utils import FileScanner
     from ...core.models import (
         Component,
@@ -49,6 +50,7 @@ class RefreshContext(Protocol):
     _prior_commit_hash: str | None
     _file_changes: list[FileChange]
     _parsed_components: list[Component]
+    _parsed_member_references: list[MemberReference]
     _prior_kb: KnowledgeBase | None
     _refresh_plan: RefreshPlan | None
     _merged_components: list[Component]
