@@ -70,6 +70,7 @@
     "_inferred_param_types": "dict",
     "_reverse_call_graph": "dict",
     "_tree_sitter_wrapper": "TreeSitterWrapper",
+    "_type_members": "TypeMembers",
     "_typed_method_lookup": "dict"
   },
   "private_methods_used_outside_the_class": {

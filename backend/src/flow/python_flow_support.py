@@ -15,12 +15,13 @@ def extract_instance_assignments(
     component_lookup: Dict[str, str],
     methods_by_class_suffix: Dict[str, List[Component]],
     get_node_text_fn: NodeTextFn,
+    lines: Optional[range] = None,
 ) -> None:
     """Extract self._attr = ClassName() assignments from __init__ method."""
 
     def visit_node(node: Any) -> None:
         # Look for assignment statements: self._attr = ClassName()
-        if node.type == "assignment":
+        if node.type == "assignment" and (lines is None or node.start_point[0] in lines):
             if len(node.children) >= 3:
                 left_node = node.children[0]  # self._attr
                 right_node = node.children[2]  # ClassName()

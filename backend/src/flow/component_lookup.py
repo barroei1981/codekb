@@ -22,6 +22,7 @@ from .java_flow_support import extract_java_field_assignments
 from .python_flow_support import extract_instance_assignments
 from .ruby_flow_support import extract_ruby_instance_assignments
 from .sql_flow_support import add_sql_object_name
+from .type_members import TypeMembers
 from .typescript_flow_support import extract_typescript_field_assignments
 
 if TYPE_CHECKING:
@@ -30,7 +31,12 @@ if TYPE_CHECKING:
 logger = get_logger(__name__)
 
 # Languages where an unqualified call inside a class can name another member of it.
-_BARE_CALLS_REACH_MEMBERS = frozenset({"java", "csharp", "cpp", "kotlin", "dart", "c", "scala", "groovy", "swift", "objective-c"})
+_BARE_CALLS_REACH_MEMBERS = frozenset(
+    "java csharp cpp kotlin dart c scala groovy swift objective-c ruby".split()
+)
+
+# What a language calls the caller's own instance in front of a method name.
+_OWN_INSTANCE = {language: "self" for language in ("python", "ruby", "php", "rust", "swift")}
 
 _CALLABLE_KINDS = frozenset(
     {ComponentType.FUNCTION, ComponentType.METHOD, ComponentType.CONSTRUCTOR}
@@ -57,10 +63,14 @@ def build_component_lookup(analyzer: "FlowAnalyzer", components: List[Component]
     # Bare-name keys won by a variable/constant, so a same-scope function can take them over.
     value_held_names: Dict[str, Component] = {}
 
+    type_members = TypeMembers(lambda component: declaration_header(analyzer, component))
+    analyzer._type_members = type_members
+
     # Create the base lookup and collect the secondary indexes in one pass.
     for comp in components:
         simple_name = comp.get_simple_name()
         component_lookup[comp.id] = comp.id
+        type_members.add(comp)
         add_sql_object_name(component_lookup, comp)
         add_cobol_paragraph(component_lookup, comp)
         add_template_name(
@@ -121,9 +131,9 @@ def build_component_lookup(analyzer: "FlowAnalyzer", components: List[Component]
             # case (a `CheckoutItem` lambda parameter named `item`) to that
             # class (`Item.getTotalCost`), a false edge. An all-lowercase
             # receiver that is genuinely an instance is resolved by its
-            # tracked type or a scoped field key, not by this. `self.m` and
-            # the exact-case `Class.m` (explicit class-qualified call) stay.
-            component_lookup[f"self.{simple_name}"] = comp.id
+            # tracked type or a scoped field key, not by this. The exact-case
+            # `Class.m` (explicit class-qualified call) stays; a call on the own
+            # instance is resolved per caller, never by a key all classes share.
             component_lookup[f"{class_name}.{simple_name}"] = comp.id
 
             # extract_instance_assignments previously matched methods with
@@ -147,6 +157,7 @@ def build_component_lookup(analyzer: "FlowAnalyzer", components: List[Component]
     # coincidental same-name edge is worse than a missing one, so type-based
     # resolution (_resolve_call_with_types) and the scoped field/instance
     # mechanisms below are the only ways a qualified call resolves.
+    type_members.index_methods()
     add_instance_attribute_mappings(analyzer, component_lookup, components, methods_by_class_suffix)
     build_scoped_lookup(analyzer, component_lookup, components)
 
@@ -311,7 +322,56 @@ def resolve_call_with_scope(
     if scoped_key in component_lookup:
         return component_lookup[scoped_key]
 
-    # Fall back to regular resolution
+    caller = analyzer._file_and_parent_by_id.get(caller_component)
+    if caller is not None:
+        members = analyzer._type_members
+        receiver, _, method_name = call_name.rpartition(".")
+        own_type = members.type_of(caller_component)
+        language = caller[2]
+        if receiver == _OWN_INSTANCE.get(language, "this"):
+            return members.find_method(own_type, method_name) if own_type else None
+        if own_type and receiver == members.type_name(own_type):
+            own_method = members.find_method(own_type, method_name)
+            if own_method:
+                return own_method
+        if not receiver:
+            return resolve_bare_call(analyzer, call_name, caller_component, component_lookup)
+
+    return resolve_by_name(analyzer, call_name, caller_component, component_lookup)
+
+
+def resolve_bare_call(
+    analyzer: "FlowAnalyzer",
+    call_name: str,
+    caller_component: str,
+    component_lookup: Dict[str, str],
+) -> Optional[str]:
+    """Resolve a call with no receiver, which never means a method of an unrelated type."""
+    members = analyzer._type_members
+    language = analyzer._file_and_parent_by_id[caller_component][2]
+    own_type = members.type_of(caller_component)
+    if own_type and language in _BARE_CALLS_REACH_MEMBERS:
+        for type_key in members.enclosing_types(own_type):
+            own_method = members.find_method(type_key, call_name)
+            if own_method:
+                return own_method
+    target = resolve_by_name(analyzer, call_name, caller_component, component_lookup)
+    if not target or not members.is_method_of_a_type(target):
+        return target
+    function = members.free_function(call_name, caller_component)
+    if function or language not in _BARE_CALLS_REACH_MEMBERS:
+        return function
+    # What an import can name without its type: a static method no other type also has.
+    return members.only_static_method(call_name)
+
+
+def resolve_by_name(
+    analyzer: "FlowAnalyzer",
+    call_name: str,
+    caller_component: str,
+    component_lookup: Dict[str, str],
+) -> Optional[str]:
+    """The component indexed under the call's name, the caller's own file first."""
     target = component_lookup.get(call_name)
     caller = analyzer._file_and_parent_by_id.get(caller_component)
     resolved = analyzer._file_and_parent_by_id.get(target) if target else None
@@ -359,9 +419,14 @@ def add_instance_attribute_mappings(
     dart_files_seen: Set[Tuple[Any, str]] = set()
     ts_files_seen: Set[Tuple[Any, str]] = set()
     java_files_seen: Set[Tuple[Any, str]] = set()
+    attribute_targets: Dict[str, Set[str]] = defaultdict(set)
 
     for comp in all_components:
         if comp.language == "ruby":
+            if comp.type in _CALLABLE_KINDS:
+                add_own_ruby_attributes(
+                    analyzer, component_lookup, comp, methods_by_class_suffix, attribute_targets
+                )
             file_key = (comp.file_path, comp.language)
             if file_key in ruby_files_seen:
                 continue
@@ -446,14 +511,76 @@ def add_instance_attribute_mappings(
                 # The AST is identical to a fresh parse, so the instance-attribute
                 # mappings (and thus the call graph) are unchanged.
                 syntax_tree = get_cached_syntax_tree(analyzer, comp)
+                assigned: Dict[str, str] = {}
                 extract_instance_assignments(
                     syntax_tree,
-                    component_lookup,
+                    assigned,
                     methods_by_class_suffix,
                     analyzer._get_node_text_simple,
+                    range(comp.line_number - 1, comp.end_line_number),
+                )
+                add_scoped_attributes(
+                    analyzer, component_lookup, comp, assigned, attribute_targets
                 )
             except Exception as e:
                 logger.debug(f"Failed to parse __init__ method {comp.id}: {e}")
+
+    # A key two classes type differently names neither: only each class's scoped key remains.
+    for key, targets in attribute_targets.items():
+        if len(targets) == 1:
+            component_lookup[key] = next(iter(targets))
+        else:
+            component_lookup.pop(key, None)
+
+
+def add_own_ruby_attributes(
+    analyzer: "FlowAnalyzer",
+    component_lookup: Dict[str, str],
+    method: Component,
+    methods_by_class_suffix: Dict[str, List[Component]],
+    attribute_targets: Dict[str, Set[str]],
+) -> None:
+    """Key the ``@ivar`` calls of a class by what its own methods assign to them."""
+    try:
+        assigned: Dict[str, str] = {}
+        extract_ruby_instance_assignments(
+            get_cached_syntax_tree(analyzer, method),
+            assigned,
+            methods_by_class_suffix,
+            analyzer._get_node_text_simple,
+            range(method.line_number - 1, method.end_line_number),
+        )
+        add_scoped_attributes(analyzer, component_lookup, method, assigned, attribute_targets)
+    except Exception as e:
+        logger.debug(f"Failed to map Ruby instance attributes of {method.id}: {e}")
+
+
+def add_scoped_attributes(
+    analyzer: "FlowAnalyzer",
+    component_lookup: Dict[str, str],
+    method: Component,
+    assigned: Dict[str, str],
+    attribute_targets: Dict[str, Set[str]],
+) -> None:
+    """Key what one method assigns for every method of the same type."""
+    own_type = analyzer._type_members.type_of(method.id)
+    for key, target in assigned.items():
+        attribute_targets[key].add(target)
+        for member in analyzer._type_members.methods_of(own_type) if own_type else ():
+            component_lookup[f"{member}::{key}"] = target
+
+
+def declaration_header(analyzer: "FlowAnalyzer", component: Component) -> str:
+    """The opening lines of a type declaration, as far as its body is likely to start."""
+    try:
+        root = get_cached_syntax_tree(analyzer, component)
+        lines = root.text.decode("utf-8", errors="replace").split("\n")
+        first = component.line_number - 1 - root.start_point[0]
+        last = min(component.end_line_number - root.start_point[0], first + 10)
+        return "\n".join(lines[first:last])
+    except Exception as e:
+        logger.debug(f"No declaration header for {component.id}: {e}")
+        return ""
 
 
 def get_cached_syntax_tree(analyzer: "FlowAnalyzer", component: Component) -> Any:
@@ -468,6 +595,6 @@ def get_cached_syntax_tree(analyzer: "FlowAnalyzer", component: Component) -> An
         parse_result = analyzer._tree_sitter_wrapper.parse_file(
             component.file_path, component.language
         )
-        syntax_tree = parse_result.syntax_tree
+        syntax_tree = parsed_source(parse_result)
         analyzer._file_cache[cache_key] = syntax_tree
     return syntax_tree
