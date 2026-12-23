@@ -14,7 +14,7 @@ from src.api.app import authz_exception_handler
 from src.api.gates import gate_read, gate_write
 from src.api.routes import space_settings
 from src.api.routes.analysis import AnalysisStatus
-from src.authz.errors import AuthzError, WriteDenied
+from src.authz.errors import AuthzError, ReadDenied, WriteDenied
 from src.core.codekb_ignore import ignore_set_for_refresh
 from src.core.config import ConfigurationManager
 from src.service.space_settings import InvalidIgnorePatterns, validate_space_ignore_patterns
@@ -124,6 +124,19 @@ def test_get_unknown_space_is_404(client, space_id):
 
     assert response.status_code == 404
     assert response.json()["detail"] == f"Space not found: {space_id}"
+
+
+def test_get_without_read_access_is_refused(service, gated_client, space_id):
+    seed_space(service, space_id, space_ignore_patterns=["secret/"])
+
+    with (
+        patch("src.api.gates.current_auth_context"),
+        patch("src.api.gates.repo_access.can_read", side_effect=ReadDenied()),
+    ):
+        response = gated_client.get(url(space_id))
+
+    assert response.status_code == ReadDenied.http_status
+    assert "secret/" not in response.text
 
 
 def test_get_is_not_editable_for_a_read_only_caller(service, gated_client, space_id):
