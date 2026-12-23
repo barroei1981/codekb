@@ -6,12 +6,14 @@ import asyncio
 import logging
 from collections.abc import Callable, Sequence
 from datetime import date, datetime, time, timedelta, timezone
+from functools import partial
 from typing import TYPE_CHECKING, Protocol
 
 from ..persistence.conditional_store import ConditionalObjectStore
 from ..persistence.oauth_relay_store import OAuthRelayCleanup, OAuthRelayStore
 from ..core.config import get_positive_int, require_config
 from ..persistence.conditional_store import ConditionalStoreError
+from .hyperspace_proposals import run_scheduled
 from .refresh_schedules import scheduler_tick_for
 from .retention import retention_job_for, retention_run_time
 from .run_recovery import lease_sweeper_for
@@ -153,4 +155,15 @@ def periodic_jobs(service: "CodeKBService") -> list[PeriodicJob]:
             interval_seconds=get_positive_int("coordination.scheduler.tick_seconds"),
         )
     )
+    if require_config("proposals.enabled"):
+        jobs.append(
+            DailyJob(
+                "hyperspace_proposals",
+                service.space_lock.store,
+                time.fromisoformat(str(require_config("proposals.run_after_utc"))),
+                partial(run_scheduled, service),
+                clock=service.space_lock.now,
+                interval_seconds=get_positive_int("coordination.scheduler.tick_seconds"),
+            )
+        )
     return jobs

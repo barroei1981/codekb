@@ -418,6 +418,26 @@ and one per specification and per operation.
 Each section and operation is described by the summarization model, with the guardrail, when
 the space is summarized. This adds model cost that the creation estimate does not include.
 
+## Hyperspace proposals
+
+Once a day one replica reads the source of every queryable space and proposes a hyperspace for
+spaces connected by a package name (one space publishes it, another requires it) or by a URL
+whose path fits a route of another. `GET /api/hyperspaces/proposals` lists a proposal only to a
+caller who can read every member; `POST .../{proposal_id}/accept` creates the hyperspace and
+`.../dismiss` hides it for good.
+
+Both matches are guesses from text. Each piece of evidence names its `basis` and is marked
+`ambiguous` when other spaces fitted too. Host names are not compared with deployments, and URLs
+built from variables are not seen.
+
+| Setting | Default | Change it when |
+| --- | --- | --- |
+| `proposals.enabled` (`CODEKB_PROPOSALS_ENABLED`) | `true` | The daily job should not read source archives |
+| `proposals.run_after_utc` | `03:00` | Another hour is quieter |
+| `proposals.max_members` | `8` | Proposals should group more or fewer spaces |
+| `proposals.max_files_per_space` | `2000` | Large repositories are read only in part |
+| `proposals.max_run_seconds` | `1800` | The run stops before every space is read |
+
 ## Change impact
 
 Settings of the [impact report](mcp.md#reading-an-impact-report).

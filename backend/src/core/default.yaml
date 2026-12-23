@@ -272,6 +272,19 @@ insight:
   # Override: CODEKB_INSIGHT_COVERAGE_MAX_DEPTH.
   coverage_max_depth: 10
 
+# Hyperspace proposals — a daily job finds spaces a shared library or a service call connects
+proposals:
+  # Override: CODEKB_PROPOSALS_ENABLED.
+  enabled: true
+  # Time of day (UTC) after which one replica runs the job.
+  run_after_utc: "03:00"
+  # The most spaces one proposal groups.
+  max_members: 8
+  # Source files read per space in one run.
+  max_files_per_space: 2000
+  # The run stops after this long and keeps what it found.
+  max_run_seconds: 1800
+
 # Refresh — continuing an interrupted refresh
 refresh:
   resume:
