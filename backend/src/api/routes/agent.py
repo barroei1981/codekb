@@ -1,9 +1,13 @@
 """Agent chat REST routes (stateless).
 
 POST   /agent/chat          — send a message (JSON response)
-POST   /agent/chat/stream   — send a message (SSE streaming)
+POST   /agent/chat/stream   — send a message (SSE streaming); the answer is saved as a chat
+GET    /agent/chats         — the caller's saved chats, newest first
+GET    /agent/chats/{id}    — one saved chat with its history
+DELETE /agent/chats/{id}    — delete a saved chat
 
-Conversation history is managed by the frontend and sent with each request.
+Conversation history is managed by the frontend and sent with each request; a saved chat is
+reopened by loading its history into the page.
 """
 
 import asyncio
@@ -13,7 +17,7 @@ import logging
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
-from typing import Any, List, Optional
+from typing import Any, Callable, List, Optional, TypeVar
 from starlette.requests import Request
 
 from ...agent.codekb_agent import (
@@ -23,12 +27,14 @@ from ...agent.codekb_agent import (
 from ...authz.errors import ReadDenied
 from ...authz.scope import resolve_scope
 from ...authz.startup import require_authorization
-from ...service.codekb_service import SpaceNotFoundError, agent_hopper_enabled
+from ...persistence.conditional_store import ConditionalStoreError
+from ...service.chat_sessions import ChatNotFoundError, ChatTurn, persist_chat_stream
+from ...service.codekb_service import CodeKBService, SpaceNotFoundError, agent_hopper_enabled
 from ...core.llm_settings import ModelNotAllowed, Workload
 from ...core.llm_settings import resolve as resolve_llm_settings
 from ...core.logging_utils import get_logger, format_payload
 from ...core.token_usage import pricing_url
-from ..auth import current_auth_context, require_current_user
+from ..auth import UserIdentity, current_auth_context, require_current_user
 
 logger = get_logger(__name__)
 
@@ -76,6 +82,11 @@ class AgentRequest(BaseModel):
             "(GET /api/config). Omit for the chat default."
         ),
     )
+    chat_id: Optional[str] = Field(
+        default=None,
+        pattern=r"^[0-9a-f]{32}$",
+        description="A saved chat to continue. Omit to start a new chat, saved when the answer ends.",
+    )
 
 
 class AgentResponse(BaseModel):
@@ -88,6 +99,24 @@ class AgentResponse(BaseModel):
     token_usage: Optional[dict] = None
     pricing_url: Optional[str] = None
     model_id: Optional[str] = None
+
+
+_Result = TypeVar("_Result")
+
+
+def _chat_subject(identity: UserIdentity) -> str:
+    return identity.sub or identity.email
+
+
+async def _chats_call(function: Callable[..., _Result], *arguments: Any) -> _Result:
+    """Run a saved-chats call off the event loop, mapping its failures to HTTP errors."""
+    try:
+        return await asyncio.to_thread(function, *arguments)
+    except ChatNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except ConditionalStoreError as error:
+        logger.error("saved chats could not be read")
+        raise HTTPException(status_code=503, detail="Saved chats could not be read.") from error
 
 
 def _no_access_history(body: AgentRequest) -> list:
@@ -194,14 +223,18 @@ async def agent_chat_stream(body: AgentRequest, request: Request):
       - event: tool_result — tool output (data: {toolUseId, result})
       - event: reasoning   — incremental thinking text (data: {text})
       - event: text        — incremental text (data: {text})
-      - event: done        — final response (data: {response, token_usage, pricing_url, model_id})
+      - event: done        — final response (data: {response, token_usage, pricing_url, model_id,
+                             chat_id}); chat_saved is false instead of chat_id when saving failed
     """
-    require_current_user(request)
+    subject = _chat_subject(require_current_user(request))
     _require_agent_hopper_enabled()
-    _chat_model_id(body)
+    model_id = _chat_model_id(body)
     # Resolve scope BEFORE the stream starts: once SSE is flowing we can't return
     # an HTTP error, so an AuthzError here must surface as a normal response.
     space_ids = await _resolve_agent_scope(request, body)
+    sessions = CodeKBService.instance().chats
+    if body.chat_id is not None:
+        await _chats_call(sessions.require_owned, subject, body.chat_id)
     if require_authorization() and not space_ids:
         return StreamingResponse(
             _no_access_stream(body), media_type="text/event-stream", headers=_SSE_HEADERS
@@ -213,20 +246,44 @@ async def agent_chat_stream(body: AgentRequest, request: Request):
     if logger.isEnabledFor(logging.DEBUG):
         logger.debug(f"Agent stream prompt: {format_payload(body.message)}")
 
-    return StreamingResponse(
-        stream_agent_query(
-            space_ids,
-            body.message,
-            mode=body.mode,
-            history=body.history,
-            **_model_choice(body),
-        ),
-        media_type="text/event-stream",
-        headers=_SSE_HEADERS,
+    events = stream_agent_query(
+        space_ids,
+        body.message,
+        mode=body.mode,
+        history=body.history,
+        **_model_choice(body),
     )
+    if sessions.enabled:
+        turn = ChatTurn(body.message, body.history or [], body.mode, body.space_ids, model_id)
+        events = persist_chat_stream(events, sessions, subject, body.chat_id, turn)
+    return StreamingResponse(events, media_type="text/event-stream", headers=_SSE_HEADERS)
 
 
 async def _no_access_stream(body: AgentRequest):
     """A one-event SSE stream: the done event carrying the no-access reply."""
     payload = {"response": _NO_ACCESS_MESSAGE, "history": _no_access_history(body)}
     yield f"event: done\ndata: {json.dumps(payload)}\n\n"
+
+
+@router.get("/chats")
+async def list_chats(request: Request) -> list[dict]:
+    """The caller's saved chats, newest first."""
+    subject = _chat_subject(require_current_user(request))
+    _require_agent_hopper_enabled()
+    return await _chats_call(CodeKBService.instance().chats.list_chats, subject)
+
+
+@router.get("/chats/{chat_id}")
+async def get_chat(chat_id: str, request: Request) -> dict:
+    """One of the caller's saved chats; another user's chat is not found."""
+    subject = _chat_subject(require_current_user(request))
+    _require_agent_hopper_enabled()
+    return await _chats_call(CodeKBService.instance().chats.get_chat, subject, chat_id)
+
+
+@router.delete("/chats/{chat_id}", status_code=204)
+async def delete_chat(chat_id: str, request: Request) -> None:
+    """Delete one of the caller's saved chats; another user's chat is not found."""
+    subject = _chat_subject(require_current_user(request))
+    _require_agent_hopper_enabled()
+    await _chats_call(CodeKBService.instance().chats.delete_chat, subject, chat_id)
