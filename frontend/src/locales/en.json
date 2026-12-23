@@ -310,7 +310,7 @@
       "authTitle": "Authentication",
       "authBody": "OAuth 2.0 / OIDC sign-in via Amazon Cognito, federatable to your own IdP, plus an OAuth-protected MCP endpoint.",
       "repoTitle": "Private repository access",
-      "repoBody": "Save a per-provider access token (GitHub, GitLab, or Bitbucket) to clone private repos, encrypted and scoped to you.",
+      "repoBody": "Save a per-provider access token (GitHub, GitLab, Bitbucket, or Azure DevOps) to clone private repos, encrypted and scoped to you.",
       "settingsTitle": "Settings and infrastructure status",
       "settingsBody": "Shows live readiness of the S3 and Vectors buckets, the vector index, the git-credentials KMS key, the active Bedrock model and region, and which providers are enabled.",
       "mcpTitle": "MCP integration",
@@ -324,7 +324,7 @@
       "assistantTitle": "Connecting an AI assistant (MCP)",
       "assistantBody": "The MCP endpoint is OAuth-protected. Your IDE assistant runs a standard OAuth sign-in the first time it connects, handled by a built-in proxy, so you do not manage tokens by hand.",
       "privateTitle": "Accessing private repositories",
-      "privateBody": "Private-repo ingestion is separate from sign-in and does not use an OAuth app flow. You save a personal access token for your Git provider (GitHub by default; GitLab and Bitbucket when your deployment enables them). The token is stored encrypted, is never shown back to you, and is scoped to your account."
+      "privateBody": "Private-repo ingestion is separate from sign-in and does not use an OAuth app flow. You save a personal access token for your Git provider (GitHub by default; GitLab, Bitbucket and Azure DevOps when your deployment enables them). The token is stored encrypted, is never shown back to you, and is scoped to your account."
     },
     "mcp": {
       "title": "MCP and integrations",
@@ -750,6 +750,7 @@
     "scopesGithub": "Classic PAT: repo (plus read:org if org membership matters). Fine-grained PAT: access to the repos, with Metadata: read and Contents: read.",
     "scopesGitlab": "read_api (plus read_repository to clone).",
     "scopesBitbucket": "account and repository (read).",
+    "scopesAzureDevops": "Personal access token with Code (Read) and User Profile (Read).",
     "verifiedAs": "Verified — connected as {{username}}.",
     "verificationFailed": "Verification failed.",
     "enterBoth": "Enter both a username and a token.",

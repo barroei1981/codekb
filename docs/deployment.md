@@ -301,6 +301,9 @@ deployment keeps this mode off.
   `VITE_BASE=/codekb/`, and include the prefix in the callback URLs.
 - Outbound access: see [Security → Network access](security.md#network-access).
 
+SSH clone URLs do not work in the CDK deployment, which allows outbound TCP 443
+only; use HTTPS clone URLs, for Azure DevOps too.
+
 ### AWS access
 
 Run the container under a role (ECS task role, EKS pod identity, EC2 instance

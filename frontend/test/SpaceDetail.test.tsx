@@ -100,6 +100,15 @@ function arrange({
 }
 
 async function expectGolden(name: string) {
+  // A progress bar's live announcer gets its percentage after the render, on its own timer.
+  await waitFor(
+    () => {
+      for (const announcer of document.querySelectorAll('[class*="announcer"]')) {
+        expect(announcer.textContent?.trim()).not.toMatch(/:$/);
+      }
+    },
+    { timeout: 5000 },
+  );
   await expect(renderedDom(document.body)).toMatchFileSnapshot(`./__snapshots__/SpaceDetail/${name}.html`);
 }
 

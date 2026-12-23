@@ -31,6 +31,10 @@ const PROVIDER_META: Record<string, { label: string; scopes: string }> = {
     label: "Bitbucket",
     scopes: "gitCredentials.scopesBitbucket",
   },
+  azure_devops: {
+    label: "Azure DevOps",
+    scopes: "gitCredentials.scopesAzureDevops",
+  },
 };
 
 const metaFor = (id: string) =>

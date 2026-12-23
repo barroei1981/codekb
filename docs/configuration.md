@@ -65,8 +65,9 @@ For sign-in settings, see [Deploying to AWS → Sign-in](deployment.md#sign-in).
 | `CODEKB_OAUTH_CIMD_TIMEOUT_SECONDS` | `5` | Seconds the fetch of a client's metadata document may take in all |
 | `CODEKB_OAUTH_CIMD_MAX_BYTES` | `65536` | Largest metadata document accepted, in bytes |
 | `CODEKB_OAUTH_CIMD_CACHE_SECONDS` | `300` | Seconds a validated metadata document is reused before it is fetched again. A changed redirect URI takes this long to be noticed |
-| `CODEKB_GIT_CREDENTIALS_PROVIDERS` | `github` | Add `gitlab` or `bitbucket`, or set `NONE` for public repositories only. Any other value stops startup |
+| `CODEKB_GIT_CREDENTIALS_PROVIDERS` | `github` | Add `gitlab`, `bitbucket` or `azure_devops`, or set `NONE` for public repositories only. Any other value stops startup |
 | `CODEKB_GITHUB_CUSTOM_HOST`, `CODEKB_GITLAB_CUSTOM_HOST`, `CODEKB_BITBUCKET_CUSTOM_HOST` | unset | You run your own Git server, e.g. `https://github.example.com`. Add its host to `CODEKB_ALLOWED_GIT_HOSTS` too |
+| `CODEKB_AZURE_DEVOPS_CUSTOM_HOST` | unset | Reserved. Azure DevOps Server is not supported; a value stops startup |
 | `CODEKB_ALLOW_PRIVATE_GIT_ADDRESSES` | `false` | Your Git server's name resolves to a private address |
 | `CODEKB_ALLOW_CREDENTIALS_IN_GIT_URL` | `false` | You need private repositories without the KMS key. See [Security](security.md#git-credential-storage) |
 | `CODEKB_ZIP_UPLOAD_ENABLED` | `true` | You want Git URLs only |
@@ -103,6 +104,22 @@ not analysed again: the target is analysed at its own path. Every link is listed
 with a reason (`alias`, `outside_root`, `loop`, `broken`, `target_excluded`,
 `too_many_links`) in the knowledge base metadata (`skipped_links`, at most 1,000
 entries), and the space status reports `skipped_link_count`.
+
+## Azure DevOps
+
+Allow the hosts, for example
+`CODEKB_ALLOWED_GIT_HOSTS=github.com,dev.azure.com,visualstudio.com` (an entry
+also allows its subdomains, which covers `{org}.visualstudio.com`). Use the
+HTTPS clone URL without the user name Azure DevOps puts before `@`:
+`https://dev.azure.com/{org}/{project}/_git/{repo}` or
+`https://{org}.visualstudio.com/{project}/_git/{repo}`.
+
+For private repositories add `azure_devops` to
+`CODEKB_GIT_CREDENTIALS_PROVIDERS`. Each user saves a personal access token with
+Code (Read) and User Profile (Read). The token has to be valid for every
+organisation of the account, because CodeKB lists the organisations to check
+permissions. Read access follows the repository; refresh, delete and overview
+regeneration need the Edit policies or Manage permissions right on it.
 
 ## Per-repository exclusions (`.codekbignore`)
 

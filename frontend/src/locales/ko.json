@@ -308,7 +308,7 @@
       "authTitle": "인증",
       "authBody": "Amazon Cognito를 통한 OAuth 2.0 / OIDC 로그인(자체 IdP와 페더레이션 가능)과 OAuth로 보호되는 MCP 엔드포인트를 제공합니다.",
       "repoTitle": "프라이빗 리포지토리 액세스",
-      "repoBody": "프로바이더별(GitHub, GitLab, Bitbucket) 액세스 토큰을 저장해 프라이빗 리포지토리를 클론합니다. 토큰은 암호화되며 본인에게만 적용됩니다.",
+      "repoBody": "프로바이더별(GitHub, GitLab, Bitbucket, Azure DevOps) 액세스 토큰을 저장해 프라이빗 리포지토리를 클론합니다. 토큰은 암호화되며 본인에게만 적용됩니다.",
       "settingsTitle": "설정 및 인프라 상태",
       "settingsBody": "S3 버킷과 Vectors 버킷, 벡터 인덱스, Git 자격 증명 KMS 키의 준비 상태, 사용 중인 Bedrock 모델과 리전, 활성화된 프로바이더를 실시간으로 보여 줍니다.",
       "mcpTitle": "MCP 통합",
@@ -322,7 +322,7 @@
       "assistantTitle": "AI 어시스턴트 연결(MCP)",
       "assistantBody": "MCP 엔드포인트는 OAuth로 보호됩니다. IDE 어시스턴트는 처음 연결할 때 기본 제공 프록시를 통해 표준 OAuth 로그인을 진행하므로 토큰을 직접 관리할 필요가 없습니다.",
       "privateTitle": "프라이빗 리포지토리 액세스",
-      "privateBody": "프라이빗 리포지토리 수집은 로그인과 별개이며 OAuth 앱 흐름을 쓰지 않습니다. Git 프로바이더(기본은 GitHub, 배포에서 켜면 GitLab과 Bitbucket)의 개인 액세스 토큰을 저장합니다. 토큰은 암호화되어 저장되고, 다시 표시되지 않으며, 본인 계정에만 적용됩니다."
+      "privateBody": "프라이빗 리포지토리 수집은 로그인과 별개이며 OAuth 앱 흐름을 쓰지 않습니다. Git 프로바이더(기본은 GitHub, 배포에서 켜면 GitLab, Bitbucket, Azure DevOps)의 개인 액세스 토큰을 저장합니다. 토큰은 암호화되어 저장되고, 다시 표시되지 않으며, 본인 계정에만 적용됩니다."
     },
     "mcp": {
       "title": "MCP 및 통합",
@@ -742,6 +742,7 @@
     "scopesGithub": "Classic PAT: repo(조직 멤버십이 필요하면 read:org 추가). Fine-grained PAT: 해당 리포지토리에 대한 액세스와 Metadata: read, Contents: read.",
     "scopesGitlab": "read_api(클론하려면 read_repository 추가).",
     "scopesBitbucket": "account 및 repository(read).",
+    "scopesAzureDevops": "Code (Read) 및 User Profile (Read) 범위가 있는 개인용 액세스 토큰.",
     "verifiedAs": "확인됨 — {{username}}(으)로 연결되었습니다.",
     "verificationFailed": "확인에 실패했습니다.",
     "enterBoth": "사용자 이름과 토큰을 모두 입력하세요.",
