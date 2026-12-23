@@ -70,6 +70,19 @@ def gitlab_level(access_level: Any) -> str:
     return level
 
 
+def azure_devops_level(permission: Any) -> str:
+    """Map an Azure DevOps ``{"read", "maintain", "admin"}`` object to a level."""
+    if not isinstance(permission, dict):
+        return NONE
+    if permission.get("admin"):
+        return ADMIN
+    if permission.get("maintain"):
+        return MAINTAIN
+    if permission.get("read"):
+        return READ
+    return NONE
+
+
 def bitbucket_level(permission: Any) -> str:
     """Map a Bitbucket permission (admin/write/read) to a level."""
     value = str(permission or "").strip().lower()

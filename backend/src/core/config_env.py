@@ -92,6 +92,7 @@ ENV_OVERRIDES: Dict[str, str] = {
     "CODEKB_GITHUB_CUSTOM_HOST": "gitcreds.github_custom_host",
     "CODEKB_GITLAB_CUSTOM_HOST": "gitcreds.gitlab_custom_host",
     "CODEKB_BITBUCKET_CUSTOM_HOST": "gitcreds.bitbucket_custom_host",
+    "CODEKB_AZURE_DEVOPS_CUSTOM_HOST": "gitcreds.azure_devops_custom_host",
     # Authentication requirement. CODEKB_REQUIRE_AUTHENTICATION is the canonical
     # name; CODEKB_REQUIRE_AUTH is a backward-compatible alias.
     "CODEKB_REQUIRE_AUTHENTICATION": "authn.require_authentication",
