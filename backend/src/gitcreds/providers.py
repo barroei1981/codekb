@@ -12,13 +12,14 @@ read from its config key. ``internal`` counts as ``public`` (same-org audience).
 
 from __future__ import annotations
 
-from typing import Any, NamedTuple, Optional, Protocol, runtime_checkable
+from typing import Any, Optional, Protocol, runtime_checkable
 from urllib.parse import quote, urljoin, urlparse
 
 import httpx
 
 from ..core.config import env_var_for, get_config
 from ..core.logging_utils import ConfigurationError, get_logger
+from .azure_devops import AZURE_DEVOPS, AzureDevOpsProvider
 from .provider_http import (
     _MAX_PROVIDER_REPO_PAGES,
     ProviderError,
@@ -28,6 +29,7 @@ from .provider_http import (
     _identity,
     _list_get,
 )
+from .provider_urls import _SelfHosted, _bare_host, _parse_self_hosted, _same_origin
 
 logger = get_logger(__name__)
 
@@ -38,7 +40,7 @@ _CONFIG_VAR = "CODEKB_GIT_CREDENTIALS_PROVIDERS"
 # Value that turns credentials off: public repositories only.
 _NO_PROVIDERS = "none"
 
-# Supported cloud provider ids.
+# Supported cloud provider ids; AZURE_DEVOPS comes from its own module.
 GITHUB, GITLAB, BITBUCKET = "github", "gitlab", "bitbucket"
 
 # Cloud API bases per provider (the self-hosted base comes from config instead).
@@ -53,61 +55,22 @@ _PUBLIC_LEVELS = frozenset({"public", "internal"})
 # (GitHub/GitLab per_page, Bitbucket pagelen), so one constant covers them all.
 _REPOS_PER_PAGE = 100
 
-class _SelfHosted(NamedTuple):
-    """A self-hosted instance: ``host`` matches repo URLs, ``base_url`` reaches its API."""
-
-    host: str
-    base_url: str
-
-
-def _parse_self_hosted(raw: Optional[str], env_var: str) -> Optional[_SelfHosted]:
-    """Parse a self-hosted URL (``None`` if unset); bad scheme/host/port raises ``ConfigurationError``."""
-    raw = (raw or "").strip()
-    if not raw:
-        return None
-    parsed = urlparse(raw)
-    scheme = parsed.scheme.lower()
-    if scheme not in ("http", "https"):
-        raise ConfigurationError(
-            f"{env_var} must be a full URL starting with http:// or https:// "
-            f"(e.g. https://github.example.com or https://github.example.com:8443); got {raw!r}."
-        )
-    try:
-        port = parsed.port
-    except ValueError as e:
-        raise ConfigurationError(
-            f"{env_var} has an invalid port in {raw!r}: {e}. A port must be between 1 and 65535."
-        ) from e
-    host = (parsed.hostname or "").lower()
-    if not host:
-        raise ConfigurationError(
-            f"{env_var} is missing a host in {raw!r}. "
-            f"Use http(s)://host[:port], e.g. https://github.example.com:8443."
-        )
-    base_url = f"{scheme}://{host}" + (f":{port}" if port is not None else "")
-    return _SelfHosted(host=host, base_url=base_url)
-
-
 def _self_hosted_of(provider: "GitProvider") -> Optional[_SelfHosted]:
     """Parsed self-hosted instance for a provider, or ``None`` when unconfigured."""
     key = provider._SELF_HOSTED_KEY  # type: ignore[attr-defined]
     return _parse_self_hosted(get_config(key, ""), env_var_for(key) or key)
 
 
-def _bare_host(value: Optional[str]) -> str:
-    """Hostname from a bare host or a full URL, lowercased (``""`` if empty)."""
-    v = (value or "").strip().lower()
-    if not v:
-        return ""
-    return urlparse(v if "://" in v else "//" + v).hostname or v
+def _cloud_host_for(provider: "GitProvider", host: str) -> Optional[str]:
+    """The provider's canonical cloud host when ``host`` is one of its cloud hosts, else ``None``.
 
-
-def _same_origin(base: str, target: str) -> bool:
-    """True if ``target`` (possibly relative to ``base``) is the same scheme, host
-    and port as ``base`` — used to follow a redirect without ever sending the
-    token to a different origin."""
-    a, b = urlparse(base), urlparse(urljoin(base, target))
-    return (a.scheme, a.hostname, a.port) == (b.scheme, b.hostname, b.port)
+    Azure DevOps also serves each organisation on ``{org}.visualstudio.com``.
+    """
+    cloud_host = provider._HOST  # type: ignore[attr-defined]
+    has_suffix = getattr(provider, "_CLOUD_SUFFIX", None) is not None
+    if host == cloud_host or (has_suffix and provider.match(host)):
+        return cloud_host
+    return None
 
 
 def _instance_root_for(provider: "GitProvider", host: Optional[str]) -> Optional[str]:
@@ -118,7 +81,7 @@ def _instance_root_for(provider: "GitProvider", host: Optional[str]) -> Optional
     ``ProviderError`` so a token is never sent somewhere unexpected.
     """
     h = (host or "").strip().lower()
-    if not h or h == provider._HOST:  # type: ignore[attr-defined]
+    if not h or _cloud_host_for(provider, h):
         return None
     sh = _self_hosted_of(provider)
     if sh and sh.host == h:
@@ -495,7 +458,8 @@ class BitbucketProvider:
 # All implemented adapters by id; which are *active* is decided by config
 # (``gitcreds.providers``), so a provider can exist in code before it is enabled.
 _ALL_GIT_PROVIDERS: dict[str, GitProvider] = {
-    p.id: p for p in (GitHubProvider(), GitLabProvider(), BitbucketProvider())
+    p.id: p
+    for p in (GitHubProvider(), GitLabProvider(), BitbucketProvider(), AzureDevOpsProvider())
 }
 
 
@@ -545,7 +509,12 @@ def validate_provider_config() -> None:
     """
     ids = enabled_provider_ids()
     for provider in _ALL_GIT_PROVIDERS.values():
-        _self_hosted_of(provider)  # raises on a malformed self-hosted host URL
+        self_hosted = _self_hosted_of(provider)  # raises on a malformed self-hosted host URL
+        if self_hosted and provider.id == AZURE_DEVOPS:
+            key = provider._SELF_HOSTED_KEY  # type: ignore[attr-defined]
+            raise ConfigurationError(
+                f"Azure DevOps Server is not supported; leave {env_var_for(key) or key} empty."
+            )
     logger.info(
         "Git credential providers enabled: %s",
         ", ".join(ids) if ids else "none (public repositories only)",
@@ -608,7 +577,9 @@ def saved_token_matches_repo(provider_id: str, saved_host: Optional[str], git_ur
         return False
     repo_host = _bare_host(urlparse((git_url or "").strip()).hostname)
     token_host = _bare_host(saved_host) or provider._HOST  # type: ignore[attr-defined]
-    return bool(repo_host) and repo_host == token_host
+    return bool(repo_host) and (_cloud_host_for(provider, repo_host) or repo_host) == (
+        _cloud_host_for(provider, token_host) or token_host
+    )
 
 
 def get_visibility(git_url: str, token: Optional[str] = None) -> str:
@@ -628,7 +599,7 @@ def get_visibility(git_url: str, token: Optional[str] = None) -> str:
 
     parsed = urlparse((git_url or "").strip())
     host = (parsed.hostname or "").lower()
-    is_cloud = host == provider._HOST  # type: ignore[attr-defined]
+    is_cloud = _cloud_host_for(provider, host) is not None
     # Self-hosted: use the operator-configured scheme/host/port.
     self_hosted = None if is_cloud else _self_hosted_of(provider)
     sh_base = self_hosted.base_url if self_hosted else f"https://{host}"
@@ -683,7 +654,8 @@ def get_visibility(git_url: str, token: Optional[str] = None) -> str:
         and (r.headers.get("x-ratelimit-remaining") == "0" or "retry-after" in r.headers)
     )
     # With a saved token, a non-rate-limit 401/403 means the token was rejected.
-    if status in (401, 403) and token and not rate_limited:
+    # Azure DevOps says the same with 203 and a sign-in page.
+    if status in (203, 401, 403) and token and not rate_limited:
         raise VisibilityError(
             f"Your saved {pid} token was rejected. Update it on the Git credentials page."
         )
