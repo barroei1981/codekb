@@ -5,9 +5,9 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from ..core.component_ids import discriminator_sep
 from ..core.logging_utils import get_logger
 from ..core.models import (
-    DISAMBIG_SEP,
     Component,
     ComponentAttributes,
     ComponentType,
@@ -68,7 +68,7 @@ class _Member:
         self._step: Optional[Component] = None
         self._dd: Optional[Component] = None
         self._step_counts: Counter[str] = Counter()
-        self._step_names: Counter[str] = Counter()
+        self._function_ids: Counter[str] = Counter()
         self._jcllib: Dict[str, str] = {}
         self.components: List[Component] = []
         self.references: List[SourceReference] = []
@@ -143,14 +143,18 @@ class _Member:
         signature: str,
         line: int,
         parent: Optional[Component],
-        *,
-        suffix: str = "",
     ) -> Component:
         component_id = self._parser.make_id(
             self._file_path, name, parent_local_id=parent.id if parent else None
         )
+        # A repeated name is legal JCL, also for a step and a procedure of one job: each
+        # keeps its own id and children. Repeated DD names are merged by the catalog.
+        if component_type is ComponentType.FUNCTION:
+            self._function_ids[component_id] += 1
+            if (repeat := self._function_ids[component_id]) > 1:
+                component_id = f"{component_id}{discriminator_sep('jcl')}{repeat}"
         component = Component(
-            id=f"{component_id}{suffix}",
+            id=component_id,
             type=component_type,
             file_path=self._file_path,
             line_number=line,
@@ -179,11 +183,8 @@ class _Member:
         parent = self._container
         parent_id = parent.id if parent else ""
         self._step_counts[parent_id] += 1
-        ordinal_name = f"STEP{DISAMBIG_SEP}{self._step_counts[parent_id]}"
+        ordinal_name = f"STEP#{self._step_counts[parent_id]}"
         name = self._valid(statement, statement.name, ordinal_name)
-        # A repeated step name is legal JCL; each step keeps its own id and DD statements.
-        self._step_names[f"{parent_id} {name}"] += 1
-        repeat = self._step_names[f"{parent_id} {name}"]
         target = f"PGM={program}" if program else f"PROC={procedure}" if procedure else ""
         step = self._add(
             name,
@@ -192,7 +193,6 @@ class _Member:
             f"{name} EXEC {target}".rstrip(),
             statement.first_line,
             parent,
-            suffix=f"{DISAMBIG_SEP}{repeat}" if repeat > 1 else "",
         )
         if program:
             self._reference(step, "exec_pgm", program, statement, {})
