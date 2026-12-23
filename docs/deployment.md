@@ -313,8 +313,9 @@ the CDK sizes tasks at 4 vCPU, 16 GB and 50 GiB.
 
 Changes to spaces write audit entries to the knowledge-base bucket under the `audit/`
 prefix, one object per entry, created once and never replaced. The product has no
-endpoint or code path that updates or deletes an entry, and the permissions of the
-application role on the bucket are unchanged. If an entry cannot be written before a
+endpoint that updates or deletes an entry, and the only code that deletes one is the daily
+retention job ([Audit log and saved chats](configuration.md#audit-log-and-saved-chats)).
+The permissions of the application role on the bucket are unchanged. If an entry cannot be written before a
 change, the change is refused with `503`.
 
 Administrators named in `CODEKB_ADMIN_SUBJECTS` or `CODEKB_ADMIN_GROUPS` read the log with
@@ -322,6 +323,13 @@ Administrators named in `CODEKB_ADMIN_SUBJECTS` or `CODEKB_ADMIN_GROUPS` read th
 unless `from` and `to` are given; at most `CODEKB_AUDIT_QUERY_MAX_DAYS` days), and paged with
 `next_cursor`. Anyone else gets `403`. Each query writes an `audit.read` entry that records
 its filters, and is refused with `503` if that entry cannot be written.
+
+Administrators who hold `users:purge` (the same `CODEKB_ADMIN_SUBJECTS` and
+`CODEKB_ADMIN_GROUPS`) delete every saved chat of a removed user with
+`DELETE /api/admin/users/{subject}/chats`, where `{subject}` is the URL-encoded Cognito
+user ID (`sub`). The answer is `{"deleted": n}`, and `0` when the user has no chats, so the
+call can be repeated. The call writes a `chats.purge` entry before and after it; the entry
+names the hashed owner key of the chats, not the user.
 
 Versioning keeps the previous versions of deleted objects for the bucket's noncurrent
 version retention (90 days by default), so an entry deleted outside the product stays
