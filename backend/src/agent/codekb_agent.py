@@ -26,11 +26,10 @@ from ..core.config import require_config
 from ..core.llm_settings import Workload, anthropic_request_fields, settings_error_from_bedrock
 from ..core.model_client import strands_model
 from ..core.llm_settings import resolve as resolve_llm_settings
-from .prompts import CHAT_PROMPT, MODE_PROMPTS
+from .prompts import build_system_prompt
 from ..core.prompt_spotlighting import (
     publicize_markers,
     wrap_untrusted_fields,
-    with_spotlight_rules,
 )
 
 logger = get_logger(__name__)
@@ -423,7 +422,6 @@ def create_agent(
 
     model = strands_model(llm)
 
-    prompt = MODE_PROMPTS.get(mode, CHAT_PROMPT)
     # Tell the agent which spaces it's working on: list names when few, else just the count.
     if not space_ids:
         spaces_label = "all spaces"
@@ -434,7 +432,7 @@ def create_agent(
     agent = Agent(
         model=model,
         tools=_ALL_TOOLS,
-        system_prompt=with_spotlight_rules(prompt) + f"\n\nLoaded spaces: {spaces_label}",
+        system_prompt=build_system_prompt(mode, spaces_label),
         messages=messages,
     )
 

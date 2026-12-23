@@ -11,6 +11,7 @@ import pytest
 
 import src.agent.codekb_agent as agent_module
 import src.core.model_client as model_client_module
+from src.agent import prompts
 from src.core import prompt_spotlighting
 
 GOLDEN_DIR = Path(__file__).parent / "fixtures" / "characterization" / "agent_prompts"
@@ -52,3 +53,20 @@ def test_prompts_byte_identical_when_unset(
     system_prompt = created_agent_kwargs(space_ids, mode)["system_prompt"]
 
     assert system_prompt == _golden(golden_name) + f"\n\nLoaded spaces: {spaces_label}"
+
+
+@pytest.mark.parametrize(
+    ("mode", "golden_name"),
+    [("chat", "chat"), ("impact_analysis", "impact_analysis"), ("unknown_mode", "chat")],
+)
+def test_build_system_prompt_is_the_golden_text_plus_loaded_spaces(mode, golden_name):
+    assert (
+        prompts.build_system_prompt(mode, "a, b")
+        == _golden(golden_name) + "\n\nLoaded spaces: a, b"
+    )
+
+
+def test_create_agent_uses_the_prompt_builder(created_agent_kwargs, monkeypatch):
+    monkeypatch.setattr(agent_module, "build_system_prompt", lambda mode, label: f"{mode}|{label}")
+
+    assert created_agent_kwargs(["a"], "impact_analysis")["system_prompt"] == "impact_analysis|a"
