@@ -85,6 +85,9 @@ class CreateSpaceRequest(BaseModel):
             "analysis descriptions. Set once at creation; only its length is capped here."
         ),
     )
+    estimate_id: str | None = Field(
+        default=None, description="Id of the finished estimate to record on the space"
+    )
 
 
 class UploadUrlRequest(BaseModel):
@@ -124,6 +127,10 @@ class StartUploadAnalysisRequest(BaseModel):
             "Optional lowercase language subtag (e.g. 'en', 'ja') for generated "
             "analysis descriptions. Set once at creation; only its length is capped here."
         ),
+    )
+    estimate_id: str | None = Field(
+        default=None,
+        description="Id of the finished upload estimate whose archive is used instead of an upload",
     )
 
 
@@ -240,6 +247,7 @@ async def create_space(body: CreateSpaceRequest, request: Request) -> dict:
                 visibility=visibility,
                 overview_language=body.overview_language,
                 analysis_language=body.analysis_language,
+                estimate_id=body.estimate_id,
             )
     except ServiceError as e:
         raise HTTPException(status_code=e.status_code, detail=str(e))
@@ -298,6 +306,7 @@ async def start_upload_analysis(
                 actor_sub=user.sub,
                 overview_language=body.overview_language,
                 analysis_language=body.analysis_language,
+                estimate_id=body.estimate_id,
             )
     except SpaceBusyError as e:
         return space_busy_response(e)

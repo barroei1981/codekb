@@ -1,12 +1,7 @@
-"""Upload intake: presigned zip upload URLs, the zip-extraction guard and the upload analysis start."""
+"""Upload intake: presigned zip upload URLs and the upload analysis start."""
 
 from __future__ import annotations
 
-import ntpath
-import os
-import posixpath
-import stat
-import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -15,8 +10,10 @@ from ..core.config import get_config
 from ..core.logging_utils import get_logger
 from ..persistence.knowledge_base_manager import KnowledgeBaseManager
 from .errors import ServiceError
+from .estimates import estimates_of
 from .pipeline_pool import pipeline_pool
 from .space_lock_scope import lock_held_until_submitted, run_locked
+from .zip_extraction import safe_extract_zip  # noqa: F401  re-exported by codekb_service
 
 if TYPE_CHECKING:
     from .codekb_service import CodeKBService
@@ -29,97 +26,13 @@ def _is_git_dir_member(name: str) -> bool:
     return ".git" in Path(name).parts
 
 
-def safe_extract_zip(zf: zipfile.ZipFile, dest: Path, max_extract_bytes: int) -> None:
-    """Extract a zip archive into ``dest``, rejecting members that escape it.
-
-    A substring check for ``".."`` is not sufficient: it misses drive-letter
-    and UNC prefixes, and it says nothing about link members whose *target*
-    points outside the destination. This validates the resolved path of every
-    member instead:
-
-    - members whose unix file type is anything other than a regular file or a
-      directory (symlink, hardlink, device, fifo, socket) are rejected
-    - absolute paths, including Windows drive and UNC forms, are rejected
-    - ``realpath(dest / name)`` must land on ``realpath(dest)`` or below it
-
-    All members are validated before anything is written, so an unsafe archive
-    leaves no partial extraction behind. Because link members are rejected,
-    extraction cannot introduce a symlink that would invalidate the resolved
-    paths computed here.
-
-    Raises:
-        ValueError: if any member is unsafe, or if the archive's total
-            uncompressed size exceeds ``max_extract_bytes`` (a non-positive
-            value disables that check). The message is suitable for surfacing
-            to the uploader.
-    """
-    dest.mkdir(parents=True, exist_ok=True)
-    dest_root = os.path.realpath(dest)
-    prefix = dest_root.rstrip(os.sep) + os.sep
-
-    total_uncompressed = 0
-    for info in zf.infolist():
-        name = info.filename
-        total_uncompressed += info.file_size
-
-        # The unix mode sits in the high 16 bits of external_attr and is only
-        # populated by unix-built archives. When the file-type bits are absent
-        # (Windows/DOS archives) there is nothing to check, so skip the test
-        # rather than reject a legitimate upload.
-        mode = info.external_attr >> 16
-        file_type = stat.S_IFMT(mode)
-        if file_type and file_type not in (stat.S_IFREG, stat.S_IFDIR):
-            raise ValueError(f"unsupported member type in zip: {name}")
-
-        # Absolute paths: posix (/etc/...), Windows drive-relative (C:foo),
-        # drive-absolute (C:\foo) and UNC (\\server\share\foo). ntpath covers
-        # the Windows forms without misreading a colon elsewhere in the name.
-        if (
-            posixpath.isabs(name)
-            or ntpath.isabs(name)
-            or ntpath.splitdrive(name)[0]
-            or name.startswith("\\")
-        ):
-            raise ValueError(f"absolute path in zip: {name}")
-
-        resolved = os.path.realpath(os.path.join(dest_root, name))
-        if resolved != dest_root and not resolved.startswith(prefix):
-            raise ValueError(f"path traversal in zip: {name}")
-
-    # Reject archives whose decompressed size would exhaust the task's
-    # ephemeral storage (zip bomb): the compressed size does not bound
-    # expansion. A non-positive ``max_extract_bytes`` disables the check.
-    if max_extract_bytes > 0 and total_uncompressed > max_extract_bytes:
-        raise ValueError(
-            f"zip expands to {total_uncompressed} bytes, exceeding the "
-            f"{max_extract_bytes}-byte extraction limit"
-        )
-
-    zf.extractall(dest)
-
-
-def extract_zip_flattening_single_root(zip_path: Path, dest: Path, max_extract_bytes: int) -> None:
-    """Extract ``zip_path`` into ``dest`` through ``safe_extract_zip``; a lone root folder is flattened.
-
-    Raises:
-        zipfile.BadZipFile, ValueError: as ``safe_extract_zip`` and ``zipfile.ZipFile`` do.
-    """
-    with zipfile.ZipFile(zip_path, "r") as zf:
-        safe_extract_zip(zf, dest, max_extract_bytes)
-    # Rename to a temp name first to avoid conflicts when a child has
-    # the same name as the root dir (e.g. Foo/Foo/...).
-    entries = list(dest.iterdir())
-    if len(entries) == 1 and entries[0].is_dir():
-        single_dir = entries[0]
-        tmp = single_dir.with_name(single_dir.name + "__tmp")
-        single_dir.rename(tmp)
-        for item in tmp.iterdir():
-            item.rename(dest / item.name)
-        tmp.rmdir()
-
-
 class UploadIntake:
     """Hands out presigned upload URLs and starts the analysis of an uploaded source zip."""
+
+    # A source zip is rejected when its decompressed size exceeds this multiple
+    # of the compressed-upload cap -- an effective compression-ratio ceiling
+    # (zip-bomb guard). Tied to the upload cap so the two cannot drift apart.
+    MAX_DECOMPRESSION_RATIO = 10
 
     def __init__(
         self,
@@ -157,7 +70,7 @@ class UploadIntake:
         limit scales this in lock-step. Bounds decompression expansion to guard
         against zip bombs. A non-positive value disables the check.
         """
-        return self._facade._max_upload_bytes() * self._facade._MAX_DECOMPRESSION_RATIO
+        return self._facade._max_upload_bytes() * self.MAX_DECOMPRESSION_RATIO
 
     def generate_upload_url(
         self,
@@ -222,11 +135,12 @@ class UploadIntake:
         actor_sub: str | None = None,
         overview_language: str | None = None,
         analysis_language: str | None = None,
+        estimate_id: str | None = None,
     ) -> dict[str, Any]:
         """Start analysis of an uploaded zip file.
 
-        The zip must already be uploaded to S3 via the presigned URL
-        from generate_upload_url().
+        The zip must already be uploaded to S3 via the presigned URL from generate_upload_url(),
+        or be the archive of a finished upload estimate of the caller named by ``estimate_id``.
 
         Returns immediately with SUBMITTED status.
         """
@@ -252,9 +166,11 @@ class UploadIntake:
                 status_code=409,
             )
 
-        # Verify the upload exists
         bucket = self.kb_manager._get_s3_bucket()
         upload_key = self._facade._upload_s3_key(space_id)
+        estimates = estimates_of(self._facade)
+        estimates.stage_upload(estimate_id, actor_sub, upload_key)
+        # Verify the upload exists
         logger.debug(f"s3.head_object: s3://{bucket}/{upload_key}")
         try:
             head = self.kb_manager.s3_client.head_object(Bucket=bucket, Key=upload_key)
@@ -344,6 +260,8 @@ class UploadIntake:
             lock_held_until_submitted(lock, space_id, "upload_analysis") as lease,
             pipeline_pool().reserve("upload_analysis", space_id) as slot,
         ):
+            if estimate := estimates.consume(estimate_id, actor_sub):
+                status_data["estimate"] = estimate
             self._facade._write_status(space_id, status_data)
             # Nothing has run yet: put the PENDING_UPLOAD record back so the same
             # upload can be started again, as after a 429. With no record to put

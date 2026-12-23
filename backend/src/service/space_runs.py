@@ -28,6 +28,7 @@ from .errors import (
     SpaceLockUnavailableError,
     SpaceNotFoundError,
 )
+from .estimates import estimates_of
 from .git_access import build_git_env, lookup_repo_visibility
 from .git_url_policy import validate_git_url
 from .pipeline_pool import pipeline_pool
@@ -74,11 +75,13 @@ class SpaceRuns:
         visibility: str | None = None,
         overview_language: str | None = None,
         analysis_language: str | None = None,
+        estimate_id: str | None = None,
     ) -> dict[str, Any]:
         """Create a new space from a Git repository and start analysis.
 
         Returns immediately with SUBMITTED status. ``visibility`` may be supplied
         by the create gate to skip a second provider call; else looked up here.
+        A finished estimate of the caller named by ``estimate_id`` is recorded on the status.
 
         Raises ServiceError (before any status write) if the URL scheme is not
         allowed or the saved git token is rejected.
@@ -124,6 +127,8 @@ class SpaceRuns:
         # ANALYZING space behind. The lock follows the write, so no lock.json ever
         # exists under a prefix without a status.json.
         with pipeline_pool().reserve("analysis", space_id) as slot:
+            if estimate := estimates_of(self._facade).consume(estimate_id, actor_sub):
+                initial_status["estimate"] = estimate
             self._facade._write_status(space_id, initial_status)
             undo = lambda: self._facade._write_status(  # noqa: E731
                 space_id,

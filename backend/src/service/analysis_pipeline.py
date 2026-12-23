@@ -463,6 +463,8 @@ class AnalysisPipeline:
                 final_data[_lang_field] = existing_status[_lang_field]
         if existing_status.get("space_overview_docs"):
             final_data["space_overview_docs"] = existing_status["space_overview_docs"]
+        if existing_status.get("estimate"):
+            final_data["estimate"] = existing_status["estimate"]
         business_context = existing_status.get("business_context") or (
             kb.analysis_metadata.get("business_context")
             if isinstance(kb.analysis_metadata, dict)

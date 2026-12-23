@@ -13,6 +13,13 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- Estimate on the space: `POST /api/spaces` and `POST /api/spaces/upload` accept the `estimate_id` of
+  a finished estimate of the caller. The space status then carries `estimate` (`estimate_id`,
+  `created_at` and the estimate `result`) beside `token_usage`, and `GET /api/spaces/{id}/status`
+  returns both, so the estimate can be compared with the actual usage. The estimate is deleted when
+  it is used. For an uploaded archive the estimated archive is copied into the space's upload slot,
+  so it is not uploaded a second time. An estimate that is another caller's, expired or unfinished
+  is ignored and the space is created without it.
 - Pre-analysis estimate: `POST /api/spaces/estimate` (`git_url` and `branch`, or the `estimate_id`
   of an archive sent to the URL from `POST /api/spaces/estimate/upload-url`) starts a short job in
   the pipeline pool and answers 202; `GET /api/spaces/estimates/{id}` returns the file count, the

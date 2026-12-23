@@ -14,7 +14,8 @@ from ..persistence.knowledge_base_manager import KnowledgeBaseManager
 from .errors import ServiceError
 from .git_access import _GIT_SUBPROCESS_ENV, build_git_env
 from .git_url_policy import validate_git_url
-from .upload_intake import _is_git_dir_member, extract_zip_flattening_single_root
+from .upload_intake import _is_git_dir_member
+from .zip_extraction import extract_zip_flattening_single_root
 
 if TYPE_CHECKING:
     from .codekb_service import CodeKBService
