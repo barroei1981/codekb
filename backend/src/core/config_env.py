@@ -107,6 +107,7 @@ ENV_OVERRIDES: Dict[str, str] = {
     "CODEKB_AUTHZ_REPO_CACHE_MAXSIZE": "authz.repo_cache_maxsize",
     "CODEKB_ADMIN_SUBJECTS": "authz.admin_subjects",
     "CODEKB_ADMIN_GROUPS": "authz.admin_groups",
+    "CODEKB_AUDIT_QUERY_MAX_DAYS": "audit.query_max_days",
     # Service runtime
     "CODEKB_MAX_CACHED_SPACES": "service.max_cached_spaces",
     "CODEKB_PIPELINE_POOL_SIZE": "service.pipeline_pool_size",
