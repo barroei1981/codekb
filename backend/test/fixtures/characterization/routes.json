@@ -66,6 +66,24 @@
     ]
   ],
   [
+    "/api/hyperspaces/proposals",
+    [
+      "GET"
+    ]
+  ],
+  [
+    "/api/hyperspaces/proposals/{proposal_id}/accept",
+    [
+      "POST"
+    ]
+  ],
+  [
+    "/api/hyperspaces/proposals/{proposal_id}/dismiss",
+    [
+      "POST"
+    ]
+  ],
+  [
     "/api/hyperspaces/{hyperspace_id}",
     [
       "DELETE"

@@ -12,6 +12,7 @@ from .routes import (
     hyperspaces,
     insight,
     metrics,
+    proposals,
     query,
     run_control,
     schedules,
@@ -37,6 +38,8 @@ def register_routers(app: FastAPI) -> None:
     app.include_router(metrics.router, prefix="/api/metrics", tags=["metrics"])
     app.include_router(search.router, prefix="/api/search", tags=["search"])
     app.include_router(agent.router, prefix="/api/agent", tags=["agent"])
+    # Ahead of the hyperspace routes, so "proposals" is not read as a hyperspace id.
+    app.include_router(proposals.router, prefix="/api/hyperspaces/proposals", tags=["proposals"])
     app.include_router(hyperspaces.router, prefix="/api/hyperspaces", tags=["hyperspaces"])
     app.include_router(insight.hyperspace_router, prefix="/api/hyperspaces", tags=["insight"])
     app.include_router(audit.router, prefix="/api/audit", tags=["audit"])

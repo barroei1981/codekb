@@ -50,6 +50,8 @@ ACTIONS: Final = frozenset(
         "hyperspace.overview",
         "hyperspace.proposal.accept",
         "hyperspace.proposal.dismiss",
+        "hyperspace.proposal.accept",
+        "hyperspace.proposal.dismiss",
         "chats.purge",
         "audit.read",
     }

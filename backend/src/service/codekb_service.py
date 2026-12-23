@@ -42,6 +42,7 @@ from .git_url_policy import (  # noqa: F401  re-exported
     business_relevance_enabled, git_private_addresses_allowed, git_url_credentials_allowed,
     overview_generation_enabled, validate_git_host, validate_git_url, zip_upload_enabled,
 )
+from .hyperspace_proposals import HyperspaceProposals
 from .hyperspace_overview import HyperspaceOverviews
 from .hyperspaces import QUERYABLE_STATUSES, Hyperspaces  # noqa: F401  re-exported
 from .insight_queries import InsightQueries
@@ -153,6 +154,7 @@ class CodeKBService:
         self.context = SpaceContext(self)
         self.history = SpaceHistory(self.kb_manager)
         self.insight = InsightQueries(self)
+        self.proposals = HyperspaceProposals(self)
 
     @cached_property
     def space_lock(self) -> SpaceLock:
