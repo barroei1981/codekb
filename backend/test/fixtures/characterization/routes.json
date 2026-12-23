@@ -12,6 +12,24 @@
     ]
   ],
   [
+    "/api/agent/chats",
+    [
+      "GET"
+    ]
+  ],
+  [
+    "/api/agent/chats/{chat_id}",
+    [
+      "DELETE"
+    ]
+  ],
+  [
+    "/api/agent/chats/{chat_id}",
+    [
+      "GET"
+    ]
+  ],
+  [
     "/api/audit",
     [
       "GET"

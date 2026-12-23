@@ -13,6 +13,12 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- Saved Agent Hopper chats: `POST /api/agent/chat/stream` takes an optional `chat_id`, saves the
+  conversation when the answer ends and returns its `chat_id` in the `done` event.
+  `GET /api/agent/chats`, `GET /api/agent/chats/{chat_id}` and `DELETE /api/agent/chats/{chat_id}`
+  list, reopen and delete the caller's own chats; another user's chat answers `404`. Chats are
+  stored in the knowledge-base bucket under `chats/`, keyed by a salted hash of the user.
+  `CODEKB_CHATS_ENABLED=false` saves nothing, and `CODEKB_CHATS_MAX_BYTES` caps one chat.
 - Audit query API: `GET /api/audit` returns audit entries newest first for the administrators who
   hold `audit:read` (`CODEKB_ADMIN_SUBJECTS`, `CODEKB_ADMIN_GROUPS`), filtered by `space`, `user`,
   `action` and a time range (the last seven days by default, at most `CODEKB_AUDIT_QUERY_MAX_DAYS`,

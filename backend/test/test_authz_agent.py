@@ -156,3 +156,18 @@ def test_agent_chat_does_not_block_the_event_loop():
     assert ping_answered_during_agent_run, "a running agent call blocked the event loop"
     assert results["ping"].status_code == 200
     assert results["chat"].status_code == 200
+
+
+def test_scope_refusal_precedes_the_chat_lookup():
+    # A chat id that does not exist would answer 404; the scope refusal must win.
+    ps = _patches(MagicMock(), resolve=["s1"])
+    _run(ps)
+    try:
+        resp = _client().post(
+            "/api/agent/chat/stream",
+            json={"message": "hi", "space_ids": ["s1", "s2"], "chat_id": "a" * 32},
+        )
+    finally:
+        _stop(ps)
+    assert resp.status_code == 401
+    assert resp.json()["error"] == "read_denied"

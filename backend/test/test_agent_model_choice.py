@@ -14,6 +14,7 @@ from starlette.testclient import TestClient
 import src.agent.codekb_agent as agent_module
 import src.core.config as config_module
 import src.core.model_client as model_client_module
+from src.api.auth import UserIdentity
 from src.api.routes import agent
 from src.core.config import ConfigurationManager
 
@@ -56,7 +57,10 @@ def recorded_models(monkeypatch):
     monkeypatch.setattr(model_client_module, "BedrockModel", _FakeModel)
     monkeypatch.setattr(agent_module, "Agent", lambda **kwargs: _AnsweringAgent())
     monkeypatch.setattr("src.api.routes.agent.require_authorization", lambda: False)
-    monkeypatch.setattr("src.api.routes.agent.require_current_user", lambda request: None)
+    monkeypatch.setattr(
+        "src.api.routes.agent.require_current_user",
+        lambda request: UserIdentity(email="user@example.test", sub="sub-model-choice"),
+    )
     return model_ids
 
 
