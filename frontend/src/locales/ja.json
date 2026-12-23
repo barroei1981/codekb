@@ -1220,5 +1220,28 @@
     "updated": "更新: {{when}}",
     "loadError": "保存されたチャットを読み込めませんでした。",
     "deleteError": "チャットを削除できませんでした。"
+  },
+  "memberRefs": {
+    "title": "メンバー参照",
+    "line": "{{line}} 行目",
+    "status": {
+      "resolved": "解決済み",
+      "unresolved": "未解決",
+      "ambiguous": "あいまい"
+    },
+    "kind": {
+      "exec_pgm": "プログラムを実行",
+      "exec_proc": "プロシージャを実行",
+      "include": "インクルード",
+      "copy": "コピー"
+    },
+    "reason": {
+      "not_in_space": "このスペースにありません",
+      "symbolic": "記号名",
+      "referback": "後方参照",
+      "dynamic": "動的な名前"
+    },
+    "candidates": "候補",
+    "problemCount_other": "未解決またはあいまいなメンバー参照 {{count}} 件"
   }
 }

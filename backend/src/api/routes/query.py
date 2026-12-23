@@ -128,6 +128,8 @@ async def show_dependencies(
         "dependents",
     ):
         referenced.extend(result.get(key, []))
+    for reference in result["member_references"]:
+        referenced.extend(reference["target_ids"])
     result["display_names"] = display_names_for_ids(referenced, meta_by_id)
     return result
 

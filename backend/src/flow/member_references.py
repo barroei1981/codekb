@@ -11,7 +11,12 @@ from typing import Any, Literal
 from ..core.logging_utils import get_logger
 from ..core.models import Component, ParseResult
 from ..parsers.base_parser import MEMBER_REFERENCE_KINDS
-from .cobol_flow_support import COPYBOOK_PROVIDER
+from .cobol_flow_support import COPYBOOK_PROVIDER, PROGRAM_PROVIDER
+from .jcl_flow_support import (
+    CATALOGED_PROCEDURE_PROVIDER,
+    INCLUDE_PROVIDER,
+    INSTREAM_PROCEDURE_PROVIDER,
+)
 from .namespace_provider import NamespaceProvider
 
 logger = get_logger(__name__)
@@ -27,7 +32,13 @@ _NAMESPACES = {
     "copy": "copybook",
 }
 
-PROVIDERS: list[NamespaceProvider] = [COPYBOOK_PROVIDER]
+PROVIDERS: list[NamespaceProvider] = [
+    PROGRAM_PROVIDER,
+    INSTREAM_PROCEDURE_PROVIDER,
+    CATALOGED_PROCEDURE_PROVIDER,
+    INCLUDE_PROVIDER,
+    COPYBOOK_PROVIDER,
+]
 
 
 @dataclass(frozen=True)
@@ -64,10 +75,11 @@ class MemberIndex:
                     continue
                 self._folders[component.id] = component.file_path.parent.name.upper()
                 for key in provider.keys(component):
-                    self._names.setdefault((provider.namespace, key), set()).add(component.id)
                     if provider.scoped:
                         scoped_key = (provider.namespace, key, str(component.file_path))
                         self._scoped_names.setdefault(scoped_key, set()).add(component.id)
+                    else:
+                        self._names.setdefault((provider.namespace, key), set()).add(component.id)
 
     def candidates(self, namespace: str, name: str, scope: str | None = None) -> list[str]:
         """The components of the scope that answer to ``name``, else those of the space."""

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 from ..analysis.orchestrator import AnalysisContext
 from ..core.logging_utils import get_logger
 from ..persistence.knowledge_base_manager import KnowledgeBaseManager
+from ..flow.member_references import RECORDS_KEY
 from .errors import SpaceNotFoundError
 from .source_provider import SourceCodeProvider
 
@@ -244,7 +245,14 @@ class ComponentQueries:
         if not comp:
             return None
         deps = ctx.flow_analyzer.analyze_dependencies(comp.id)
-        return deps.to_dict() if deps else None
+        if not deps:
+            return None
+        records = ctx.knowledge_base.analysis_metadata.get(RECORDS_KEY, [])
+        references = sorted(
+            (record for record in records if record["source_id"] == comp.id),
+            key=lambda record: record["line"],
+        )
+        return {**deps.to_dict(), RECORDS_KEY: references}
 
     def get_call_graph_with_source(
         self, space_id: str, component_id: str, depth: int

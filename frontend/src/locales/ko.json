@@ -1220,5 +1220,28 @@
     "updated": "업데이트: {{when}}",
     "loadError": "저장된 채팅을 불러오지 못했습니다.",
     "deleteError": "채팅을 삭제하지 못했습니다."
+  },
+  "memberRefs": {
+    "title": "멤버 참조",
+    "line": "{{line}}행",
+    "status": {
+      "resolved": "해결됨",
+      "unresolved": "해결되지 않음",
+      "ambiguous": "모호함"
+    },
+    "kind": {
+      "exec_pgm": "프로그램 실행",
+      "exec_proc": "프로시저 실행",
+      "include": "포함",
+      "copy": "복사"
+    },
+    "reason": {
+      "not_in_space": "이 스페이스에 없음",
+      "symbolic": "기호 이름",
+      "referback": "역참조",
+      "dynamic": "동적 이름"
+    },
+    "candidates": "후보",
+    "problemCount_other": "해결되지 않았거나 모호한 멤버 참조 {{count}}개"
   }
 }

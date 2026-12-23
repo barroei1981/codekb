@@ -10,7 +10,8 @@ from ..core.models import Component
 class NamespaceProvider:
     """The components carrying ``decorator``, named in ``namespace`` by every key.
 
-    A ``scoped`` namespace also lets a reference find a component of its own member first.
+    A ``scoped`` provider names its components only for references in their own member, and
+    those are looked at first.
     """
 
     namespace: str

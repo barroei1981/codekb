@@ -129,7 +129,7 @@ def service(tmp_path, monkeypatch):
 
     ctx = SimpleNamespace(
         catalog=catalog,
-        knowledge_base=SimpleNamespace(source_directory=str(tmp_path)),
+        knowledge_base=SimpleNamespace(source_directory=str(tmp_path), analysis_metadata={}),
         flow_analyzer=flow,
     )
     monkeypatch.setattr(CodeKBService, "_load_context", lambda self, space_id: ctx)
