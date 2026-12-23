@@ -10,7 +10,7 @@ import asyncio
 import json
 import logging
 import uuid
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator, AsyncIterator, Callable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Final
@@ -167,41 +167,73 @@ class ChatSessions:
         self._store.delete(subject, chat_id)
 
 
-def _done_payload(event: str) -> dict[str, Any] | None:
-    if not event.startswith("event: done\n"):
+def _payload_of(name: str, event: str) -> dict[str, Any] | None:
+    """The data of an SSE event called ``name``; None for any other event."""
+    if not event.startswith(f"event: {name}\n"):
         return None
     data_line = next(line for line in event.splitlines() if line.startswith("data: "))
     return json.loads(data_line.removeprefix("data: "))
 
 
+def _save_stopped_answer(
+    sessions: ChatSessions, subject: str, chat_id: str | None, turn: ChatTurn, answer_text: str
+) -> None:
+    try:
+        sessions.save_answer(subject, chat_id, turn, answer_text, True, None)
+    except (ConditionalStoreError, ChatNotFoundError):
+        logger.error("chat not saved", extra={"chat_id": chat_id}, exc_info=True)
+
+
 async def persist_chat_stream(
-    events: AsyncIterator[str],
+    events: AsyncGenerator[str, None],
     sessions: ChatSessions,
     subject: str,
     chat_id: str | None,
     turn: ChatTurn,
 ) -> AsyncIterator[str]:
-    """Pass every event through and save the chat when the answer ends with a done event.
+    """Pass every event through and save the chat when the answer ends.
 
     The done event gains ``chat_id``; when the save fails it gains ``chat_saved: false``
-    instead, so the answer on screen is never lost. An error event saves nothing.
+    instead, so the answer on screen is never lost. An error event saves nothing. A client
+    that goes away before either gets the text streamed so far saved, marked stopped.
     """
-    async for event in events:
-        payload = _done_payload(event)
-        if payload is None:
-            yield event
-            continue
-        try:
-            payload["chat_id"] = await asyncio.to_thread(
-                sessions.save_answer,
-                subject,
-                chat_id,
-                turn,
-                payload["response"],
-                False,
-                payload.get("token_usage"),
+    answer_parts: list[str] = []
+    answer_ended = False
+    try:
+        async for event in events:
+            payload = _payload_of("done", event)
+            if payload is None:
+                text = _payload_of("text", event)
+                if text is not None:
+                    answer_parts.append(text["text"])
+                answer_ended = _payload_of("error", event) is not None
+                yield event
+                continue
+            answer_ended = True
+            try:
+                payload["chat_id"] = await asyncio.to_thread(
+                    sessions.save_answer,
+                    subject,
+                    chat_id,
+                    turn,
+                    payload["response"],
+                    False,
+                    payload.get("token_usage"),
+                )
+            except (ConditionalStoreError, ChatNotFoundError):
+                logger.error("chat not saved", extra={"chat_id": chat_id}, exc_info=True)
+                payload["chat_saved"] = False
+            yield f"event: done\ndata: {json.dumps(payload, default=str)}\n\n"
+    except (asyncio.CancelledError, GeneratorExit):
+        if not answer_ended:
+            answer_text = "".join(answer_parts)
+            # Not awaited: an await in a cancelled task can be cancelled again.
+            asyncio.get_running_loop().run_in_executor(
+                None, _save_stopped_answer, sessions, subject, chat_id, turn, answer_text
             )
-        except (ConditionalStoreError, ChatNotFoundError):
-            logger.error("chat not saved", extra={"chat_id": chat_id}, exc_info=True)
-            payload["chat_saved"] = False
-        yield f"event: done\ndata: {json.dumps(payload, default=str)}\n\n"
+            logger.info(
+                "chat stream stopped by client",
+                extra={"chat_id": chat_id, "partial_chars": len(answer_text)},
+            )
+        await events.aclose()
+        raise
