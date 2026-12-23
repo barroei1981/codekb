@@ -13,6 +13,11 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- Space-level ignore patterns: `GET /api/spaces/{space_id}/ignore-patterns` lists the deployment,
+  repository and space patterns, and `PUT` replaces the space list for users who can change the
+  space. Invalid lines answer `422` with their positions and nothing is saved; the change is
+  audited as `space.settings.ignore_patterns` and applies from the next refresh. See
+  [Configuration](docs/configuration.md#space-level-patterns).
 - The reference deployment expires noncurrent versions under `audit/` and `chats/` after one day
   (two lifecycle rules on the knowledge-base bucket, `audit-noncurrent-expiry` and
   `chats-noncurrent-expiry`), so entries and chats deleted by retention or a purge stop being

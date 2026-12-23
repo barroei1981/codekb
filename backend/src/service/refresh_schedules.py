@@ -12,8 +12,6 @@ from dataclasses import dataclass
 from datetime import datetime, time, timedelta, timezone
 from typing import TYPE_CHECKING, Any
 
-from botocore.exceptions import ClientError
-
 from ..core.config import get_positive_int
 from .audit_completion import AuditedChange, activated
 from .audit_log import AuditActor, safe_text
@@ -25,6 +23,7 @@ from .errors import (
     SpaceNotFoundError,
 )
 from .space_lock import current_replica_id
+from .status_change import change_status
 
 if TYPE_CHECKING:
     from .codekb_service import CodeKBService
@@ -35,7 +34,6 @@ SCHEMA_VERSION = 1
 INDEX_PREFIX = "schedules/"
 SLOT_TIME_FORMAT = "%Y%m%dT%H%MZ"
 SCHEDULER_ACTOR = AuditActor(subject="system:scheduler", auth_mode="system")
-_MAX_STATUS_WRITE_ATTEMPTS = 3
 
 
 def index_key(space_id: str) -> str:
@@ -95,8 +93,10 @@ class ScheduleStore:
         if not status.get("git_url"):
             raise ServiceError("Scheduled refresh needs a Git-sourced space.", status_code=400)
         with self._facade.space_lock.hold(space_id, "settings"):
-            self._change_status(
-                space_id, lambda current: {**current, "refresh_schedule": schedule.to_json()}
+            change_status(
+                self._facade,
+                space_id,
+                lambda current: {**current, "refresh_schedule": schedule.to_json()},
             )
             body = {
                 "schema_version": SCHEMA_VERSION,
@@ -114,7 +114,8 @@ class ScheduleStore:
         status = self._facade._read_status(space_id)
         if status is not None and "refresh_schedule" in status:
             with self._facade.space_lock.hold(space_id, "settings"):
-                self._change_status(
+                change_status(
+                    self._facade,
                     space_id,
                     lambda current: {k: v for k, v in current.items() if k != "refresh_schedule"},
                 )
@@ -124,24 +125,6 @@ class ScheduleStore:
         store = self._facade.space_lock.store
         entries = (store.read_json(key) for key in store.list_keys(INDEX_PREFIX))
         return [stored[0] for stored in entries if stored is not None]
-
-    def _change_status(
-        self, space_id: str, change: Callable[[dict[str, Any]], dict[str, Any]]
-    ) -> None:
-        """Rewrite status.json, starting again from a fresh read when another writer got in between."""
-        for _ in range(_MAX_STATUS_WRITE_ATTEMPTS):
-            status, etag = self._facade._read_status_with_etag(space_id)
-            if status is None:
-                raise SpaceNotFoundError(space_id)
-            try:
-                self._facade._write_status(space_id, change(status), if_match=etag)
-                return
-            except ClientError as error:
-                if not self._facade._is_precondition_failed(error):
-                    raise
-        raise ServiceError(
-            f"Space '{space_id}' is busy: its status kept changing. Try again.", status_code=409
-        )
 
 
 class SchedulerTick:

@@ -125,6 +125,16 @@ generated/
 
 A repository without a `.codekbignore` is analyzed exactly as before.
 
+### Space-level patterns
+
+A user who can change a space can add patterns that apply to that space only. They use the same
+syntax, including `!`, and are evaluated after the repository's `.codekbignore`, so they have
+the last word. `GET /api/spaces/{space_id}/ignore-patterns` lists the deployment, repository and
+space patterns, and `PUT` replaces the space list (the body is `{"space": [...]}`, at most 200
+lines of at most 512 characters). Blank lines and `#` comments are not stored. A rejected line
+answers `422` with its position in `invalid_lines` and nothing is saved. The change applies from
+the next refresh, and a save while another operation holds the space answers `409`.
+
 ## Models
 
 CodeKB sends every generation request using the Anthropic Messages format. The

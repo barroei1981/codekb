@@ -57,6 +57,7 @@ from .space_ids import (  # noqa: F401  re-exported
 )
 from .space_overview import SpaceOverviews
 from .space_runs import SpaceRuns
+from .space_settings import SpaceSettings
 from .space_status_store import SpaceStatusStore
 from .space_status_view import SpaceStatusView
 from .upload_intake import UploadIntake, _is_git_dir_member, safe_extract_zip  # noqa: F401  re-exported
@@ -148,6 +149,7 @@ class CodeKBService:
         self.analysis_pipeline = AnalysisPipeline(self)
         self.space_runs = SpaceRuns(self, self.kb_manager)
         self.schedules = refresh_schedules.ScheduleStore(self)
+        self.settings = SpaceSettings(self)
         self.catalog = SpaceCatalog(self)
         self.status_store = SpaceStatusStore(self)
         self.context = SpaceContext(self)
