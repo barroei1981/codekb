@@ -11,7 +11,7 @@
       "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested": 2,
       "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid": 1,
       "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.__init__": 0,
-      "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.process": 1,
+      "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.process": 2,
       "<space-id>::parser_test_python<266492eba1bf>._private_helper": 0,
       "<space-id>::parser_test_python<266492eba1bf>.another_helper": 0,
       "<space-id>::parser_test_python<266492eba1bf>.helper_function": 0,
@@ -86,13 +86,13 @@
       "1": [
         "<space-id>::parser_test_python<266492eba1bf>.Calculator.calculate",
         "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid",
-        "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.process",
         "<space-id>::parser_test_python<266492eba1bf>.main_function",
         "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.process",
         "<space-id>::parser_test_typescript<8340152d673a>.mainFunction"
       ],
       "2": [
-        "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested"
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested",
+        "<space-id>::parser_test_python<266492eba1bf>.DataProcessor.process"
       ]
     },
     "get_max_depth": 2,
@@ -107,7 +107,7 @@
       ],
       "member_references": [],
       "transitive_dependencies": [
-        "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate"
+        "<space-id>::parser_test_python<266492eba1bf>.Calculator._validate"
       ]
     },
     "trace_flow": {
@@ -125,7 +125,7 @@
         {
           "call_type": "direct",
           "caller": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid",
-          "component": "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate",
+          "component": "<space-id>::parser_test_python<266492eba1bf>.Calculator._validate",
           "conditional_info": null,
           "file_location": "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid:71",
           "line_number": 71,

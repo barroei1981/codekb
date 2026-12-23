@@ -93,6 +93,7 @@ from .component_lookup import (
     resolve_call_with_scope,
     resolve_extension_call,
 )
+from .flow_language import split_by_language_family
 from .type_inference import get_parameter_names, resolve_call_with_types
 
 
@@ -179,27 +180,9 @@ class FlowAnalyzer(IFlowAnalyzer):
             for component in callable_components:
                 self._call_graph[component.id] = []
 
-            # Build shared component lookup once (using all components for resolution)
-            component_lookup = build_component_lookup(self, components)
-
-            # Group callable components by file for batch processing
-            components_by_file = defaultdict(list)
-            for component in callable_components:
-                components_by_file[str(component.file_path)].append(component)
-
-            # First pass: Process callable components file by file
-            for file_path, file_components in components_by_file.items():
-                process_file_components(self, file_components, component_lookup, components)
-
-            # Second pass: Re-process functions with inferred parameter types
-            if self._inferred_param_types or self._dart_inferred_named_param_types:
-                logger.debug(
-                    f"Re-processing {len(self._inferred_param_types)} functions with inferred parameter types"
-                )
-                for file_path, file_components in components_by_file.items():
-                    reprocess_with_inferred_types(
-                        self, file_components, component_lookup, components
-                    )
+            # One lookup per language family, so a name never binds across unrelated languages.
+            for family in split_by_language_family(components):
+                self._build_calls_of(family)
 
             # Build reverse call graph
             for comp_id, calls_with_lines in self._call_graph.items():
@@ -223,6 +206,25 @@ class FlowAnalyzer(IFlowAnalyzer):
             return {
                 comp_id: [call[0] for call in calls] for comp_id, calls in self._call_graph.items()
             }
+
+    def _build_calls_of(self, components: List[Component]) -> None:
+        """Extract the calls of components that can reach each other by name."""
+        component_lookup = build_component_lookup(self, components)
+
+        # Group callable components by file for batch processing
+        components_by_file = defaultdict(list)
+        for component in components:
+            if component.id in self._call_graph:
+                components_by_file[str(component.file_path)].append(component)
+
+        # First pass: Process callable components file by file
+        for file_components in components_by_file.values():
+            process_file_components(self, file_components, component_lookup, components)
+
+        # Second pass: Re-process functions with inferred parameter types
+        if self._inferred_param_types or self._dart_inferred_named_param_types:
+            for file_components in components_by_file.values():
+                reprocess_with_inferred_types(self, file_components, component_lookup, components)
 
     def trace_execution_flow(self, start_component: str, depth: int = 10) -> ExecutionFlow:
         """
