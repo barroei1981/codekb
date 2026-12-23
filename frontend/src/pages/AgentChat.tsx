@@ -25,10 +25,12 @@ import {
   SupportPromptGroup,
 } from "@cloudscape-design/chat-components";
 import DisabledTooltip from "../components/DisabledTooltip";
-import { api, ApiError, errorFromResponse, isQueryable, SpaceSummary, Hyperspace } from "../api/client";
+import { api, ApiError, errorFromResponse, isQueryable, SpaceSummary, Hyperspace, type ModelsConfig } from "../api/client";
 import { getAccessToken, getUser } from "../auth";
 import CopyButton from "../components/CopyButton";
 import CodeBlock, { languageFromPath } from "../components/CodeBlock";
+import ModelSelect from "../components/ModelSelect";
+import TokenUsageBadge, { type TokenUsageInfo } from "./agent-chat/TokenUsageBadge";
 import "../styles/markdown.css";
 
 const API_BASE =
@@ -65,45 +67,6 @@ function extractTextFromChildren(children: React.ReactNode): string {
 
 type AgentMode = "chat" | "impact_analysis";
 
-interface TokenUsageInfo {
-  by_model?: Record<string, { input: number; output: number }>;
-  totals?: { input: number; output: number; total: number };
-}
-
-/** Format a token count compactly (e.g. 12,480). */
-function fmtTokens(n: number): string {
-  return n.toLocaleString();
-}
-
-/** Small footer line showing Bedrock token consumption for a chat turn. */
-function TokenUsageBadge({
-  usage,
-  pricingUrl,
-}: {
-  usage?: TokenUsageInfo;
-  pricingUrl?: string;
-}) {
-  const { t } = useTranslation();
-  const totals = usage?.totals;
-  if (!totals || totals.total <= 0) return null;
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-      <Badge color="blue">{t("agentChat.tokensBadge", { total: fmtTokens(totals.total) })}</Badge>
-      <Box variant="small" color="text-body-secondary">
-        {t("agentChat.tokensInOut", { input: fmtTokens(totals.input), output: fmtTokens(totals.output) })}
-        {pricingUrl && (
-          <>
-            {" · "}
-            <a href={pricingUrl} target="_blank" rel="noopener noreferrer">
-              {t("agentChat.estimateCost")}
-            </a>
-          </>
-        )}
-      </Box>
-    </div>
-  );
-}
-
 interface ToolStep {
   tool: string;
   input: Record<string, any>;
@@ -120,6 +83,7 @@ interface ChatMessage {
   timestamp: Date;
   tokenUsage?: TokenUsageInfo;
   pricingUrl?: string;
+  modelId?: string;
 }
 
 /**
@@ -409,13 +373,18 @@ export default function AgentChat() {
     : undefined;
 
   const [hopperEnabled, setHopperEnabled] = useState(true);
+  const [models, setModels] = useState<ModelsConfig>();
+  const [chatModelId, setChatModelId] = useState<string | null>(null);
 
   useEffect(() => {
     api.listSpaces().then(setProjects).catch(() => {});
     api.listHyperspaces().then(setHyperspaces).catch(() => {});
     api
       .getConfig()
-      .then((c) => setHopperEnabled(c.agent_hopper_enabled ?? true))
+      .then((c) => {
+        setHopperEnabled(c.agent_hopper_enabled ?? true);
+        setModels(c.models);
+      })
       .catch(() => {});
   }, []);
 
@@ -533,6 +502,7 @@ export default function AgentChat() {
         // instead of receiving thousands of enumerated space ids.
         space_ids: allSpacesSelected ? null : activeSpaceIds,
         mode: agentMode,
+        ...(chatModelId && { model_id: chatModelId }),
       };
       // Build history from existing UI messages (user + assistant text only)
       const history = messages.map((m) => ({ role: m.role, content: m.content }));
@@ -648,6 +618,7 @@ export default function AgentChat() {
                     timestamp: new Date(),
                     tokenUsage,
                     pricingUrl,
+                    modelId: data.model_id,
                   },
                 ];
               });
@@ -928,6 +899,9 @@ export default function AgentChat() {
                         <AgentMarkdown text={msg.content} />
                       )}
                     </ChatBubble>
+                    {msg.modelId && !isCollapsed && (
+                      <Box variant="small" color="text-body-secondary">{t("modelSelector.answeredBy", { model: msg.modelId })}</Box>
+                    )}
                     {!isUser && !isCollapsed && msg.tokenUsage && (
                       <div style={{ marginTop: 4, marginLeft: 4 }}>
                         <TokenUsageBadge
@@ -996,6 +970,10 @@ export default function AgentChat() {
               <Alert type="error" dismissible onDismiss={() => setError(null)}>
                 {error}
               </Alert>
+            )}
+
+            {!!models?.allowed_models?.length && (
+              <ModelSelect models={models} workload="chat" value={chatModelId} onChange={setChatModelId} disabled={loading} />
             )}
 
             {/* Prompt input — Cloudscape gen-AI primitive */}

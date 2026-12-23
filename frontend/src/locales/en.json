@@ -1107,5 +1107,15 @@
       "saveFailed": "Could not save the patterns: {{message}}",
       "tooLong": "Nothing was saved. Use at most {{patterns}} lines of {{characters}} characters each."
     }
+  },
+  "modelSelector": {
+    "label": "Model",
+    "deploymentDefault": "Deployment default ({{model}})",
+    "save": "Save model",
+    "saved": "The model is saved and will be used from the next run.",
+    "saveFailed": "Could not save the model: {{message}}",
+    "notAllowed": "This model is not allowed in this deployment.",
+    "answeredBy": "Answered by {{model}}",
+    "readOnly": "Only users with change rights can change the model."
   }
 }

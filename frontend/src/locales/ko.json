@@ -1096,5 +1096,15 @@
       "saveFailed": "패턴을 저장할 수 없습니다: {{message}}",
       "tooLong": "저장되지 않았습니다. 최대 {{patterns}}줄, 한 줄당 {{characters}}자까지 입력할 수 있습니다."
     }
+  },
+  "modelSelector": {
+    "label": "모델",
+    "deploymentDefault": "배포 기본값 ({{model}})",
+    "save": "모델 저장",
+    "saved": "모델이 저장되었습니다. 다음 실행부터 사용됩니다.",
+    "saveFailed": "모델을 저장할 수 없습니다: {{message}}",
+    "notAllowed": "이 모델은 이 배포에서 허용되지 않습니다.",
+    "answeredBy": "답변 모델: {{model}}",
+    "readOnly": "변경 권한이 있는 사용자만 모델을 변경할 수 있습니다."
   }
 }

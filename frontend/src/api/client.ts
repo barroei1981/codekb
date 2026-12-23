@@ -2,6 +2,7 @@ import { getAccessToken, getUser } from '../auth';
 import { API_BASE, errorFromResponse, request } from './http';
 import { runControlApi, type RunStatusFields } from './runControl';
 import { spaceSettingsApi } from './spaceSettings';
+import { modelsApi } from './models';
 
 export { ApiError, errorFromResponse, type InvalidLine } from './http';
 export type { SpaceLockView, StopResponse } from './runControl';
@@ -172,6 +173,8 @@ export interface AnalysisStatus extends RunStatusFields {
   bedrock_model?: { model_id?: string; region?: string };
   refresh_result?: RefreshResultPayload;
   refresh_errors?: string[];
+  /** The model the space chose for its summaries; null for the deployment default. */
+  model_id?: string | null;
 }
 
 export interface CreateSpaceRequest {
@@ -306,6 +309,8 @@ export interface WorkloadModel {
   /** Fields this workload sets itself instead of inheriting the shared default. */
   overrides: Array<"model_id" | "thinking" | "effort">;
   startup_check: StartupCheckStatus;
+  /** Optional for older backends. */
+  default_model?: string;
 }
 
 /** Shared defaults every workload inherits unless it overrides them. */
@@ -319,6 +324,8 @@ export interface ModelsConfig {
   defaults: ModelDefaults;
   workloads: WorkloadModel[];
   embedding_model_id: string;
+  /** Optional for older backends. */
+  allowed_models?: string[];
 }
 
 /** A saved git credential (never carries a token). */
@@ -339,6 +346,7 @@ export interface GitCredentialStatus {
 export const api = {
   ...runControlApi,
   ...spaceSettingsApi,
+  ...modelsApi,
   listSpaces: () => request<SpaceSummary[]>("/spaces"),
 
   getGitBranches: (gitUrl: string) =>

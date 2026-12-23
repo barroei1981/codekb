@@ -331,7 +331,12 @@ export default function SpaceDetail() {
       {runActions}
       {isRefreshing && <RefreshBanner status={status} space={space!} liveRefreshRun={liveRefreshRun} />}
       {isRefreshFailed && <RefreshFailedBanner status={status} liveRefreshRun={liveRefreshRun} />}
-      <SpaceSettingsPanel spaceId={spaceId!} lockedReason={changeLockedReason} />
+      <SpaceSettingsPanel
+        spaceId={spaceId!}
+        modelId={status?.model_id ?? null}
+        loadStatus={loadStatus}
+        lockedReason={changeLockedReason}
+      />
 
       {/* Last refresh summary */}
       {refreshResult && (
