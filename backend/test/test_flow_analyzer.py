@@ -17,6 +17,8 @@ from src.core.models import (
     Visibility,
 )
 from src.flow.flow_analyzer import FlowAnalyzer
+from src.flow.flow_language import flow_language
+from src.flow.type_inference import extract_local_variable_types
 
 
 def _make_function(comp_id: str, *, line: int = 1, end_line: int = 10) -> Component:
@@ -327,3 +329,17 @@ def test_call_graph_with_source_reads_relative_paths_from_the_source_root(tmp_pa
 
     assert graph["source"] == "def a():\n    return b()\n"
     assert graph["calls"][0]["source"] == "def b():\n    return 1\n"
+
+
+def test_flow_language_alias_applies_typescript_rules(tmp_path):
+    """A component whose language is aliased gets the TypeScript parameter types."""
+    source = tmp_path / "a.ts"
+    source.write_text("const limit = 1;\nfunction submit(basket: Basket) {\n  basket.total();\n}\n")
+    analyzer = FlowAnalyzer(ComponentCatalog())
+    tree = analyzer._tree_sitter_wrapper.parse_file(source, "typescript").syntax_tree
+
+    assert flow_language("vue") == "typescript"
+    assert flow_language("python") == "python"
+    assert extract_local_variable_types(analyzer, tree, 1, 3, "vue", "a.submit") == {
+        "basket": "Basket"
+    }
