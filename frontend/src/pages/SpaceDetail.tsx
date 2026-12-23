@@ -165,7 +165,7 @@ export default function SpaceDetail() {
   // Transient 503 on the status endpoint: show a retryable banner (the effect
   // above auto-retries) instead of falling through to the "not found" view.
   if (statusUnavailable && !status) {
-    return <StatusUnavailableView spaceId={spaceId} navigate={navigate} loadStatus={loadStatus} />;
+    return <StatusUnavailableView spaceId={spaceId} navigate={navigate} reload={reload} />;
   }
 
   const currentStatus = status?.status ?? "NOT_FOUND";

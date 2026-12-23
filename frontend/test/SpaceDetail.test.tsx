@@ -510,23 +510,26 @@ describe('SpaceDetail status views', () => {
     expect(apiMock.getStatus).toHaveBeenCalledTimes(2);
   });
 
-  // Today a READY status that arrives only through this retry never triggers getSpace (the
-  // status poller does not run for a terminal status), so the page stays on its spinner.
-  it('status_unavailable_recovery_to_ready_leaves_the_space_unloaded', async () => {
-    useFakePollers();
-    apiMock.getStatus
-      .mockRejectedValueOnce(authorizationUnavailableError)
-      .mockResolvedValue(readyStatus);
-    renderPage();
-    await screen.findByText(t('spaceDetail.gitPermHeader'));
+  it.each(['on its own', 'on a click'])(
+    'status_unavailable_recovery_to_ready_loads_the_space %s',
+    async (how) => {
+      useFakePollers();
+      apiMock.getStatus
+        .mockRejectedValueOnce(authorizationUnavailableError)
+        .mockResolvedValue(readyStatus);
+      renderPage();
+      await screen.findByText(t('spaceDetail.gitPermHeader'));
 
-    await advancePolling(2);
-    expect(apiMock.getStatus).toHaveBeenCalledTimes(2);
-    expect(apiMock.getSpace).not.toHaveBeenCalled();
-    expect(screen.queryByText(t('spaceDetail.gitPermHeader'))).not.toBeInTheDocument();
-    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
-    await expectGolden('status_unavailable_recovery_to_ready_leaves_the_space_unloaded');
-  });
+      if (how === 'on its own') await advancePolling(2);
+      else await userEvent.setup().click(screen.getByRole('button', { name: t('spaceDetail.retry') }));
+
+      expect(await screen.findByRole('heading', { name: 'Payments Service' })).toBeInTheDocument();
+      expect(apiMock.getStatus).toHaveBeenCalledTimes(2);
+      expect(apiMock.getSpace).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText(t('spaceDetail.gitPermHeader'))).not.toBeInTheDocument();
+      await expectGolden('status_unavailable_recovery_to_ready_loads_the_space');
+    }
+  );
 
   it('space_unavailable_retries_the_detail_load', async () => {
     useFakePollers();
