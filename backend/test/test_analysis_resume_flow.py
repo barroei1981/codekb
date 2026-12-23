@@ -26,7 +26,12 @@ from src.service.pipeline_pool import pipeline_pool
 from src.service.run_recovery import mark_runs_interrupted
 from test import codekb_service_characterization_support as support
 from test.run_recovery_support import sweep_only, wait_for_status
-from test.characterization import build_fixture_repo, normalise, zip_fixture_repo
+from test.characterization import (
+    build_fixture_repo,
+    normalise,
+    pinnable_key,
+    zip_fixture_repo,
+)
 from test.codekb_service_characterization_support import (
     BUCKET,
     FIXTURE_FILES,
@@ -115,7 +120,7 @@ def read_status(service, space_id) -> dict[str, Any]:
 
 
 def space_keys(service, space_id) -> list[str]:
-    return service.space_lock.store.list_keys(f"spaces/{space_id}/")
+    return [pinnable_key(key) for key in service.space_lock.store.list_keys(f"spaces/{space_id}/")]
 
 
 def outcome_of(service, space_id, vector_store, git_remote) -> dict[str, Any]:

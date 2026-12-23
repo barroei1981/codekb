@@ -13,6 +13,16 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- Space history: every successful analysis and refresh records one size point (time,
+  commit, component counts by type and language, files, lines and call-graph entries),
+  and `GET /api/spaces/{id}/trend` returns a readable space's points oldest first.
+  Spaces analysed earlier have no points until their next successful run. The setting
+  `history.max_points` limits the points returned (see
+  [Configuration](docs/configuration.md#history)).
+- Space export: `GET /api/spaces/{id}/export?format=json|md` downloads a readable
+  space's components and overview as versioned JSON (`codekb.export.v1`) or as Markdown.
+  Git URLs are exported without embedded credentials. A space that is not ready answers
+  `409`, and a user who cannot read the space is refused.
 - Model choice per space: `PUT /api/spaces/{space_id}/settings` stores one of the allowed models
   (`CODEKB_LLM_ALLOWED_MODELS`) for a space, or clears it with `null`; an id that is not allowed
   answers `400`. The space's refreshes and overview generation use it, `GET /api/spaces/{space_id}/status`

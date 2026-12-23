@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
@@ -496,6 +497,15 @@ class AnalysisPipeline:
                 final_data["error"] += f" — {existing_status['summarize_remedy']}"
 
         self._facade._write_status(space_id, final_data)
+        if final_status == "READY":
+            self._facade.history.append(
+                space_id,
+                "analysis",
+                uuid.uuid4().hex,
+                kb,
+                stats,
+                source_metadata.get("git_commit_hash"),
+            )
 
         # Drop any context cached *during* this run: the KB in S3 has just been
         # replaced, so a cached AnalysisContext built from the previous one is stale.

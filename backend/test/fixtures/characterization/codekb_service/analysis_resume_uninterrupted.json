@@ -132,6 +132,7 @@
       "visibility": "public"
     },
     "space_keys": [
+      "spaces/<space-id>/history/<point>.json",
       "spaces/<space-id>/knowledge_base.json",
       "spaces/<space-id>/source.tar.gz",
       "spaces/<space-id>/status.json"

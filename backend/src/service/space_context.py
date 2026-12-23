@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from ..analysis.orchestrator import AnalysisContext
 from ..core.logging_utils import get_logger
 from .errors import SpaceNotFoundError
+from .source_provider import WORK_DIR_REFRESH
 
 if TYPE_CHECKING:
     from .codekb_service import CodeKBService
@@ -218,3 +219,12 @@ class SpaceContext:
         """
         root = self._facade.ensure_source_local(space_id)
         return self._facade.source_provider.resolve_within(root, rel_path)
+
+    def vector_file_path(self, space_id: str, file_path: Path) -> str:
+        """The path creation stores. Refresh summarizes from its clone, which is deleted after."""
+        clone_dir = self._facade.source_provider.work_path(space_id, WORK_DIR_REFRESH)
+        try:
+            relative = Path(file_path).relative_to(clone_dir)
+        except ValueError:
+            return str(file_path)
+        return str(self._facade.source_provider.cache_path(space_id) / relative)

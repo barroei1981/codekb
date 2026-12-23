@@ -30,8 +30,10 @@ from ..audit_changes import NEW_OBJECT_ID, audited_change
 from ..auth import current_auth_context, require_current_user
 from ..error_bodies import space_busy_response
 from ..gates import audit_denied, gate_read, gate_repo_read, gate_write
+from . import space_history
 
 router = APIRouter()
+router.include_router(space_history.router)
 logger = get_logger(__name__)
 
 
