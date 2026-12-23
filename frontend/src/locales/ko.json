@@ -1048,6 +1048,34 @@
       "commit_kb": "지식 베이스 커밋",
       "invalidate_caches": "캐시 무효화",
       "mark_overviews_stale": "개요를 최신 아님으로 표시"
+    },
+    "resumePending": "재시작으로 중단되었습니다. 자동으로 다시 시작합니다.",
+    "resumedNote": "재시작 후 다시 시작됨",
+    "resumeSourceUnavailable": "분석한 소스를 더 이상 사용할 수 없습니다. 분석을 다시 시작하세요."
+  },
+  "spaceLock": {
+    "busyHeader": "이 스페이스는 사용 중입니다",
+    "busyBody": "{{since}}부터 {{operation}} 작업이 실행 중입니다. 완료될 때까지 변경할 수 없습니다.",
+    "disabledReason": "{{operation}} 작업이 실행 중일 때는 사용할 수 없습니다.",
+    "operation": {
+      "analysis": "분석",
+      "upload_analysis": "업로드 분석",
+      "refresh": "새로 고침",
+      "overview": "개요 생성",
+      "settings": "설정 변경",
+      "delete": "삭제"
     }
+  },
+  "spaceRun": {
+    "stop": "중지",
+    "stopConfirmHeader": "이 실행을 중지할까요?",
+    "stopConfirmBody": "다음 안전한 지점에서 실행이 중지됩니다. 일부 결과는 게시되지 않으며 스페이스는 이전 내용을 유지합니다.",
+    "stopConfirm": "실행 중지",
+    "stopping": "중지하는 중…",
+    "stopped": "중지됨",
+    "stoppedBody": "마지막 실행은 사용자가 중지했습니다. 스페이스에는 이전 내용이 표시됩니다.",
+    "analysisStoppedBody": "분석이 완료되기 전에 사용자가 중지했습니다. 이 리포지토리를 인덱싱하려면 다시 시작하세요.",
+    "nothingToStop": "실행 중인 작업이 없습니다.",
+    "errStopFailed": "실행을 중지할 수 없습니다: {{message}}"
   }
 }
