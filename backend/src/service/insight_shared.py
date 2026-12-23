@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from ..analysis.orchestrator import AnalysisContext
-from ..core.models import Component, ComponentType
+from ..core.models import SPACE_SEP, Component, ComponentType, derive_display_name
 from ..flow.flow_language import split_by_language_family
 
 LINK_BASIS = "inferred_from_source_names"
@@ -39,3 +39,26 @@ def components_with_shared_names(context: AnalysisContext) -> set[str]:
         counts = Counter(keys.values())
         shared.update(component_id for component_id, key in keys.items() if counts[key] > 1)
     return shared
+
+
+def find_components(space_id: str, context: AnalysisContext, name: str) -> list[str]:
+    """Ids of the components ``name`` means: an id, else a display name, else a file path."""
+    components = context.catalog.get_all_components()
+    local_name = name.removeprefix(f"{space_id}{SPACE_SEP}")
+    ids = {component.id for component in components}
+    for candidate in (name, f"{space_id}{SPACE_SEP}{name}"):
+        if candidate in ids:
+            return [candidate]
+    by_label = [c.id for c in components if display_name(c) == local_name]
+    if by_label:
+        return by_label
+    return [c.id for c in components_by_path(context, components).get(local_name, ())]
+
+
+def display_name(component: Component) -> str:
+    return derive_display_name(
+        component.id,
+        component.language,
+        parent_component=component.parent_component,
+        accessor_kind=component.attributes.accessor_kind,
+    )

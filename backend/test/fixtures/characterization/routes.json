@@ -198,6 +198,12 @@
     ]
   ],
   [
+    "/api/spaces/{space_id}/components/{name}/documents",
+    [
+      "GET"
+    ]
+  ],
+  [
     "/api/spaces/{space_id}/components/{name}/flow",
     [
       "GET"

@@ -60,6 +60,7 @@ assistant.
 | `trace_flow` | Traces the calls made from a function |
 | `get_call_graph_with_source` | Returns a call graph with the source of every function in it |
 | `impact_of_change` | Lists the direct and indirect callers of components, files or a unified diff, with how each is reached and the entry points they belong to. Every link is inferred from names, none is proven; the answer lists what was not examined |
+| `related_documents` | Lists the design documents, ADRs and API operations linked to a component by a name or a route in their text, or the code a document is about. The links are matches, not verified facts |
 | `get_stats` | Summarizes an analyzed codebase |
 | `load_knowledge_base` | Checks a saved knowledge base and reports its summary |
 | `list_spaces`, `get_space_details` | Lists spaces, or describes one |
@@ -87,5 +88,8 @@ names in the source:
 - `not_examined` names the files and changed lines that matched nothing, member spaces
   that could not be loaded, unresolved references, parse errors and whether the depth
   limit cut the walk. `omitted_spaces` counts the members you cannot read.
+- `GET /api/spaces/{id}/components/{name}/documents` returns the same links as
+  `related_documents`. An operation links to a handler only when method and route are equal;
+  a route prefix given where a router is mounted is not seen, so such an operation has no link.
 - A diff is matched on its old and new line numbers, since the indexed revision is not
   recorded. `matched_by` says which one found a target.

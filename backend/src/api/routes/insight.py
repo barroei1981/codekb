@@ -4,6 +4,7 @@ POST /spaces/{id}/impact       — change impact in one space
 POST /hyperspaces/{id}/impact  — change impact in the readable member spaces
 GET  /spaces/{id}/unreachable  — callables no entry point leads to
 GET  /spaces/{id}/test-coverage — tests that lead to each callable
+GET  /spaces/{id}/components/{name}/documents — documents linked to a component
 """
 
 import asyncio
@@ -117,3 +118,27 @@ async def test_coverage(
         return await asyncio.to_thread(CodeKBService.instance().insight.test_coverage, space_id)
     except SpaceNotFoundError:
         raise HTTPException(status_code=404, detail=f"Space not found: {space_id}")
+
+
+@router.get("/{space_id}/components/{name}/documents")
+async def component_documents(
+    request: Request,
+    response: Response,
+    space_id: str,
+    name: str,
+    _authz: None = Depends(gate_read),
+) -> list[dict]:
+    """The documents about a code component, or the code a document is about."""
+    require_current_user(request)
+    try:
+        links = await asyncio.to_thread(
+            CodeKBService.instance().insight.document_links, space_id, name
+        )
+    except SpaceNotFoundError:
+        raise HTTPException(status_code=404, detail=f"Space not found: {space_id}")
+    if links is None:
+        raise HTTPException(status_code=404, detail=f"Component not found: {name}")
+    response.headers["X-CodeKB-Link-Basis"] = "names_and_routes"
+    if links.source_unavailable:
+        response.headers["X-CodeKB-Source-Unavailable"] = "true"
+    return links.items

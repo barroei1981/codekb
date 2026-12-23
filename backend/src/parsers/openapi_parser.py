@@ -30,7 +30,8 @@ def _text(node: Any) -> str:
 
 def _id_name(name: str) -> str:
     """A route holds the characters ids are split on; the signature keeps it as written."""
-    return name.replace(NAME_SEP, "_").replace("#", "_")
+    # "/" would not survive as one path segment of the component routes.
+    return name.replace(NAME_SEP, "_").replace("#", "_").replace("/", "|")
 
 
 class OpenApiParser(TextLanguageParser):

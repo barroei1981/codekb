@@ -102,7 +102,7 @@ def test_bad_requests_are_refused(service, client, body, status):
     assert response.status_code == status
 
 
-@pytest.mark.parametrize("route", ["unreachable", "test-coverage"])
+@pytest.mark.parametrize("route", ["unreachable", "test-coverage", "components/x/documents"])
 def test_reachability_routes_require_read(service, client, route):
     with patch("src.api.gates.repo_access.can_read", side_effect=ReadDenied()):
         response = client.get(f"/api/spaces/s1/{route}")
