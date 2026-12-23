@@ -805,6 +805,7 @@
     "primaryLanguage": "주 언어"
   },
   "spaceDetail": {
+    "pendingUpload": "소스 아카이브를 기다리는 중입니다. 업로드가 끝나면 분석이 시작됩니다. 업로드를 중단한 경우 스페이스 목록에서 이 스페이스를 삭제하세요.",
     "accessDeniedHeader": "이 스페이스에 액세스할 수 없습니다",
     "accessExpiredHeader": "Git 토큰이 만료되었습니다",
     "gitCredentials": "Git 자격 증명",

@@ -813,6 +813,7 @@
     "primaryLanguage": "Primary language"
   },
   "spaceDetail": {
+    "pendingUpload": "Waiting for the source archive. The analysis starts when the upload finishes. If the upload was abandoned, delete this space from the space list.",
     "accessDeniedHeader": "You don't have access to this space",
     "accessExpiredHeader": "Your git token has expired",
     "gitCredentials": "Git credentials",

@@ -959,3 +959,34 @@ describe('SpaceDetail overview', () => {
     expect(await screen.findByTestId('mermaid')).toHaveTextContent('graph TD; A-->B');
   });
 });
+
+describe('a space with nothing to show yet', () => {
+  it('says a pending upload is waiting, and follows it once the analysis starts', async () => {
+    useFakePollers();
+    arrange({ status: { space_id: SPACE_ID, space_name: 'Payments Service', status: 'PENDING_UPLOAD' } });
+    renderPage();
+
+    expect(await screen.findByText(t('spaceDetail.pendingUpload'))).toBeInTheDocument();
+    expect(screen.getByText(t('common.statusPendingUpload'))).toBeInTheDocument();
+    expect(apiMock.getSpace).not.toHaveBeenCalled();
+
+    arrange({ status: analyzingStatus });
+    await advancePolling();
+
+    expect(screen.getByText(t('spaceDetail.analysisInProgress'))).toBeInTheDocument();
+  });
+
+  it('shows why the status could not be read, and offers a retry', async () => {
+    useFakePollers();
+    arrange({ status: { space_id: SPACE_ID, status: 'ERROR', error: 'The knowledge base could not be read.' } });
+    renderPage();
+
+    expect(await screen.findByText('The knowledge base could not be read.')).toBeInTheDocument();
+    expect(screen.getByText(t('common.statusUnavailable'))).toBeInTheDocument();
+
+    arrange();
+    await userEvent.setup().click(screen.getByRole('button', { name: t('spaceDetail.retry') }));
+
+    expect(await screen.findByRole('heading', { name: 'Payments Service' })).toBeInTheDocument();
+  });
+});

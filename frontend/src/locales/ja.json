@@ -805,6 +805,7 @@
     "primaryLanguage": "主要言語"
   },
   "spaceDetail": {
+    "pendingUpload": "ソースアーカイブを待っています。アップロードが完了すると解析が始まります。アップロードを中止した場合は、スペース一覧からこのスペースを削除してください。",
     "accessDeniedHeader": "このスペースへのアクセス権がありません",
     "accessExpiredHeader": "Git トークンの有効期限が切れています",
     "gitCredentials": "Git 認証情報",

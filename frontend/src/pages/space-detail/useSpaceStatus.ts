@@ -14,6 +14,8 @@ export interface SpaceStatusState {
   statusUnavailable: boolean;
   loadStatus: () => Promise<AnalysisStatus | null | undefined>;
   loadSpace: () => Promise<void>;
+  /** The status, then the space when the status says there is one to read. */
+  reload: () => Promise<void>;
 }
 
 export function useSpaceStatus(
@@ -64,6 +66,11 @@ export function useSpaceStatus(
     }
   }, [spaceId, t]);
 
+  const reload = useCallback(async () => {
+    const s = await loadStatus();
+    if (s && hasReadableSnapshot(s.status)) await loadSpace();
+  }, [loadStatus, loadSpace]);
+
   useEffect(() => {
     if (!spaceId) return;
     // React Router reuses this component across /spaces/:spaceId navigations, so
@@ -73,23 +80,16 @@ export function useSpaceStatus(
     setSpaceUnavailable(false);
     setStatusUnavailable(false);
     setLoading(true);
-    (async () => {
-      const s = await loadStatus();
-      if (s && hasReadableSnapshot(s.status)) await loadSpace();
-      setLoading(false);
-    })();
-  }, [spaceId, loadStatus, loadSpace]);
+    reload().then(() => setLoading(false));
+  }, [spaceId, reload]);
 
   useEffect(() => {
     if (!status || accessError) return;
     // A held lock or a pending resume will still change what the page shows.
     if (isSettled(status.status) && !status.lock && !status.resume_pending) return;
-    const interval = setInterval(async () => {
-      const s = await loadStatus();
-      if (s && hasReadableSnapshot(s.status)) await loadSpace();
-    }, 5000);
+    const interval = setInterval(reload, 5000);
     return () => clearInterval(interval);
-  }, [status, loadStatus, loadSpace, accessError]);
+  }, [status, reload, accessError]);
 
   // The status poller stops at READY, so a detail fetch that hit a transient 503
   // would otherwise never retry. Poll getSpace here until it loads or recovers.
@@ -138,5 +138,6 @@ export function useSpaceStatus(
     statusUnavailable,
     loadStatus,
     loadSpace,
+    reload,
   };
 }
