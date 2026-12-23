@@ -14,7 +14,8 @@
     "language": "言語",
     "appTitle": "CodeKB",
     "logoAlt": "CodeKB",
-    "user": "ユーザー"
+    "user": "ユーザー",
+    "audit": "監査ログ"
   },
   "common": {
     "breadcrumbRoot": "CodeKB",
@@ -35,7 +36,13 @@
     "statusSummarizing": "要約中",
     "statusRefreshing": "更新中",
     "statusLoading": "読み込み中",
-    "statusDeleted": "削除済み"
+    "statusDeleted": "削除済み",
+    "statusRefreshFailed": "差分更新に失敗",
+    "statusStopped": "停止済み",
+    "statusPendingUpload": "アップロード待ち",
+    "statusDeleting": "削除中",
+    "statusNotFound": "見つかりません",
+    "statusUnavailable": "ステータスを取得できません"
   },
   "auth": {
     "signInFailed": "サインインに失敗しました",
@@ -54,6 +61,9 @@
   },
   "agentChat": {
     "disabled": "このインスタンスでは Agent Hopper が無効になっています。",
+    "tokensEstimated": "入力 {{input}}、出力 {{output}} トークンの推定値を含みます。中断されたモデル呼び出しは使用量を報告しません。",
+    "answerFailed": "回答に失敗しました: {{message}}",
+    "failedNote": "上の回答は失敗し、途中までです。",
     "tokensBadge": "{{total}} トークン",
     "tokensInOut": "入力 {{input}} / 出力 {{output}}",
     "estimateCost": "コストを見積もる",
@@ -115,7 +125,9 @@
     "thinkingEllipsis": "考え中…",
     "send": "メッセージを送信",
     "placeholderImpact": "GitHub Issue の URL を貼り付けるか、不具合・機能改善の内容を入力…",
-    "placeholderChat": "コードベースについて質問…"
+    "placeholderChat": "コードベースについて質問…",
+    "stop": "停止",
+    "stoppedNote": "停止しました。上の回答は途中までです。"
   },
   "globalSearch": {
     "spacesCount": "{{count}} 件のスペース",
@@ -165,8 +177,6 @@
     "infraPrefix": "スペースを作成する前に、S3 バケットとベクトルインデックスのプロビジョニングが必要です。インフラストラクチャのセットアップは",
     "infraSuffix": "ページで行ってください。",
     "pageDescription": "CodeKB のスペースは、ソースコードから作成される独立したナレッジベースです。Git リポジトリの URL を指定するか、ソースディレクトリの zip をアップロードしてください。",
-    "uploadAndAnalyze": "アップロードして解析",
-    "startAnalysis": "解析を開始",
     "sourceHeader": "ソース",
     "sourceDescription": "CodeKB がソースコードを読み取る場所を選択します。",
     "tileGitLabel": "Git リポジトリ",
@@ -227,7 +237,8 @@
     "relevanceSuffix": "を参照してください。",
     "omitToggle": "ビジネス関連度の低いコンポーネントを AI 要約の対象から除外する",
     "relevanceDisabled": "このインスタンスではビジネス関連度が無効になっています。",
-    "relevanceLabel": "ビジネス関連度"
+    "relevanceLabel": "ビジネス関連度",
+    "continue": "続行"
   },
   "documentation": {
     "breadcrumbUserGuide": "ユーザーガイド",
@@ -798,6 +809,7 @@
     "primaryLanguage": "主要言語"
   },
   "spaceDetail": {
+    "pendingUpload": "ソースアーカイブを待っています。アップロードが完了すると解析が始まります。アップロードを中止した場合は、スペース一覧からこのスペースを削除してください。",
     "accessDeniedHeader": "このスペースへのアクセス権がありません",
     "accessExpiredHeader": "Git トークンの有効期限が切れています",
     "gitCredentials": "Git 認証情報",
@@ -1043,6 +1055,146 @@
       "commit_kb": "ナレッジベースのコミット",
       "invalidate_caches": "キャッシュの無効化",
       "mark_overviews_stale": "概要を古い状態にする"
+    },
+    "resumePending": "再起動により中断されました。自動的に再開します。",
+    "resumedNote": "再起動後に再開しました",
+    "resumeSourceUnavailable": "解析したソースは利用できなくなりました。解析をもう一度開始してください。"
+  },
+  "spaceLock": {
+    "busyHeader": "このスペースは処理中です",
+    "busyBody": "{{since}} から{{operation}}を実行中です。完了するまで変更できません。",
+    "disabledReason": "{{operation}}の実行中は使用できません。",
+    "operation": {
+      "analysis": "分析",
+      "upload_analysis": "アップロードの分析",
+      "refresh": "更新",
+      "overview": "概要の生成",
+      "settings": "設定の変更",
+      "delete": "削除"
     }
+  },
+  "spaceRun": {
+    "stop": "停止",
+    "stopConfirmHeader": "この実行を停止しますか?",
+    "stopConfirmBody": "次の安全な時点で実行を停止します。途中の結果は公開されず、スペースは以前の内容を保持します。",
+    "stopConfirm": "実行を停止",
+    "stopping": "停止しています…",
+    "stopped": "停止済み",
+    "stoppedBody": "前回の実行はユーザーによって停止されました。スペースには以前の内容が表示されています。",
+    "analysisStoppedBody": "分析は完了前にユーザーによって停止されました。このリポジトリをインデックスするには、もう一度開始してください。",
+    "nothingToStop": "実行中の処理はありません。",
+    "errStopFailed": "実行を停止できませんでした: {{message}}"
+  },
+  "spaceSettings": {
+    "title": "スペース設定",
+    "ignore": {
+      "title": "除外パターン",
+      "deployment": "デプロイメントのパターン",
+      "repository": ".codekbignore から",
+      "space": "スペースのパターン",
+      "help": "1 行に 1 パターン。! で始まる行はパスを再び含めます。変更は次回の更新から適用されます。",
+      "readOnly": "これらのパターンは表示のみ可能で、変更できません。",
+      "none": "パターンはありません",
+      "save": "パターンを保存",
+      "saved": "保存しました。次回の更新でこれらのパターンが使用されます。",
+      "invalidLine": "{{line}} 行目: {{reason}}",
+      "invalidSummary": "保存されていません。以下の行を修正してください。",
+      "loadFailed": "除外パターンの読み込みに失敗しました。",
+      "saveFailed": "パターンを保存できませんでした: {{message}}",
+      "tooLong": "保存されていません。{{patterns}} 行以内、1 行 {{characters}} 文字以内にしてください。"
+    }
+  },
+  "modelSelector": {
+    "label": "モデル",
+    "deploymentDefault": "デプロイの既定 ({{model}})",
+    "save": "モデルを保存",
+    "saved": "モデルを保存しました。次回の実行から使用されます。",
+    "saveFailed": "モデルを保存できませんでした: {{message}}",
+    "notAllowed": "このモデルはこのデプロイでは許可されていません。",
+    "answeredBy": "回答モデル: {{model}}",
+    "readOnly": "モデルを変更できるのは変更権限を持つユーザーのみです。"
+  },
+  "spaceExport": {
+    "button": "ダウンロード",
+    "json": "ナレッジベース (JSON)",
+    "markdown": "ナレッジベース (Markdown)",
+    "failed": "ダウンロードに失敗しました。もう一度お試しください。",
+    "notReady": "分析が完了するとスペースをダウンロードできます。"
+  },
+  "spaceTrend": {
+    "title": "サイズの履歴",
+    "time": "日時",
+    "run": "実行",
+    "commit": "コミット",
+    "files": "ファイル",
+    "lines": "行数",
+    "components": "コンポーネント",
+    "callGraphEntries": "コールグラフのエントリ",
+    "empty": "履歴はまだありません。次に成功した実行で記録されます。",
+    "loadFailed": "サイズの履歴の読み込みに失敗しました。",
+    "runKind": {
+      "analysis": "分析",
+      "refresh": "更新"
+    }
+  },
+  "estimate": {
+    "title": "分析前の見積もり",
+    "running": "リポジトリのファイルから見積もっています。モデルは呼び出されません。",
+    "files": "ファイル数",
+    "inputTokens": "推定入力トークン数",
+    "outputTokens": "推定出力トークン数",
+    "cost": "推定コスト",
+    "costNotConfigured": "価格が設定されていないため表示できません",
+    "duration": "推定所要時間",
+    "durationValue": "{{minutes}} 分 {{seconds}} 秒",
+    "model": "モデル",
+    "assumptions": "前提条件",
+    "confirm": "スペースを作成",
+    "cancel": "キャンセル",
+    "failed": "見積もりを計算できませんでした: {{error}}",
+    "retry": "再試行",
+    "busy": "サーバーが混み合っています。しばらくしてから再試行してください。",
+    "unavailable": "見積もりは利用できません",
+    "createWithout": "見積もりなしでスペースを作成することもできます。",
+    "rowLabel": "見積もり"
+  },
+  "audit": {
+    "title": "監査ログ",
+    "description": "スペース、ハイパースペース、設定への変更（新しい順）。",
+    "filterSpace": "スペース ID",
+    "filterUser": "ユーザー",
+    "filterAction": "操作",
+    "anyAction": "すべての操作",
+    "filterFrom": "開始日 (UTC)",
+    "filterTo": "終了日 (UTC)",
+    "apply": "フィルターを適用",
+    "colTime": "日時",
+    "colUser": "ユーザー",
+    "colAction": "操作",
+    "colObject": "対象",
+    "colOutcome": "結果",
+    "colRequest": "リクエスト ID",
+    "empty": "条件に一致する記録はありません。",
+    "loadMore": "さらに読み込む",
+    "accessDenied": "監査ログを表示する権限がありません。",
+    "loadError": "監査ログを読み込めませんでした。",
+    "outcome": {
+      "allowed": "許可",
+      "denied": "拒否",
+      "succeeded": "成功",
+      "failed": "失敗"
+    }
+  },
+  "chatHistory": {
+    "title": "過去のチャット",
+    "empty": "保存されたチャットはまだありません。",
+    "delete": "削除",
+    "deleteLabel": "{{title}} を削除",
+    "deleteTitle": "チャットを削除しますか？",
+    "deleteBody": "「{{title}}」は完全に削除されます。",
+    "stoppedBadge": "停止",
+    "updated": "更新: {{when}}",
+    "loadError": "保存されたチャットを読み込めませんでした。",
+    "deleteError": "チャットを削除できませんでした。"
   }
 }

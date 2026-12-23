@@ -12,9 +12,10 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
+from ...core.token_usage import operation_usage
 from ...core.models import Component, FileChange, ParseFailureReport, RefreshPlan
 from ..errors import RefreshFailed
-from ..run_checkpoint import RefreshCheckpoint, code_fingerprint
+from ..run_checkpoint import RefreshCheckpoint, ResumeState, code_fingerprint
 
 if TYPE_CHECKING:
     from .context import RefreshContext
@@ -211,11 +212,55 @@ def restore_if_completed(phase: str, ctx: RefreshContext) -> bool:
     return True
 
 
+def usage_before_run(ctx: RefreshContext) -> dict[str, Any]:
+    """The space_refresh token record as it was before this run, which the run adds itself to.
+
+    A resumed run's status already holds part of its own usage; its checkpoint does not.
+    """
+    earlier = ctx._resume.checkpoint.prior_usage if ctx._resume is not None else None
+    if earlier is not None:
+        return earlier
+    return (ctx.prior_status.get("token_usage") or {}).get("space_refresh") or {}
+
+
+def record_interrupted_usage(codekb_service: Any, space_id: str, resume: ResumeState) -> None:
+    """Record what an interrupted refresh had spent, before deciding what becomes of it.
+
+    Its batch records are written more often than its status, so they may hold more.
+    """
+    status = codekb_service._read_status(space_id)
+    if status is None or resume.usage.is_empty():
+        return
+    token_usage = status.get("token_usage") or {}
+    record = token_usage.get("space_refresh") or {}
+    before = resume.checkpoint.prior_usage
+    # The status record already holds part of this run when it is ahead of the one before it.
+    started = before is not None and record.get("generation_count", 0) > before.get(
+        "generation_count", 0
+    )
+    latest = record["recent"][-1] if started else {}
+    spent = resume.usage.totals()
+    if latest.get("totals", {}).get("total", 0) >= spent["total"]:
+        return
+    part: dict[str, Any] = {"token_usage": resume.usage.to_dict()}
+    if workloads := latest.get("workloads"):
+        part["llm_workload"] = {**workloads[0], **spent}
+    token_usage["space_refresh"] = codekb_service._record_recurring_usage(
+        record if before is None else before,
+        operation_usage([part]),
+        trigger=resume.checkpoint.new_commit[:7] or "refresh",
+        extra={"git_commit_hash": resume.checkpoint.new_commit},
+    )
+    codekb_service._write_status(space_id, {**status, "token_usage": token_usage})
+
+
 def begin_resumed_run(ctx: RefreshContext) -> None:
     """Continue the interrupted run's checkpoint and flag the lock this run was handed."""
     resume = ctx._resume
     if resume is None:
         return
+    # Spent by the interrupted run; a stop may end this one before summarization counts it.
+    ctx._refresh_token_usage = operation_usage([{"token_usage": resume.usage.to_dict()}])
     logger.info(
         "refresh.resume",
         extra={
@@ -254,6 +299,7 @@ def _new_checkpoint(ctx: RefreshContext, run_id: str) -> RefreshCheckpoint:
         refresh_actor_sub=ctx._refresh_actor_sub,
         prior_state=ctx.prior_status.get("status") or "READY",
         prior_vector_count=ctx.prior_status.get("vector_count"),
+        prior_usage=usage_before_run(ctx),
         started_at=now,
         updated_at=now,
     )

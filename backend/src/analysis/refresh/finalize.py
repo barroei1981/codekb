@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from ...core.logging_utils import get_logger
 from ...core.models import RefreshResult
+from .phase_state import usage_before_run
 
 if TYPE_CHECKING:
     from .context import RefreshContext
@@ -175,10 +176,9 @@ def step_mark_overviews_stale(ctx: RefreshContext) -> None:
     }
     current = ctx.codekb_service._read_status(ctx.space_id) or {}
     token_usage = current.get("token_usage") or {}
-    prior_refresh = token_usage.get("space_refresh") or {}
     commit_short = (ctx._new_commit_hash or "")[:7]
     token_usage["space_refresh"] = ctx.codekb_service._record_recurring_usage(
-        prior_refresh,
+        usage_before_run(ctx),
         run_usage,
         trigger=commit_short or "refresh",
         extra={

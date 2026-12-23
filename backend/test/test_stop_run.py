@@ -217,6 +217,8 @@ def test_refresh_from_stopped_allowed_and_clears_the_stop_record(service, monkey
             "error": "[refresh] merge: stopped by user",
             "stop_reason": "stopped",
             "stopped_at": "2026-01-01T00:00:00+00:00",
+            "failure_reason": "shutdown",
+            "resume_pending": True,
             "git_url": support.GIT_URL,
             "git_commit_hash": "old",
         },
@@ -228,7 +230,8 @@ def test_refresh_from_stopped_allowed_and_clears_the_stop_record(service, monkey
 
     status = read_status(service, space_id)
     assert status["status"] == "REFRESHING"
-    assert not {"error", "stop_reason", "stopped_at"} & set(status)
+    cleared = {"error", "stop_reason", "stopped_at", "failure_reason", "resume_pending"}
+    assert not cleared & set(status)
     wait_until(lambda: service.space_lock.peek(space_id) is None, "the lock is released")
 
 
@@ -667,7 +670,7 @@ def test_stop_first_analysis_ends_failed_stopped(service, git_remote, safe_point
 
     assert status["status"] == "FAILED"
     assert status["error"] == "Analysis stopped by user."
-    assert status["stop_reason"] == "stopped"
+    assert status["stop_reason"] == status["failure_reason"] == "stopped"
     assert status["git_url"] == support.GIT_URL
     assert not source_dir.exists()
 
@@ -687,6 +690,39 @@ def test_a_stop_at_the_end_of_the_business_context_step_ends_the_analysis(servic
 
     assert (status["status"], status["error"]) == ("FAILED", "Analysis stopped by user.")
     assert status["stop_reason"] == "stopped"
+
+
+def test_a_stop_after_the_business_context_call_keeps_its_tokens(service, git_remote):
+    git_remote.commit(TREE_V1, "first version")
+    space_id = "analysis-stopped-with-usage"
+    write_status(
+        service,
+        space_id,
+        {"space_id": space_id, "status": "ANALYZING", "git_url": support.GIT_URL},
+    )
+    source_dir = service._analysis_work_path(space_id)
+    spent = {"by_model": {"model-a": {"input": 70, "output": 9}}}
+
+    with patch("src.analysis.orchestrator.RepoBusinessContextExtractor") as extractor:
+        extractor.empty_context.return_value = {}
+        extractor.return_value.extract.return_value = {"domain": "billing"}
+        extractor.return_value.usage_part.return_value = {"token_usage": spent}
+        service._run_pipeline(
+            space_id,
+            source_dir,
+            False,
+            True,
+            lambda: service._acquire_source_git(space_id, source_dir, support.GIT_URL, "main"),
+            control=RecordingControl(stop_at="business_context"),
+        )
+
+    status = read_status(service, space_id)
+    assert status["stop_reason"] == "stopped"
+    assert status["token_usage"]["space_creation"]["totals"] == {
+        "input": 70,
+        "output": 9,
+        "total": 79,
+    }
 
 
 def test_a_stop_during_the_summarization_of_a_new_space_ends_it_failed(
@@ -714,6 +750,7 @@ def test_a_stop_during_the_summarization_of_a_new_space_ends_it_failed(
     summarize_step = next(step for step in status["pipeline_steps"] if step["step"] == "summarize")
     assert summarize_step["status"] == "in_progress"
     assert "summarize_error" not in status
+    assert status["token_usage"]["space_creation"]["totals"]["total"] > 0
 
 
 def test_a_stop_during_the_refresh_summarization_ends_it_stopped_there(
@@ -817,3 +854,100 @@ def test_the_agents_all_spaces_scope_includes_a_stopped_space(monkeypatch):
         return codekb_agent._sids()
 
     assert contextvars.copy_context().run(resolve_in_an_unscoped_context) == ["stopped"]
+
+
+def failing_first_analysis(service, git_remote, space_id, *, summarize, omit_low):
+    git_remote.commit(TREE_V1, "first version")
+    write_status(
+        service,
+        space_id,
+        {"space_id": space_id, "status": "ANALYZING", "git_url": support.GIT_URL},
+    )
+    source_dir = service._analysis_work_path(space_id)
+    service._run_pipeline(
+        space_id,
+        source_dir,
+        summarize,
+        omit_low,
+        lambda: service._acquire_source_git(space_id, source_dir, support.GIT_URL, "main"),
+    )
+    return read_status(service, space_id)
+
+
+SPENT = {"by_model": {"model-a": {"input": 70, "output": 9}}}
+SPENT_TOTALS = {"input": 70, "output": 9, "total": 79}
+
+
+def test_an_analysis_that_fails_keeps_the_tokens_of_its_model_calls(service, git_remote):
+    with (
+        patch("src.analysis.orchestrator.RepoBusinessContextExtractor") as extractor,
+        patch(
+            "src.analysis.orchestrator.BusinessRelevanceAnalyzer",
+            side_effect=RuntimeError("scoring broke"),
+        ),
+    ):
+        extractor.empty_context.return_value = {}
+        extractor.return_value.extract.return_value = {"domain": "billing"}
+        extractor.return_value.usage_part.return_value = {"token_usage": SPENT}
+        status = failing_first_analysis(
+            service, git_remote, "analysis-failed-with-usage", summarize=False, omit_low=True
+        )
+
+    assert (status["status"], status["error"]) == ("FAILED", "scoring broke")
+    assert status["token_usage"]["space_creation"]["totals"] == SPENT_TOTALS
+
+
+def test_a_failed_summarization_keeps_the_tokens_of_its_model_calls(service, git_remote):
+    async def spend_then_fail(summarizer, **_):
+        summarizer.token_usage.add("model-a", input=70, output=9)
+        raise RuntimeError("summarization broke")
+
+    with patch(
+        "src.vector.topdown_summarizer.TopDownSummarizer.summarize_all", new=spend_then_fail
+    ):
+        status = failing_first_analysis(
+            service, git_remote, "summary-failed-with-usage", summarize=True, omit_low=False
+        )
+
+    assert status["status"] == "FAILED"
+    assert status["token_usage"]["space_creation"]["totals"] == SPENT_TOTALS
+
+
+def test_a_running_analysis_records_the_tokens_it_has_spent_so_far(service, git_remote):
+    recorded: dict[str, dict] = {}
+    space_id = "analysis-usage-mid-run"
+
+    def scoring_reads_the_status(business_context):
+        recorded["after business context"] = read_status(service, space_id).get("token_usage")
+        raise RuntimeError("stop here")
+
+    async def summarize_reports_progress(summarizer, **_):
+        summarizer.token_usage.add("model-a", input=70, output=9)
+        summarizer.on_progress(1, 2)
+        recorded["during summarization"] = read_status(service, "summary-usage-mid-run").get(
+            "token_usage"
+        )
+        raise RuntimeError("stop here")
+
+    with (
+        patch("src.analysis.orchestrator.RepoBusinessContextExtractor") as extractor,
+        patch(
+            "src.analysis.orchestrator.BusinessRelevanceAnalyzer",
+            side_effect=scoring_reads_the_status,
+        ),
+    ):
+        extractor.empty_context.return_value = {}
+        extractor.return_value.extract.return_value = {"domain": "billing"}
+        extractor.return_value.usage_part.return_value = {"token_usage": SPENT}
+        failing_first_analysis(service, git_remote, space_id, summarize=False, omit_low=True)
+    with patch(
+        "src.vector.topdown_summarizer.TopDownSummarizer.summarize_all",
+        new=summarize_reports_progress,
+    ):
+        git_remote.commit(TREE_V2_CHANGES, "another version")
+        failing_first_analysis(
+            service, git_remote, "summary-usage-mid-run", summarize=True, omit_low=False
+        )
+
+    for when in ("after business context", "during summarization"):
+        assert recorded[when]["space_creation"]["totals"] == SPENT_TOTALS, when

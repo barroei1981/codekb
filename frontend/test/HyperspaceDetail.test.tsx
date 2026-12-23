@@ -69,7 +69,7 @@ function renderPage() {
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  return { ...view, invalidateQueries };
+  return { ...view, queryClient, invalidateQueries };
 }
 
 // React ids and Cloudscape's analytics ids come from global counters and clocks, so they depend on
@@ -102,6 +102,8 @@ function dialogGolden(header: string): string {
 async function renderReadyPage() {
   const view = renderPage();
   await screen.findByRole('heading', { level: 1, name: 'Platform' });
+  // The member tables come from a second query; until it lands they read as empty.
+  await waitFor(() => expect(view.queryClient.isFetching()).toBe(0));
   return view;
 }
 
@@ -172,8 +174,7 @@ describe('HyperspaceDetail tabs and details', () => {
       updated_at: undefined,
       inaccessible_space_ids: ['sp-alpha'],
     });
-    renderPage();
-    await screen.findByRole('heading', { level: 1, name: 'Platform' });
+    await renderReadyPage();
 
     expect(screen.getByText(text.invalidHeader)).toBeInTheDocument();
     expect(screen.getByText(text.noAccessHeader)).toBeInTheDocument();
@@ -543,8 +544,7 @@ describe('HyperspaceDetail members', () => {
       inaccessible_space_ids: ['sp-beta'],
       spaces: [],
     });
-    renderPage();
-    await screen.findByRole('heading', { level: 1, name: 'Platform' });
+    await renderReadyPage();
     await openMembersTab(user);
 
     expect(screen.getByRole('link', { name: 'Alpha service' })).toHaveAttribute('href', '/spaces/sp-alpha');

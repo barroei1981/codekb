@@ -494,3 +494,31 @@ def test_overview_store_error_answers_503(svc, client, monkeypatch):
 
     assert response.status_code == 503
     assert "overview_status" not in svc._read_status("lock-overview-store-down")
+
+
+@pytest.mark.parametrize(
+    "run_fields",
+    [
+        {"resume_pending": True, "failure_reason": "shutdown"},
+        {"resumed": True},
+        {"stop_reason": "stopped", "failure_reason": "stopped"},
+        {"failure_reason": "resume_source_unavailable"},
+    ],
+)
+def test_status_response_carries_the_run_fields(svc, client, run_fields):
+    space_id = "status-run-fields"
+    recorded = {"space_id": space_id, "status": "FAILED", "git_url": GIT_URL, **run_fields}
+    svc._write_status(space_id, recorded)
+
+    body = client.get("/api/spaces/status-run-fields/status").json()
+
+    assert {field: body.get(field) for field in run_fields} == run_fields
+
+
+def test_status_can_change_true_when_authz_off(svc, client):
+    _seed_ready_space(svc, "status-can-change-off")
+
+    with patch("src.api.gates.require_authorization", return_value=False):
+        body = client.get("/api/spaces/status-can-change-off/status").json()
+
+    assert body["can_change"] is True

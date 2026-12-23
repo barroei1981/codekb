@@ -14,6 +14,7 @@ import Settings from "./pages/Settings";
 import GitCredentials from "./pages/GitCredentials";
 import GlobalSearch from "./pages/GlobalSearch";
 import AgentChat from "./pages/AgentChat";
+import Audit from "./pages/Audit";
 import Hyperspaces from "./pages/Hyperspaces";
 import HyperspaceDetail from "./pages/HyperspaceDetail";
 import CreateHyperspace from "./pages/CreateHyperspace";
@@ -133,6 +134,7 @@ function Shell() {
   const location = useLocation();
   const [user, setUser] = useState(getUser());
   const [agentHopperEnabled, setAgentHopperEnabled] = useState(true);
+  const [canReadAudit, setCanReadAudit] = useState(false);
 
   useEffect(() => {
     setUser(getUser());
@@ -141,7 +143,10 @@ function Shell() {
   useEffect(() => {
     api
       .getConfig()
-      .then((c) => setAgentHopperEnabled(c.agent_hopper_enabled ?? true))
+      .then((c) => {
+        setAgentHopperEnabled(c.agent_hopper_enabled ?? true);
+        setCanReadAudit(c.permissions?.includes("audit:read") ?? false);
+      })
       .catch(() => {});
   }, []);
 
@@ -221,6 +226,7 @@ function Shell() {
               { type: "divider" },
               { type: "link", text: t("components.navGitCredentials"), href: "/git-creds" },
               { type: "link", text: t("nav.settings"), href: "/settings" },
+              ...(canReadAudit ? [{ type: "link" as const, text: t("nav.audit"), href: "/audit" }] : []),
               { type: "divider" },
               { type: "link", text: t("nav.userGuide"), href: "/docs", info: <Icon name="status-info" /> },
             ]}
@@ -233,6 +239,7 @@ function Shell() {
             <Route path="/create" element={<CreateSpace />} />
             <Route path="/search" element={<GlobalSearch />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/audit" element={<Audit />} />
             <Route path="/git-creds" element={<GitCredentials />} />
             <Route path="/spaces/:spaceId" element={<SpaceDetail />} />
             <Route path="/agent" element={<AgentChat />} />

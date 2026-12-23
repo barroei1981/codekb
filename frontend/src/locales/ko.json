@@ -14,7 +14,8 @@
     "language": "언어",
     "appTitle": "CodeKB",
     "logoAlt": "CodeKB",
-    "user": "사용자"
+    "user": "사용자",
+    "audit": "감사 로그"
   },
   "common": {
     "breadcrumbRoot": "CodeKB",
@@ -35,7 +36,13 @@
     "statusSummarizing": "요약 중",
     "statusRefreshing": "갱신 중",
     "statusLoading": "로드 중",
-    "statusDeleted": "삭제됨"
+    "statusDeleted": "삭제됨",
+    "statusRefreshFailed": "갱신 실패",
+    "statusStopped": "중지됨",
+    "statusPendingUpload": "업로드 대기 중",
+    "statusDeleting": "삭제 중",
+    "statusNotFound": "찾을 수 없음",
+    "statusUnavailable": "상태를 확인할 수 없음"
   },
   "auth": {
     "signInFailed": "로그인 실패",
@@ -54,6 +61,9 @@
   },
   "agentChat": {
     "disabled": "이 인스턴스에서는 Agent Hopper를 사용할 수 없습니다.",
+    "tokensEstimated": "입력 {{input}}, 출력 {{output}} 토큰의 추정치가 포함되어 있습니다. 중단된 모델 호출은 사용량을 보고하지 않습니다.",
+    "answerFailed": "답변에 실패했습니다: {{message}}",
+    "failedNote": "위 답변은 실패하여 일부만 있습니다.",
     "tokensBadge": "{{total}} 토큰",
     "tokensInOut": "입력 {{input}} / 출력 {{output}}",
     "estimateCost": "비용 추정",
@@ -115,7 +125,9 @@
     "thinkingEllipsis": "생각 중…",
     "send": "메시지 보내기",
     "placeholderImpact": "GitHub 이슈 URL을 붙여 넣거나 결함·개선 사항을 설명하세요…",
-    "placeholderChat": "코드베이스에 관해 물어보세요…"
+    "placeholderChat": "코드베이스에 관해 물어보세요…",
+    "stop": "중지",
+    "stoppedNote": "중지되었습니다. 위 답변은 일부입니다."
   },
   "globalSearch": {
     "spacesCount": "스페이스 {{count}}개",
@@ -165,8 +177,6 @@
     "infraPrefix": "스페이스를 만들기 전에 S3 버킷과 벡터 인덱스를 프로비저닝해야 합니다. 인프라는",
     "infraSuffix": "페이지에서 설정하세요.",
     "pageDescription": "CodeKB 스페이스는 소스 코드로 만든 독립적인 지식 베이스입니다. Git 리포지토리 URL을 입력하거나 소스 디렉터리를 zip으로 업로드하세요.",
-    "uploadAndAnalyze": "업로드 및 분석",
-    "startAnalysis": "분석 시작",
     "sourceHeader": "소스",
     "sourceDescription": "CodeKB가 소스 코드를 읽어 올 위치를 선택하세요.",
     "tileGitLabel": "Git 리포지토리",
@@ -227,7 +237,8 @@
     "relevanceSuffix": "를 참고하세요.",
     "omitToggle": "비즈니스 관련도가 낮은 컴포넌트는 AI 요약에서 제외",
     "relevanceDisabled": "이 인스턴스에서는 비즈니스 관련도를 사용할 수 없습니다.",
-    "relevanceLabel": "비즈니스 관련도"
+    "relevanceLabel": "비즈니스 관련도",
+    "continue": "계속"
   },
   "documentation": {
     "breadcrumbUserGuide": "사용자 가이드",
@@ -798,6 +809,7 @@
     "primaryLanguage": "주 언어"
   },
   "spaceDetail": {
+    "pendingUpload": "소스 아카이브를 기다리는 중입니다. 업로드가 끝나면 분석이 시작됩니다. 업로드를 중단한 경우 스페이스 목록에서 이 스페이스를 삭제하세요.",
     "accessDeniedHeader": "이 스페이스에 액세스할 수 없습니다",
     "accessExpiredHeader": "Git 토큰이 만료되었습니다",
     "gitCredentials": "Git 자격 증명",
@@ -1043,6 +1055,146 @@
       "commit_kb": "지식 베이스 커밋",
       "invalidate_caches": "캐시 무효화",
       "mark_overviews_stale": "개요를 최신 아님으로 표시"
+    },
+    "resumePending": "재시작으로 중단되었습니다. 자동으로 다시 시작합니다.",
+    "resumedNote": "재시작 후 다시 시작됨",
+    "resumeSourceUnavailable": "분석한 소스를 더 이상 사용할 수 없습니다. 분석을 다시 시작하세요."
+  },
+  "spaceLock": {
+    "busyHeader": "이 스페이스는 사용 중입니다",
+    "busyBody": "{{since}}부터 {{operation}} 작업이 실행 중입니다. 완료될 때까지 변경할 수 없습니다.",
+    "disabledReason": "{{operation}} 작업이 실행 중일 때는 사용할 수 없습니다.",
+    "operation": {
+      "analysis": "분석",
+      "upload_analysis": "업로드 분석",
+      "refresh": "새로 고침",
+      "overview": "개요 생성",
+      "settings": "설정 변경",
+      "delete": "삭제"
     }
+  },
+  "spaceRun": {
+    "stop": "중지",
+    "stopConfirmHeader": "이 실행을 중지할까요?",
+    "stopConfirmBody": "다음 안전한 지점에서 실행이 중지됩니다. 일부 결과는 게시되지 않으며 스페이스는 이전 내용을 유지합니다.",
+    "stopConfirm": "실행 중지",
+    "stopping": "중지하는 중…",
+    "stopped": "중지됨",
+    "stoppedBody": "마지막 실행은 사용자가 중지했습니다. 스페이스에는 이전 내용이 표시됩니다.",
+    "analysisStoppedBody": "분석이 완료되기 전에 사용자가 중지했습니다. 이 리포지토리를 인덱싱하려면 다시 시작하세요.",
+    "nothingToStop": "실행 중인 작업이 없습니다.",
+    "errStopFailed": "실행을 중지할 수 없습니다: {{message}}"
+  },
+  "spaceSettings": {
+    "title": "스페이스 설정",
+    "ignore": {
+      "title": "제외 패턴",
+      "deployment": "배포 패턴",
+      "repository": ".codekbignore에서",
+      "space": "스페이스 패턴",
+      "help": "한 줄에 패턴 하나. !로 시작하는 줄은 경로를 다시 포함합니다. 변경 사항은 다음 새로 고침부터 적용됩니다.",
+      "readOnly": "이 패턴은 볼 수만 있고 변경할 수 없습니다.",
+      "none": "패턴 없음",
+      "save": "패턴 저장",
+      "saved": "저장했습니다. 다음 새로 고침에서 이 패턴을 사용합니다.",
+      "invalidLine": "{{line}}번째 줄: {{reason}}",
+      "invalidSummary": "저장되지 않았습니다. 아래 줄을 수정하세요.",
+      "loadFailed": "제외 패턴을 불러오지 못했습니다.",
+      "saveFailed": "패턴을 저장할 수 없습니다: {{message}}",
+      "tooLong": "저장되지 않았습니다. 최대 {{patterns}}줄, 한 줄당 {{characters}}자까지 입력할 수 있습니다."
+    }
+  },
+  "modelSelector": {
+    "label": "모델",
+    "deploymentDefault": "배포 기본값 ({{model}})",
+    "save": "모델 저장",
+    "saved": "모델이 저장되었습니다. 다음 실행부터 사용됩니다.",
+    "saveFailed": "모델을 저장할 수 없습니다: {{message}}",
+    "notAllowed": "이 모델은 이 배포에서 허용되지 않습니다.",
+    "answeredBy": "답변 모델: {{model}}",
+    "readOnly": "변경 권한이 있는 사용자만 모델을 변경할 수 있습니다."
+  },
+  "spaceExport": {
+    "button": "다운로드",
+    "json": "지식 베이스 (JSON)",
+    "markdown": "지식 베이스 (Markdown)",
+    "failed": "다운로드에 실패했습니다. 다시 시도하세요.",
+    "notReady": "분석이 완료되면 스페이스를 다운로드할 수 있습니다."
+  },
+  "spaceTrend": {
+    "title": "크기 이력",
+    "time": "시간",
+    "run": "실행",
+    "commit": "커밋",
+    "files": "파일",
+    "lines": "줄 수",
+    "components": "컴포넌트",
+    "callGraphEntries": "호출 그래프 항목",
+    "empty": "아직 이력이 없습니다. 다음에 성공한 실행에서 기록됩니다.",
+    "loadFailed": "크기 이력을 불러오지 못했습니다.",
+    "runKind": {
+      "analysis": "분석",
+      "refresh": "새로 고침"
+    }
+  },
+  "estimate": {
+    "title": "분석 전 예상",
+    "running": "리포지토리 파일로 예상하는 중입니다. 모델은 호출되지 않습니다.",
+    "files": "파일 수",
+    "inputTokens": "예상 입력 토큰",
+    "outputTokens": "예상 출력 토큰",
+    "cost": "예상 비용",
+    "costNotConfigured": "가격이 설정되지 않아 표시할 수 없습니다",
+    "duration": "예상 소요 시간",
+    "durationValue": "{{minutes}}분 {{seconds}}초",
+    "model": "모델",
+    "assumptions": "가정",
+    "confirm": "스페이스 만들기",
+    "cancel": "취소",
+    "failed": "예상치를 계산할 수 없습니다: {{error}}",
+    "retry": "다시 시도",
+    "busy": "서버가 사용 중입니다. 잠시 후 다시 시도하세요.",
+    "unavailable": "예상치를 사용할 수 없습니다",
+    "createWithout": "예상치 없이 스페이스를 만들 수 있습니다.",
+    "rowLabel": "예상"
+  },
+  "audit": {
+    "title": "감사 로그",
+    "description": "스페이스, 하이퍼스페이스, 설정 변경 내역(최신순).",
+    "filterSpace": "스페이스 ID",
+    "filterUser": "사용자",
+    "filterAction": "작업",
+    "anyAction": "모든 작업",
+    "filterFrom": "시작일 (UTC)",
+    "filterTo": "종료일 (UTC)",
+    "apply": "필터 적용",
+    "colTime": "시간",
+    "colUser": "사용자",
+    "colAction": "작업",
+    "colObject": "대상",
+    "colOutcome": "결과",
+    "colRequest": "요청 ID",
+    "empty": "조건에 맞는 기록이 없습니다.",
+    "loadMore": "더 보기",
+    "accessDenied": "감사 로그를 볼 권한이 없습니다.",
+    "loadError": "감사 로그를 불러오지 못했습니다.",
+    "outcome": {
+      "allowed": "허용됨",
+      "denied": "거부됨",
+      "succeeded": "성공",
+      "failed": "실패"
+    }
+  },
+  "chatHistory": {
+    "title": "이전 채팅",
+    "empty": "저장된 채팅이 아직 없습니다.",
+    "delete": "삭제",
+    "deleteLabel": "{{title}} 삭제",
+    "deleteTitle": "채팅을 삭제할까요?",
+    "deleteBody": "\"{{title}}\" 채팅이 영구적으로 삭제됩니다.",
+    "stoppedBadge": "중지됨",
+    "updated": "업데이트: {{when}}",
+    "loadError": "저장된 채팅을 불러오지 못했습니다.",
+    "deleteError": "채팅을 삭제하지 못했습니다."
   }
 }

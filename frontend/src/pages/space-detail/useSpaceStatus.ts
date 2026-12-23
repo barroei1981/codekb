@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { hasReadableSnapshot, isSettled } from "../../spaceStatus";
 import { api, ApiError, type AnalysisStatus, type SpaceDetail as SpaceDetailType } from "../../api/client";
 
 export interface SpaceStatusState {
@@ -13,6 +14,8 @@ export interface SpaceStatusState {
   statusUnavailable: boolean;
   loadStatus: () => Promise<AnalysisStatus | null | undefined>;
   loadSpace: () => Promise<void>;
+  /** The status, then the space when the status says there is one to read. */
+  reload: () => Promise<void>;
 }
 
 export function useSpaceStatus(
@@ -36,11 +39,6 @@ export function useSpaceStatus(
   // null, so the main poller — guarded on status — never starts; a dedicated
   // effect retries loadStatus and we show a retryable banner meanwhile.
   const [statusUnavailable, setStatusUnavailable] = useState(false);
-
-  const isTerminal = (s: string) => ["READY", "FAILED", "REFRESH_FAILED", "NOT_FOUND"].includes(s);
-  // A refresh keeps the last completed snapshot viewable; initial analysis has nothing yet.
-  const hasReadableSnapshot = (s: string) =>
-    s === "READY" || s === "REFRESHING" || s === "REFRESH_FAILED";
 
   // A real denial halts polling; a transient 503 does not (the poller retries it).
   const isStickyAuthz = (e: unknown): e is ApiError =>
@@ -68,6 +66,11 @@ export function useSpaceStatus(
     }
   }, [spaceId, t]);
 
+  const reload = useCallback(async () => {
+    const s = await loadStatus();
+    if (s && hasReadableSnapshot(s.status)) await loadSpace();
+  }, [loadStatus, loadSpace]);
+
   useEffect(() => {
     if (!spaceId) return;
     // React Router reuses this component across /spaces/:spaceId navigations, so
@@ -77,21 +80,16 @@ export function useSpaceStatus(
     setSpaceUnavailable(false);
     setStatusUnavailable(false);
     setLoading(true);
-    (async () => {
-      const s = await loadStatus();
-      if (s && hasReadableSnapshot(s.status)) await loadSpace();
-      setLoading(false);
-    })();
-  }, [spaceId, loadStatus, loadSpace]);
+    reload().then(() => setLoading(false));
+  }, [spaceId, reload]);
 
   useEffect(() => {
-    if (!status || isTerminal(status.status) || accessError) return;
-    const interval = setInterval(async () => {
-      const s = await loadStatus();
-      if (s && hasReadableSnapshot(s.status)) await loadSpace();
-    }, 5000);
+    if (!status || accessError) return;
+    // A held lock or a pending resume will still change what the page shows.
+    if (isSettled(status.status) && !status.lock && !status.resume_pending) return;
+    const interval = setInterval(reload, 5000);
     return () => clearInterval(interval);
-  }, [status, loadStatus, loadSpace, accessError]);
+  }, [status, reload, accessError]);
 
   // The status poller stops at READY, so a detail fetch that hit a transient 503
   // would otherwise never retry. Poll getSpace here until it loads or recovers.
@@ -101,12 +99,12 @@ export function useSpaceStatus(
     return () => clearInterval(interval);
   }, [spaceUnavailable, space, accessError, loadSpace]);
 
-  // Retry loadStatus after a transient 503 until it recovers (see statusUnavailable).
+  // Retry after a transient 503 on the status until it recovers (see statusUnavailable).
   useEffect(() => {
     if (!statusUnavailable || status || accessError) return;
-    const interval = setInterval(() => { loadStatus(); }, 5000);
+    const interval = setInterval(reload, 5000);
     return () => clearInterval(interval);
-  }, [statusUnavailable, status, accessError, loadStatus]);
+  }, [statusUnavailable, status, accessError, reload]);
 
   // Return to the space list once an in-progress deletion finishes (the
   // DELETING view promises this). The 5s poller above keeps running while the
@@ -140,5 +138,6 @@ export function useSpaceStatus(
     statusUnavailable,
     loadStatus,
     loadSpace,
+    reload,
   };
 }

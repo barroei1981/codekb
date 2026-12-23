@@ -118,6 +118,7 @@ export default function CodebaseTab({ space, status }: CodebaseTabProps) {
         usage={status?.token_usage}
         pricingUrl={status?.pricing_url}
         model={status?.bedrock_model}
+        estimate={status?.estimate}
       />
 
       {/* Pipeline history: initial space creation + each space refresh, each a closable window */}

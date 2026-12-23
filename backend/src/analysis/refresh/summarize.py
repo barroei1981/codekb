@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ...core.logging_utils import get_logger
 from ...core.models import KnowledgeBase, RefreshPlan
@@ -13,6 +13,7 @@ from ...vector.summarizer_stop import STOPPED_REASON, end_summary_on_stop
 from ..errors import RefreshFailed, RunStopped
 from .batch_record import BatchRecorder, restore_summarized
 from .merge import rebase_merged_paths
+from .phase_state import usage_before_run
 
 if TYPE_CHECKING:
     from .context import RefreshContext
@@ -139,6 +140,7 @@ def step_summarize_changed(ctx: RefreshContext) -> None:
             "summarize_changed",
             "in_progress",
             extra={
+                **_running_usage(ctx, summarizer),
                 "summarize_total": total,
                 "summarize_done": done,
                 "summarize_percent": pct,
@@ -316,6 +318,30 @@ def vector_count(ctx: RefreshContext) -> int:
     deleted = ctx._removed_callables | ctx._demoted_with_vectors
     removed = len(deleted - set(ctx._vector_errors))
     return max(0, int(ctx.prior_status.get("vector_count") or 0) + added - removed)
+
+
+def _running_usage(ctx: RefreshContext, summarizer: Any) -> dict[str, Any]:
+    """The usage fields to write with a progress report, so a killed run keeps its record."""
+    if summarizer.token_usage.is_empty():
+        return {}
+    status = ctx.codekb_service._read_status(ctx.space_id) or {}
+    token_usage = status.get("token_usage") or {}
+    token_usage["space_refresh"] = ctx.codekb_service._record_recurring_usage(
+        usage_before_run(ctx),
+        operation_usage(
+            [
+                {
+                    "token_usage": summarizer.token_usage.to_dict(),
+                    "llm_workload": workload_record(
+                        summarizer._llm, summarizer.token_usage, summarizer._bedrock_region
+                    ),
+                }
+            ]
+        ),
+        trigger=(ctx._new_commit_hash or "")[:7] or "refresh",
+        extra={"git_commit_hash": ctx._new_commit_hash},
+    )
+    return {"token_usage": token_usage}
 
 
 def stopped_early_remedy(stop_reason: str) -> str:

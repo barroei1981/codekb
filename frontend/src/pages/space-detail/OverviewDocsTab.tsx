@@ -30,9 +30,10 @@ interface OverviewDocsTabProps {
   status: AnalysisStatus | null;
   overviewEnabled: boolean;
   isRefreshing: boolean;
+  lockedReason?: string;
 }
 
-export default function OverviewDocsTab({ overview, status, overviewEnabled, isRefreshing }: OverviewDocsTabProps) {
+export default function OverviewDocsTab({ overview, status, overviewEnabled, isRefreshing, lockedReason }: OverviewDocsTabProps) {
   const { t } = useTranslation();
   const {
     overviewDocs,
@@ -65,11 +66,11 @@ export default function OverviewDocsTab({ overview, status, overviewEnabled, isR
             <ButtonDropdown
               items={overviewLanguageItems}
               loading={overviewGenerating}
-              disabled={!overviewEnabled || overviewGenerating || isRefreshing}
+              disabled={!overviewEnabled || overviewGenerating || isRefreshing || !!lockedReason}
               disabledReason={
                 !overviewEnabled
                   ? t("spaceDetail.overviewDisabled")
-                  : undefined
+                  : lockedReason
               }
               ariaLabel={t("spaceDetail.overviewLanguageLabel")}
               expandToViewport
@@ -195,11 +196,11 @@ export default function OverviewDocsTab({ overview, status, overviewEnabled, isR
                 variant="primary"
                 items={generateLanguageItems}
                 loading={overviewSubmitting}
-                disabled={!overviewEnabled || overviewSubmitting || isRefreshing}
+                disabled={!overviewEnabled || overviewSubmitting || isRefreshing || !!lockedReason}
                 disabledReason={
                   !overviewEnabled
                     ? t("spaceDetail.overviewDisabled")
-                    : undefined
+                    : lockedReason
                 }
                 ariaLabel={t("spaceDetail.overviewLanguageLabel")}
                 expandToViewport

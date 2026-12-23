@@ -22,6 +22,11 @@ import botocore.session
 import pytest
 from moto import mock_aws
 
+from test import aws_network_guard
+from test.aws_network_guard import REAL_AWS_CALLS
+
+aws_network_guard.install()
+
 # OpenTelemetry log export is mandatory at startup: setup_logging() (run at
 # import time by codekb.api.app) refuses to start when OTEL_LOGS_EXPORTER is
 # unset. Set it here — at conftest import, before any test module is collected —
@@ -39,6 +44,22 @@ os.environ.setdefault("CODEKB_BEDROCK_GUARDRAIL_ENABLED", "false")
 # tests that enter the lifespan make no model calls; its own unit tests call
 # probe_llm_settings directly with a fake client.
 os.environ.setdefault("CODEKB_LLM_STARTUP_CHECK", "false")
+
+
+@pytest.fixture(autouse=True)
+def _no_real_aws_calls():
+    """Fail the test during which a request for AWS was attempted, on any thread."""
+    yield
+    attempted = REAL_AWS_CALLS.copy()
+    REAL_AWS_CALLS.clear()
+    assert not attempted, f"real AWS calls attempted: {attempted}"
+
+
+def pytest_sessionfinish(session: pytest.Session) -> None:
+    """Fail the run for an attempt made after the last test's own check."""
+    if REAL_AWS_CALLS:
+        print(f"\nreal AWS calls attempted after the last test: {REAL_AWS_CALLS}")
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
 
 
 @pytest.fixture(autouse=True, scope="session")
@@ -308,6 +329,7 @@ def _background_threads_end_with_their_test():
     first. The thread then writes into a later test's captured logs, or releases
     its lock against a mocked bucket that is already gone. A marking thread past its
     deadline deletes keys while a later test lists them, which moto raises as KeyError.
+    A lease keeper still running after the join holds a space lock nobody will release.
     Joining here, after the test's own fixtures are undone, closes that window.
     """
     yield

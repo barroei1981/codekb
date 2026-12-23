@@ -6,6 +6,8 @@ import ExpandableSection from "@cloudscape-design/components/expandable-section"
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Table from "@cloudscape-design/components/table";
 import type { SpaceTokenUsage } from "../../api/client";
+import type { SpaceEstimate } from "../../api/estimates";
+import { formatCost } from "../../estimateCost";
 import {
   ModelCell,
   OperationCell,
@@ -90,6 +92,23 @@ function buildTokenRows(
   return rows.sort((a, b) => (b.when ?? "").localeCompare(a.when ?? ""));
 }
 
+/** The pre-analysis estimate as a row, so it reads beside what the creation really used. */
+function estimateRow(t: TFunction, { created_at, result }: SpaceEstimate): TokenUsageRow {
+  const cost = formatCost(result);
+  return {
+    id: "estimate",
+    operation: t("estimate.rowLabel"),
+    detail: cost ?? undefined,
+    when: created_at,
+    models: [result.model_id],
+    input: result.estimated_input_tokens,
+    output: result.estimated_output_tokens,
+    total: result.estimated_input_tokens + result.estimated_output_tokens,
+    thinkingTokens: 0,
+    noCalls: false,
+  };
+}
+
 const RECURRING_TOKEN_OPS = ["space_overview", "space_refresh"] as const;
 
 /** Tokens of every run. The rows list only each operation's newest runs. */
@@ -133,7 +152,9 @@ export function TokenConsumptionTable({
   title,
   description,
   variant = "embedded",
+  estimate,
 }: {
+  estimate?: SpaceEstimate | null;
   usage?: SpaceTokenUsage;
   pricingUrl?: string;
   model?: { model_id?: string; region?: string };
@@ -144,6 +165,11 @@ export function TokenConsumptionTable({
 }) {
   const { t } = useTranslation();
   const rows = buildTokenRows(t, usage, operations);
+  if (estimate) {
+    // Above the creation rows, or first when the creation has recorded nothing yet.
+    const creationAt = rows.findIndex((row) => row.id.startsWith("creation-"));
+    rows.splice(Math.max(creationAt, 0), 0, estimateRow(t, estimate));
+  }
   if (rows.length === 0) return null;
   const regions = regionDisplay(rows, model?.region);
   const grand = lifetimeTokenTotals(usage, operations);

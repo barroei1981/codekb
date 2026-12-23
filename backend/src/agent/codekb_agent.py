@@ -12,6 +12,7 @@ The agent is stateless — conversation history is managed by the caller
 
 from __future__ import annotations
 
+import asyncio
 import contextvars
 import json
 import logging
@@ -23,14 +24,19 @@ from ..service.codekb_service import QUERYABLE_STATUSES, CodeKBService
 from ..core.logging_utils import get_logger, format_payload
 from ..core.token_usage import from_strands_metrics, pricing_url
 from ..core.config import require_config
-from ..core.llm_settings import Workload, anthropic_request_fields, settings_error_from_bedrock
+from ..core.llm_settings import Workload, anthropic_request_fields
 from ..core.model_client import strands_model
+from ..vector.answer_usage import AnswerUsage
 from ..core.llm_settings import resolve as resolve_llm_settings
 from .prompts import build_system_prompt
-from ..core.prompt_spotlighting import (
-    publicize_markers,
-    wrap_untrusted_fields,
+from .stream_events import (
+    log_answer_usage,
+    log_failed_query_usage,
+    log_settings_error,
+    stop_model,
+    tool_result_text,
 )
+from ..core.prompt_spotlighting import wrap_untrusted_fields
 
 logger = get_logger(__name__)
 
@@ -475,6 +481,7 @@ def run_agent_query(
                 }
             ),
         )
+    agent = None
     try:
         llm = resolve_llm_settings(Workload.CHAT, model_id)
         agent = create_agent(space_ids, mode=mode, history=history, model_id=model_id)
@@ -493,7 +500,9 @@ def run_agent_query(
             logger.debug("Agent query full response:\n%s", format_payload(response_text))
         return response_text, updated_history, token_usage
     except Exception as e:
-        _log_settings_error(e, model_id)
+        log_settings_error(e, model_id)
+        if agent is not None:
+            log_failed_query_usage(agent, llm.model_id)
         logger.error(f"Agent query failed for spaces {space_ids or '<all>'}: {e}", exc_info=True)
         raise
 
@@ -504,6 +513,7 @@ async def stream_agent_query(
     mode: str = "chat",
     history: list[dict[str, Any]] | None = None,
     model_id: str | None = None,
+    usage: AnswerUsage | None = None,
 ):
     """Stream agent events (stateless).
 
@@ -544,20 +554,13 @@ async def stream_agent_query(
             return f"event: tool_done\ndata: {json.dumps({'toolUseId': tid})}\n\n"
         return None
 
-    def _extract_tool_result_text(result: dict) -> str:
-        """Flatten a Strands ToolResult's content blocks into display text."""
-        parts: list[str] = []
-        for block in result.get("content", []) or []:
-            if "text" in block:
-                parts.append(block["text"])
-            elif "json" in block:
-                parts.append(json.dumps(block["json"], default=str))
-        # Display-only: swap the internal markers the model saw for the public
-        # pair, so the internal boundary never leaves the backend.
-        return publicize_markers("\n".join(parts))
-
+    usage = usage or AnswerUsage()
+    usage.bind(agent, llm.model_id)
+    events = agent.stream_async(message)
     try:
-        async for event in agent.stream_async(message):
+        async for event in events:
+            if spent := usage.observe(event):
+                yield f"event: usage\ndata: {json.dumps({'token_usage': spent})}\n\n"
             event_type = event.get("type")
 
             # ── Tool use streaming: accumulate tool info ──
@@ -623,7 +626,7 @@ async def stream_agent_query(
                     if not tr:
                         continue
                     tid = tr.get("toolUseId")
-                    result_text = _extract_tool_result_text(tr)
+                    result_text = tool_result_text(tr)
                     sse = _mark_tool_done(tid) if tid else None
                     if sse:
                         yield sse
@@ -669,9 +672,10 @@ async def stream_agent_query(
                     },
                     default=str,
                 )
+                log_answer_usage("done", token_usage)
                 yield f"event: done\ndata: {done_data}\n\n"
     except Exception as e:
-        if _log_settings_error(e, model_id):
+        if log_settings_error(e, model_id):
             # The details (model, env var) are for operators, so they stay in
             # the log; the user gets what happened and who can fix it.
             message = (
@@ -681,23 +685,10 @@ async def stream_agent_query(
         else:
             message = str(e)
         logger.error(f"Agent stream failed: {e}", exc_info=True)
-        error_data = json.dumps({"error": message})
+        spent = usage.failed()
+        log_answer_usage("failed", spent)
+        error_data = json.dumps({"error": message, **({"token_usage": spent} if spent else {})})
         yield f"event: error\ndata: {error_data}\n\n"
-
-
-def _log_settings_error(exc: BaseException, model_id: str | None = None) -> bool:
-    """Log a clear error if ``exc`` is Bedrock rejecting the chat settings.
-
-    Returns True when it was. Resolving again is cheap and matches the settings
-    the agent was built with, since configuration doesn't change at runtime.
-    """
-    try:
-        settings_error = settings_error_from_bedrock(
-            exc, resolve_llm_settings(Workload.CHAT, model_id)
-        )
-    except Exception:  # pragma: no cover - never mask the original failure
-        return False
-    if settings_error is None:
-        return False
-    logger.error(str(settings_error))
-    return True
+    except (asyncio.CancelledError, GeneratorExit):
+        await stop_model(agent, events, usage)
+        raise

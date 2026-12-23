@@ -22,6 +22,7 @@ from ..gitcreds.providers import get_provider
 from ..persistence.conditional_store import ConditionalStoreError
 from ..persistence.knowledge_base_manager import KnowledgeBaseManager
 from .analysis_resume import resume_analysis
+from ..analysis.refresh.phase_state import record_interrupted_usage
 from .errors import (
     PipelineCapacityError,
     ServiceError,
@@ -283,7 +284,15 @@ class SpaceRuns:
         # Drop the legacy single-run field if a prior (old-code) refresh left it.
         initial_status.pop("refresh_pipeline_steps", None)
         # A retry clears the earlier run's error, stop and resume records; this run writes its own.
-        for earlier_run_field in ("error", "stop_reason", "stopped_at", "resumed", "resumed_at"):
+        for earlier_run_field in (
+            "error",
+            "stop_reason",
+            "stopped_at",
+            "failure_reason",
+            "resume_pending",
+            "resumed",
+            "resumed_at",
+        ):
             initial_status.pop(earlier_run_field, None)
         if actor:
             initial_status["refresh_actor"] = actor
@@ -341,6 +350,8 @@ class SpaceRuns:
         """
         lock = self._facade.space_lock
         state = CheckpointLoader(lock.store, space_id).load()
+        if state is not None:
+            record_interrupted_usage(self._facade, space_id, state)
         status = self._facade._read_status(space_id)
         if state is None or not _is_resumable(status):
             logger.info("refresh.resume.nothing_to_resume space=%s", space_id)

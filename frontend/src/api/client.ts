@@ -1,74 +1,17 @@
-import { getAccessToken, getUser } from '../auth';
+import { API_BASE, authHeaders, errorFromResponse, request } from './http';
+import { historyApi } from './history';
+import { estimatesApi, type SpaceEstimate } from './estimates';
+import { auditApi } from './audit';
+import { chatsApi } from './chats';
+import { runControlApi, type RunStatusFields } from './runControl';
+import { spaceSettingsApi } from './spaceSettings';
+import { modelsApi } from './models';
 
-const API_BASE =
-  (import.meta.env.VITE_API_URL as string) || `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/api`;
+export { ApiError, errorFromResponse, type InvalidLine } from './http';
+export type { SpaceLockView, StopResponse } from './runControl';
 
 /** Path to the Git credentials page (used by error UIs linking to token setup). */
 export const GIT_CREDS_PATH = "/git-creds";
-
-/**
- * A failed API response, carrying the HTTP status and — for authorization
- * failures — the body `error` code and its extras. The space-authorization
- * backend returns `{error, message, ...}` (not FastAPI's `detail`), so UIs can
- * branch on `code`: `read_denied` → no-access, `git_credentials_expired` →
- * reconnect prompt, `write_denied`/`repo_read_denied` → not-allowed,
- * `hyperspace_access_denied` → names `inaccessibleSpaceIds`,
- * `authorization_unavailable` → transient "try again" (503).
- *
- * A 401 carrying a `code` is an authorization denial, not an auth failure — the
- * caller must NOT refresh the token or log out; it should stop polling.
- */
-export class ApiError extends Error {
-  status: number;
-  code?: string;
-  provider?: string;
-  updateUrl?: string;
-  inaccessibleSpaceIds?: string[];
-  retryAfter?: number;
-
-  constructor(status: number, body: Record<string, any>, retryAfter?: number) {
-    super(body?.message || body?.detail || `HTTP ${status}`);
-    this.name = "ApiError";
-    this.status = status;
-    this.code = body?.error;
-    this.provider = body?.provider;
-    this.updateUrl = body?.update_url;
-    this.inaccessibleSpaceIds = body?.inaccessible_space_ids;
-    this.retryAfter = retryAfter;
-  }
-
-  /** True when this is an authorization decision (has a body `error` code). */
-  get isAuthz(): boolean {
-    return typeof this.code === "string" && this.code.length > 0;
-  }
-
-  /** True when the caller's git token expired/was revoked (needs reconnect). */
-  get isExpiredCredentials(): boolean {
-    return this.code === "git_credentials_expired";
-  }
-
-  /** True when git permissions couldn't be checked (provider down, 503) — transient. */
-  get isAuthorizationUnavailable(): boolean {
-    return this.code === "authorization_unavailable";
-  }
-
-  /** User-facing message, naming the inaccessible spaces when the body carries them. */
-  get displayMessage(): string {
-    if (this.inaccessibleSpaceIds && this.inaccessibleSpaceIds.length > 0) {
-      return `${this.message} Inaccessible spaces: ${this.inaccessibleSpaceIds.join(", ")}.`;
-    }
-    return this.message;
-  }
-}
-
-/** Build an ApiError from a non-OK response, reading its JSON body once.
- *  Exported for call sites that bypass `request()` (e.g. the agent SSE stream). */
-export async function errorFromResponse(res: Response): Promise<ApiError> {
-  const body = await res.json().catch(() => ({}));
-  const retryAfterHeader = res.headers.get("Retry-After");
-  const retryAfter = retryAfterHeader ? Number(retryAfterHeader) : undefined;
-  return new ApiError(res.status, body, Number.isNaN(retryAfter) ? undefined : retryAfter);
-}
 
 export interface SpaceSummary {
   space_id: string;
@@ -89,9 +32,7 @@ export interface SpaceSummary {
   error?: string;
 }
 
-/** Chat, search and hyperspaces use these; a failed or stopped refresh keeps the last indexed snapshot. */
-export const isQueryable = (status?: string) =>
-  status === "READY" || status === "REFRESH_FAILED" || status === "STOPPED";
+export { isQueryable } from "../spaceStatus";
 
 export interface SpaceDetail {
   space_id: string;
@@ -201,7 +142,7 @@ export interface SpaceTokenUsage {
   space_refresh?: RecurringTokenUsage;
 }
 
-export interface AnalysisStatus {
+export interface AnalysisStatus extends RunStatusFields {
   space_id: string;
   space_name?: string;
   status: string;
@@ -235,6 +176,9 @@ export interface AnalysisStatus {
   bedrock_model?: { model_id?: string; region?: string };
   refresh_result?: RefreshResultPayload;
   refresh_errors?: string[];
+  estimate?: SpaceEstimate | null;
+  /** The model the space chose for its summaries; null for the deployment default. */
+  model_id?: string | null;
 }
 
 export interface CreateSpaceRequest {
@@ -246,6 +190,7 @@ export interface CreateSpaceRequest {
   omit_low_business_relevance?: boolean;
   overview_language?: string;
   analysis_language?: string;
+  estimate_id?: string;
 }
 
 export interface GitBranches {
@@ -274,6 +219,8 @@ export interface StartUploadAnalysisRequest {
   omit_low_business_relevance?: boolean;
   overview_language?: string;
   analysis_language?: string;
+  /** Id of the finished upload estimate whose archive is used instead of an upload. */
+  estimate_id?: string;
 }
 
 export interface Hyperspace {
@@ -369,6 +316,8 @@ export interface WorkloadModel {
   /** Fields this workload sets itself instead of inheriting the shared default. */
   overrides: Array<"model_id" | "thinking" | "effort">;
   startup_check: StartupCheckStatus;
+  /** Optional for older backends. */
+  default_model?: string;
 }
 
 /** Shared defaults every workload inherits unless it overrides them. */
@@ -382,6 +331,8 @@ export interface ModelsConfig {
   defaults: ModelDefaults;
   workloads: WorkloadModel[];
   embedding_model_id: string;
+  /** Optional for older backends. */
+  allowed_models?: string[];
 }
 
 /** A saved git credential (never carries a token). */
@@ -399,30 +350,14 @@ export interface GitCredentialStatus {
   status: string;
 }
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  const token = getAccessToken();
-  if (token) {
-    // Standard RFC 6750 Bearer scheme. The hosted deployment has no edge
-    // authorizer — the container verifies the JWT (see api/auth.py verify_token,
-    // which accepts "Bearer <jwt>" or a bare JWT).
-    headers["Authorization"] = `Bearer ${token}`;
-  }
-  const user = getUser();
-  if (user?.email) {
-    headers["X-User-Identity"] = user.email;
-  }
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers,
-    ...options,
-  });
-  if (!res.ok) {
-    throw await errorFromResponse(res);
-  }
-  return res.json();
-}
-
 export const api = {
+  ...runControlApi,
+  ...spaceSettingsApi,
+  ...modelsApi,
+  ...historyApi,
+  ...estimatesApi,
+  ...auditApi,
+  ...chatsApi,
   listSpaces: () => request<SpaceSummary[]>("/spaces"),
 
   getGitBranches: (gitUrl: string) =>
@@ -470,13 +405,7 @@ export const api = {
   getKnowledgeBase: (id: string) => request<Record<string, any>>(`/spaces/${id}/knowledge-base`),
 
   getOverviewDocument: async (id: string, docKey: string): Promise<string> => {
-    const headers: Record<string, string> = {};
-    const token = getAccessToken();
-    // Standard Bearer scheme (see request() above and api/auth.py verify_token).
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    const user = getUser();
-    if (user?.email) headers["X-User-Identity"] = user.email;
-    const res = await fetch(`${API_BASE}/spaces/${id}/overview/${docKey}`, { headers });
+    const res = await fetch(`${API_BASE}/spaces/${id}/overview/${docKey}`, { headers: authHeaders() });
     if (!res.ok) {
       throw await errorFromResponse(res);
     }
@@ -542,12 +471,7 @@ export const api = {
     request<Record<string, any>>(`/hyperspaces/${id}/generate-overview`, { method: "POST" }),
 
   getHyperspaceOverviewDocument: async (id: string, docKey: string): Promise<string> => {
-    const headers: Record<string, string> = {};
-    const token = getAccessToken();
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    const user = getUser();
-    if (user?.email) headers["X-User-Identity"] = user.email;
-    const res = await fetch(`${API_BASE}/hyperspaces/${id}/overview/${docKey}`, { headers });
+    const res = await fetch(`${API_BASE}/hyperspaces/${id}/overview/${docKey}`, { headers: authHeaders() });
     if (!res.ok) {
       throw await errorFromResponse(res);
     }
