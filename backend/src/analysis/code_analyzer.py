@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import List, Dict, Any
 from datetime import datetime, timezone
 
+from ..core.component_ids import discriminator_sep
 from ..core.interfaces import IComponentRepository
 from ..core.models import (
     Component,
@@ -18,7 +19,6 @@ from ..core.models import (
     ComponentType,
     IdScheme,
     DEFAULT_SCHEME,
-    DISAMBIG_SEP,
     qualify,
 )
 from ..core.file_utils import FileScanner, IgnorePatternSet
@@ -400,7 +400,7 @@ class CodeAnalyzer:
                     # property keeps its id. Never rewrite an id a child nests under.
                     if len(overloadable) == 1 and comp.id not in parent_ids:
                         # No counter: repeat assignments of one property still merge.
-                        comp.id = f"{comp.id}{DISAMBIG_SEP}{self._collision_discriminator(comp)}"
+                        comp.id = f"{comp.id}{discriminator_sep(comp.language)}{self._collision_discriminator(comp)}"
                     continue
                 # A lone function keeps its id; overloads each get a signature hash.
                 if len(overloadable) < 2:
@@ -413,10 +413,10 @@ class CodeAnalyzer:
                     n += 1
                     unique = f"{disc}{n}"
                 used.add(unique)
-                comp.id = f"{comp.id}{DISAMBIG_SEP}{unique}"
+                comp.id = f"{comp.id}{discriminator_sep(comp.language)}{unique}"
 
     def _collision_discriminator(self, comp: "Component") -> str:
-        """Discriminator appended after ``DISAMBIG_SEP`` for one colliding member.
+        """Discriminator appended after the id's separator for one colliding member.
 
         A function/method/constructor uses a short hash of its normalized
         signature (an arity fallback when it has none). A property-like member

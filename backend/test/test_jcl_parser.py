@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from src.core.models import ComponentType, ParseDiagnosticKind
+from src.core.models import ComponentType, ParseDiagnosticKind, derive_display_name
 from src.parsers.jcl_parser import JclParser
 from src.parsers.jcl_reader import parse_operands, read_statements
 
@@ -192,6 +192,26 @@ def test_repeated_step_name_keeps_its_own_dd_statements():
     assert [c.parent_component for c in output.components if c.type is ComponentType.VARIABLE] == (
         steps
     )
+
+
+def test_national_characters_stay_in_the_simple_name():
+    output = _parse("//PAY#1 JOB\n//A#B EXEC PGM=P\n//D#@$ DD DUMMY\n// EXEC PGM=Q\n")
+
+    assert [c.get_simple_name() for c in output.components] == ["PAY#1", "A#B", "D#@$", "STEP#2"]
+    assert [derive_display_name(c.id, c.language) for c in output.components] == [
+        "PAY#1",
+        "PAY#1.A#B",
+        "PAY#1.A#B.D#@$",
+        "PAY#1.STEP#2",
+    ]
+
+
+def test_repeated_step_is_distinct_from_a_step_named_like_its_suffix():
+    output = _parse("//J JOB\n//A EXEC PGM=P\n//A#2 EXEC PGM=P\n//A EXEC PGM=P\n")
+    steps = _named(output, "jcl_step")
+
+    assert len({step.id for step in steps}) == 3
+    assert [step.get_simple_name() for step in steps] == ["A", "A#2", "A"]
 
 
 def test_dd_concatenation():

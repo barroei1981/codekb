@@ -11,6 +11,8 @@ from typing import List, Dict, Optional, Any, Tuple
 from enum import Enum
 from pathlib import Path
 
+from .component_ids import DISAMBIG_SEP as DISAMBIG_SEP, strip_discriminator
+
 
 # ---------------------------------------------------------------------------
 # Component ID scheme
@@ -29,10 +31,6 @@ from pathlib import Path
 
 SPACE_SEP = "::"  # separates space_id from the local component id
 NAME_SEP = "."  # separates dotted segments within a local id
-# Separates an overload discriminator from the bare name in an id's trailing
-# segment (`Repo.Save#a1b2`). It cannot occur in an identifier in any supported
-# language, so the bare name is always recoverable from the id alone.
-DISAMBIG_SEP = "#"
 
 
 class IdScheme(Enum):
@@ -150,7 +148,7 @@ def derive_display_name(
     ``main<hash>.parseArgs`` -> ``parseArgs``.
 
     It reuses exactly the splitting and quirk handling of
-    ``Component.get_simple_name`` — the ``SPACE_SEP``/``NAME_SEP``/``DISAMBIG_SEP``
+    ``Component.get_simple_name`` — the ``SPACE_SEP``/``NAME_SEP``/discriminator
     separators, the Terraform ``_terraform_address`` form, and the Dart accessor
     stepping — so the two can never drift apart. The one intended difference is
     that the qualifier chain between the file prefix and the bare name is
@@ -190,7 +188,7 @@ def derive_display_name(
     # Strip an overload discriminator from the trailing segment, as
     # get_simple_name does (harmless when that segment is an accessor suffix
     # that the slice below drops anyway).
-    segments[-1] = segments[-1].split(DISAMBIG_SEP, 1)[0]
+    segments[-1] = strip_discriminator(segments[-1], language)
 
     # Drop the leading file-prefix segment but KEEP the intermediate qualifier
     # chain. A single-segment id has no prefix to drop.
@@ -532,7 +530,7 @@ class Component:
             return _terraform_address(self.id.split(SPACE_SEP, 1)[-1])
 
         segments = self.id.split(NAME_SEP)
-        segments[-1] = segments[-1].split(DISAMBIG_SEP, 1)[0]
+        segments[-1] = strip_discriminator(segments[-1], self.language)
         if self.language != "dart" or len(segments) < 2:
             return segments[-1]
 

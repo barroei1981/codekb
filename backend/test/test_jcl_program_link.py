@@ -112,6 +112,30 @@ def test_instream_procedure_preferred_over_cataloged(estate):
     assert _edges(context, "NIGHTLY.RUNLOAD") == ["NIGHTLY.LOADP"]
 
 
+def test_step_named_like_its_instream_procedure(estate):
+    (estate / "jcl" / "SAME.jcl").write_text(
+        "//SAME     JOB\n//LOADP    PROC\n//LOAD     EXEC PGM=PAYCALC\n//         PEND\n"
+        "//LOADP    EXEC LOADP\n"
+    )
+
+    context = _analyze(estate, "same-name-space")
+    components = context.knowledge_base.components
+    (step,) = [
+        c for c in components
+        if c.file_path.stem == "SAME" and "jcl_step" in c.attributes.decorators
+        and c.get_simple_name() == "LOADP"
+    ]
+    (procedure,) = [
+        c for c in components
+        if c.file_path.stem == "SAME" and "jcl_proc" in c.attributes.decorators
+    ]
+    (inner,) = [c for c in components if c.parent_component == procedure.id]
+
+    assert procedure.get_simple_name() == "LOADP"
+    assert inner.get_simple_name() == "LOAD"
+    assert [edge[0] for edge in context.knowledge_base.call_graph[step.id]] == [procedure.id]
+
+
 def test_two_paycalc_ambiguous_both_candidates(estate):
     (estate / "old").mkdir()
     (estate / "old" / "PAYCALC.cbl").write_text(_program("PAYCALC"))
