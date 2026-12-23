@@ -10,7 +10,12 @@ from src.parsers import ParserFactory
 
 
 def test_all_existing_languages_load():
-    assert set(GRAMMARS) == set(ParserFactory.get_supported_languages())
+    with_grammar = {
+        language
+        for language in ParserFactory.get_supported_languages()
+        if not ParserFactory.is_text_language(language)
+    }
+    assert set(GRAMMARS) == with_grammar
     assert set(load_grammars(GRAMMARS)) == set(GRAMMARS)
 
 

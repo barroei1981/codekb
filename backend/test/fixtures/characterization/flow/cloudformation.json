@@ -1,0 +1,405 @@
+{
+  "call_depths": [
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Role"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.RoleArn"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Table"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_cloudformation<749d0de93bef>.Function"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_cloudformation<749d0de93bef>.Role"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_cloudformation<749d0de93bef>.RoleArn"
+    }
+  ],
+  "call_graph": {
+    "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function": [
+      [
+        "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Table",
+        24
+      ],
+      [
+        "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Role",
+        27
+      ],
+      [
+        "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Stage",
+        31
+      ],
+      [
+        "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Table",
+        32
+      ]
+    ],
+    "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Role": [],
+    "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.RoleArn": [
+      [
+        "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Role",
+        37
+      ]
+    ],
+    "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Table": [
+      [
+        "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Stage",
+        20
+      ]
+    ],
+    "flow-characterization::parser_test_cloudformation<749d0de93bef>.Function": [
+      [
+        "flow-characterization::parser_test_cloudformation<749d0de93bef>.Role",
+        9
+      ],
+      [
+        "flow-characterization::parser_test_cloudformation<749d0de93bef>.Role",
+        11
+      ],
+      [
+        "flow-characterization::parser_test_cloudformation<749d0de93bef>.Stage",
+        12
+      ]
+    ],
+    "flow-characterization::parser_test_cloudformation<749d0de93bef>.Role": [],
+    "flow-characterization::parser_test_cloudformation<749d0de93bef>.RoleArn": [
+      [
+        "flow-characterization::parser_test_cloudformation<749d0de93bef>.Role",
+        17
+      ]
+    ]
+  },
+  "call_graph_built": true,
+  "callable_components": 7,
+  "circular": [],
+  "components_by_depth": [
+    {
+      "count": 3,
+      "depth": 0,
+      "ids": [
+        "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Role",
+        "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Table",
+        "flow-characterization::parser_test_cloudformation<749d0de93bef>.Role"
+      ]
+    },
+    {
+      "count": 4,
+      "depth": 1,
+      "ids": [
+        "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function",
+        "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.RoleArn",
+        "flow-characterization::parser_test_cloudformation<749d0de93bef>.Function",
+        "flow-characterization::parser_test_cloudformation<749d0de93bef>.RoleArn"
+      ]
+    }
+  ],
+  "dart_inferred_named_param_types": [],
+  "dependencies": {
+    "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function",
+      "coupling_strength": "medium",
+      "dependency_depth": 2,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Table",
+        "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Role",
+        "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Stage"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Role": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Role",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function",
+        "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.RoleArn"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.RoleArn": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.RoleArn",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Role"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Stage": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Stage",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Table": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Table",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [
+        "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Stage"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_cloudformation<749d0de93bef>.Function": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_cloudformation<749d0de93bef>.Function",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_cloudformation<749d0de93bef>.Role",
+        "flow-characterization::parser_test_cloudformation<749d0de93bef>.Stage"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_cloudformation<749d0de93bef>.Role": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_cloudformation<749d0de93bef>.Role",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_cloudformation<749d0de93bef>.Function",
+        "flow-characterization::parser_test_cloudformation<749d0de93bef>.RoleArn"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_cloudformation<749d0de93bef>.RoleArn": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_cloudformation<749d0de93bef>.RoleArn",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_cloudformation<749d0de93bef>.Role"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_cloudformation<749d0de93bef>.Stage": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_cloudformation<749d0de93bef>.Stage",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    }
+  },
+  "edges": 10,
+  "entry_points": [
+    "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function",
+    "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.RoleArn",
+    "flow-characterization::parser_test_cloudformation<749d0de93bef>.Function"
+  ],
+  "fixtures": [
+    "parser_test_cloudformation.yaml",
+    "parser_test_cloudformation.json"
+  ],
+  "flow_cut_at_depth_one": {
+    "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function",
+          "component": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Table",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function:24",
+          "line_number": 24,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function",
+          "component": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Role",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function:27",
+          "line_number": 27,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function",
+          "component": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Stage",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function:31",
+          "line_number": 31,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function",
+          "component": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Table",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function:32",
+          "line_number": 32,
+          "sequence_number": 4
+        }
+      ],
+      "incomplete": true,
+      "start_component": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function",
+      "total_depth": 4
+    }
+  },
+  "flows": {
+    "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function",
+          "component": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Table",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function:24",
+          "line_number": 24,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Table",
+          "component": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Stage",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Table:20",
+          "line_number": 20,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function",
+          "component": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Role",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function:27",
+          "line_number": 27,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function",
+          "component": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Stage",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function:31",
+          "line_number": 31,
+          "sequence_number": 4
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function",
+          "component": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Table",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function:32",
+          "line_number": 32,
+          "sequence_number": 5
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function",
+      "total_depth": 5
+    },
+    "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.RoleArn": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.RoleArn",
+          "component": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Role",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.RoleArn:37",
+          "line_number": 37,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.RoleArn",
+      "total_depth": 1
+    },
+    "flow-characterization::parser_test_cloudformation<749d0de93bef>.Function": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_cloudformation<749d0de93bef>.Function",
+          "component": "flow-characterization::parser_test_cloudformation<749d0de93bef>.Role",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_cloudformation<749d0de93bef>.Function:9",
+          "line_number": 9,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_cloudformation<749d0de93bef>.Function",
+          "component": "flow-characterization::parser_test_cloudformation<749d0de93bef>.Role",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_cloudformation<749d0de93bef>.Function:11",
+          "line_number": 11,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_cloudformation<749d0de93bef>.Function",
+          "component": "flow-characterization::parser_test_cloudformation<749d0de93bef>.Stage",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_cloudformation<749d0de93bef>.Function:12",
+          "line_number": 12,
+          "sequence_number": 3
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_cloudformation<749d0de93bef>.Function",
+      "total_depth": 3
+    }
+  },
+  "inferred_param_types": {},
+  "language": "cloudformation",
+  "max_depth": 1,
+  "parsed_trees_kept_after_build": 0,
+  "reverse_call_graph": {
+    "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Role": [
+      "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function",
+      "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.RoleArn"
+    ],
+    "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Stage": [
+      "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Table",
+      "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function"
+    ],
+    "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Table": [
+      "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function",
+      "flow-characterization::parser_test_cloudformation<1dee06d5b68b>.Function"
+    ],
+    "flow-characterization::parser_test_cloudformation<749d0de93bef>.Role": [
+      "flow-characterization::parser_test_cloudformation<749d0de93bef>.Function",
+      "flow-characterization::parser_test_cloudformation<749d0de93bef>.Function",
+      "flow-characterization::parser_test_cloudformation<749d0de93bef>.RoleArn"
+    ],
+    "flow-characterization::parser_test_cloudformation<749d0de93bef>.Stage": [
+      "flow-characterization::parser_test_cloudformation<749d0de93bef>.Function"
+    ]
+  },
+  "schema_version": 1
+}

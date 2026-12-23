@@ -1,0 +1,6 @@
+services:
+  web:
+    image: nginx
+Resources:
+  Printer:
+    Type: laser

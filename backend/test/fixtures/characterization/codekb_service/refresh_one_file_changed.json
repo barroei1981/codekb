@@ -5,6 +5,7 @@
     "final_status": {
       "analysable_language_set": [
         "c",
+        "cloudformation",
         "cpp",
         "csharp",
         "dart",
@@ -73,6 +74,7 @@
         "case": "no_record",
         "current_languages": [
           "c",
+          "cloudformation",
           "cpp",
           "csharp",
           "dart",
@@ -91,6 +93,7 @@
         ],
         "files_by_language": {
           "c": 0,
+          "cloudformation": 0,
           "cpp": 0,
           "csharp": 0,
           "dart": 0,
@@ -109,6 +112,7 @@
         "recorded_languages": null,
         "reprocessed_languages": [
           "c",
+          "cloudformation",
           "cpp",
           "csharp",
           "dart",
@@ -461,6 +465,7 @@
     "spaces/<space-id>/status.json": {
       "analysable_language_set": [
         "c",
+        "cloudformation",
         "cpp",
         "csharp",
         "dart",
@@ -529,6 +534,7 @@
         "case": "no_record",
         "current_languages": [
           "c",
+          "cloudformation",
           "cpp",
           "csharp",
           "dart",
@@ -547,6 +553,7 @@
         ],
         "files_by_language": {
           "c": 0,
+          "cloudformation": 0,
           "cpp": 0,
           "csharp": 0,
           "dart": 0,
@@ -565,6 +572,7 @@
         "recorded_languages": null,
         "reprocessed_languages": [
           "c",
+          "cloudformation",
           "cpp",
           "csharp",
           "dart",

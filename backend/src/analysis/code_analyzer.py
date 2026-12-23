@@ -25,6 +25,7 @@ from ..core.file_utils import FileScanner, IgnorePatternSet
 from ..core.link_resolver import skip_metadata
 from ..core.tree_sitter_wrapper import TreeSitterWrapper, tree_cache_key
 from ..core.logging_utils import get_logger, ErrorContext, AnalysisError
+from ..parsers.base_parser import parsed_source
 from .dart_libraries import DartLibraryQualifier
 from .ruby_app_boundaries import RubyAppBoundaryQualifier
 
@@ -279,18 +280,17 @@ class CodeAnalyzer:
                 try:
                     result = self._analyze_file(file_path)
 
-                    # Retain the parsed tree for FlowAnalyzer to reuse (avoids a
-                    # second read+parse of every file), then detach it from the
-                    # ParseResult so the KnowledgeBase still holds no trees. The
-                    # tree stays alive only via _parsed_trees, whose lifetime is
+                    # Retain the parsed tree (or a text parser's references) for
+                    # FlowAnalyzer, then detach the tree so the KnowledgeBase holds
+                    # none. It stays alive only via _parsed_trees, whose lifetime is
                     # scoped to the extract->resolve window (drained right after
                     # build_call_graph). Accumulating trees on the retained
                     # ParseResults instead would make peak memory scale with repo
                     # size, which is why they are detached here.
-                    if result.syntax_tree is not None:
+                    if (handed_over := parsed_source(result)) is not None:
                         self._parsed_trees[
                             tree_cache_key(result.file_path, result.language)
-                        ] = result.syntax_tree
+                        ] = handed_over
                     result.syntax_tree = None
 
                     analysis_results.append(result)

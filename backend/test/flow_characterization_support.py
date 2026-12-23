@@ -25,6 +25,7 @@ TRACED_ENTRY_POINTS = 3
 
 LANGUAGE_FIXTURES: dict[str, tuple[str, ...]] = {
     "c": ("parser_test_c.c",),
+    "cloudformation": ("parser_test_cloudformation.yaml", "parser_test_cloudformation.json"),
     "cpp": ("parser_test_cpp.cpp",),
     "csharp": ("parser_test_csharp.cs",),
     "dart": (

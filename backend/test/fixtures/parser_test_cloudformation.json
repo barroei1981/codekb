@@ -1,0 +1,19 @@
+{
+  "Parameters": {
+    "Stage": {"Type": "String"}
+  },
+  "Resources": {
+    "Role": {"Type": "AWS::IAM::Role", "Properties": {}},
+    "Function": {
+      "Type": "AWS::Lambda::Function",
+      "DependsOn": ["Role"],
+      "Properties": {
+        "Role": {"Fn::GetAtt": ["Role", "Arn"]},
+        "FunctionName": {"Fn::Sub": "orders-${Stage}"}
+      }
+    }
+  },
+  "Outputs": {
+    "RoleArn": {"Value": {"Fn::GetAtt": "Role.Arn"}}
+  }
+}

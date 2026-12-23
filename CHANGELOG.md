@@ -13,6 +13,8 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- CloudFormation and SAM templates are analysed; see
+  [Languages](docs/languages.md#cloudformation).
 - Groovy sources and Gradle scripts (`.groovy`, `.gradle`) are analysed; see
   [Languages](docs/languages.md#groovy).
 - Scala sources (`.scala`, `.sc`) are analysed: classes, traits, objects, enums, methods and

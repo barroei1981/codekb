@@ -10,8 +10,9 @@ import re
 import shutil
 import uuid
 from pathlib import Path
-from typing import List, Set, Optional, Iterator, Dict, Any, Pattern, Union
+from typing import List, Set, Optional, Iterator, Dict, Pattern, Union
 from .config import get_config, require_config
+from .content_detection import holds_language
 from .link_resolver import LinkResolver, SkippedLink
 from .logging_utils import get_logger, ErrorContext
 from .path_patterns import IgnorePatternSet, _glob_to_regex
@@ -236,7 +237,8 @@ class FileScanner:
 
     def detect_language(self, file_path: Path) -> Optional[str]:
         """
-        Detect programming language from file extension.
+        Detect programming language from the file extension, and from the content for a
+        language configured with ``detect_by_content`` because it shares its extensions.
 
         Args:
             file_path: Path to the file
@@ -248,6 +250,8 @@ class FileScanner:
 
         for language, config in self.supported_languages.items():
             if file_extension in config.get("extensions", []):
+                if config.get("detect_by_content") and not holds_language(language, file_path):
+                    continue
                 return language
 
         return None
@@ -486,115 +490,3 @@ def discard_directory(directory_path: Path) -> bool:
         # counts as success. Only the detached copy lingers, holding disk.
         logger.error(f"Discarded {directory_path}, but staged copy {staged} remains")
     return True
-
-
-def safe_read_file(file_path: Path, encoding: str = "utf-8") -> str:
-    """
-    Safely read file content with error handling.
-
-    Args:
-        file_path: Path to file to read
-        encoding: File encoding (default: utf-8)
-
-    Returns:
-        File content as string
-
-    Raises:
-        FileNotFoundError: If file doesn't exist
-        PermissionError: If file is not readable
-        UnicodeDecodeError: If file encoding is invalid
-    """
-    with ErrorContext(logger, f"read file {file_path}"):
-        try:
-            with open(file_path, "r", encoding=encoding) as file:
-                content = file.read()
-            logger.debug(f"Read file: {file_path} ({len(content)} characters)")
-            return content
-        except UnicodeDecodeError:
-            # Try with different encodings
-            for fallback_encoding in ["latin-1", "cp1252"]:
-                try:
-                    with open(file_path, "r", encoding=fallback_encoding) as file:
-                        content = file.read()
-                    logger.warning(f"Read file with {fallback_encoding} encoding: {file_path}")
-                    return content
-                except UnicodeDecodeError:
-                    continue
-            raise UnicodeDecodeError(
-                f"Could not decode file with any supported encoding: {file_path}"
-            )
-
-
-def safe_write_file(file_path: Path, content: str, encoding: str = "utf-8") -> None:
-    """
-    Safely write content to file with error handling.
-
-    Args:
-        file_path: Path to file to write
-        content: Content to write
-        encoding: File encoding (default: utf-8)
-
-    Raises:
-        PermissionError: If file is not writable
-    """
-    with ErrorContext(logger, f"write file {file_path}"):
-        # Ensure parent directory exists
-        ensure_directory_exists(file_path.parent)
-
-        with open(file_path, "w", encoding=encoding) as file:
-            file.write(content)
-
-        logger.debug(f"Wrote file: {file_path} ({len(content)} characters)")
-
-
-def get_file_info(file_path: Path) -> Dict[str, Any]:
-    """
-    Get file information and metadata.
-
-    Args:
-        file_path: Path to file
-
-    Returns:
-        Dictionary containing file information
-    """
-    with ErrorContext(logger, f"get file info {file_path}"):
-        stat = file_path.stat()
-
-        return {
-            "path": str(file_path),
-            "name": file_path.name,
-            "size_bytes": stat.st_size,
-            "size_mb": stat.st_size / (1024 * 1024),
-            "modified_time": stat.st_mtime,
-            "is_file": file_path.is_file(),
-            "is_directory": file_path.is_dir(),
-            "extension": file_path.suffix,
-            "parent": str(file_path.parent),
-        }
-
-
-def find_project_root(start_path: Path, markers: Optional[List[str]] = None) -> Optional[Path]:
-    """
-    Find project root directory by looking for marker files.
-
-    Args:
-        start_path: Starting path to search from
-        markers: List of marker files/directories to look for
-
-    Returns:
-        Project root path or None if not found
-    """
-    if markers is None:
-        markers = [".git", "pyproject.toml", "setup.py", "package.json", "Cargo.toml"]
-
-    current_path = start_path.resolve()
-
-    while current_path != current_path.parent:
-        for marker in markers:
-            if (current_path / marker).exists():
-                logger.debug(f"Found project root at {current_path} (marker: {marker})")
-                return current_path
-        current_path = current_path.parent
-
-    logger.debug("No project root found")
-    return None
