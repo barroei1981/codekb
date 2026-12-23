@@ -22,6 +22,7 @@ from ..gitcreds.providers import get_provider
 from ..persistence.conditional_store import ConditionalStoreError
 from ..persistence.knowledge_base_manager import KnowledgeBaseManager
 from .analysis_resume import resume_analysis
+from ..analysis.refresh.phase_state import record_interrupted_usage
 from .errors import (
     PipelineCapacityError,
     ServiceError,
@@ -349,6 +350,8 @@ class SpaceRuns:
         """
         lock = self._facade.space_lock
         state = CheckpointLoader(lock.store, space_id).load()
+        if state is not None:
+            record_interrupted_usage(self._facade, space_id, state)
         status = self._facade._read_status(space_id)
         if state is None or not _is_resumable(status):
             logger.info("refresh.resume.nothing_to_resume space=%s", space_id)

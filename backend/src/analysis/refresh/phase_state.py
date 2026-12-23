@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any
 from ...core.token_usage import operation_usage
 from ...core.models import Component, FileChange, ParseFailureReport, RefreshPlan
 from ..errors import RefreshFailed
-from ..run_checkpoint import RefreshCheckpoint, code_fingerprint
+from ..run_checkpoint import RefreshCheckpoint, ResumeState, code_fingerprint
 
 if TYPE_CHECKING:
     from .context import RefreshContext
@@ -221,6 +221,37 @@ def usage_before_run(ctx: RefreshContext) -> dict[str, Any]:
     if earlier is not None:
         return earlier
     return (ctx.prior_status.get("token_usage") or {}).get("space_refresh") or {}
+
+
+def record_interrupted_usage(codekb_service: Any, space_id: str, resume: ResumeState) -> None:
+    """Record what an interrupted refresh had spent, before deciding what becomes of it.
+
+    Its batch records are written more often than its status, so they may hold more.
+    """
+    status = codekb_service._read_status(space_id)
+    if status is None or resume.usage.is_empty():
+        return
+    token_usage = status.get("token_usage") or {}
+    record = token_usage.get("space_refresh") or {}
+    before = resume.checkpoint.prior_usage
+    # The status record already holds part of this run when it is ahead of the one before it.
+    started = before is not None and record.get("generation_count", 0) > before.get(
+        "generation_count", 0
+    )
+    latest = record["recent"][-1] if started else {}
+    spent = resume.usage.totals()
+    if latest.get("totals", {}).get("total", 0) >= spent["total"]:
+        return
+    part: dict[str, Any] = {"token_usage": resume.usage.to_dict()}
+    if workloads := latest.get("workloads"):
+        part["llm_workload"] = {**workloads[0], **spent}
+    token_usage["space_refresh"] = codekb_service._record_recurring_usage(
+        record if before is None else before,
+        operation_usage([part]),
+        trigger=resume.checkpoint.new_commit[:7] or "refresh",
+        extra={"git_commit_hash": resume.checkpoint.new_commit},
+    )
+    codekb_service._write_status(space_id, {**status, "token_usage": token_usage})
 
 
 def begin_resumed_run(ctx: RefreshContext) -> None:
