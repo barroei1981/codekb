@@ -39,6 +39,10 @@ infrastructure together.
   `/api/webhooks/*` only, through a dedicated behavior and origin request policy, so push webhooks
   verify behind the reference deployment. `npm test` in `infra/cdk` now checks the synthesized
   template.
+- CDK deployment: the WAF body-size limit of the Common rule set (8 KB) no longer applies to
+  `/api/webhooks/`, so push payloads larger than that reach the container; every other managed
+  rule and every other path are unchanged. The managed rule only counts, and a rule after the
+  group blocks the oversize label outside the webhook path.
 - Push webhooks: a push to the branch a space tracks starts a refresh. `PUT
   /api/spaces/{id}/webhook` (change rights; Git-sourced spaces on GitHub, GitLab or Bitbucket;
   needs `CODEKB_GIT_CREDENTIALS_KMS_KEY_ARN`) creates or replaces the space's webhook secret and

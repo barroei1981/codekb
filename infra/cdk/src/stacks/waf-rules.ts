@@ -16,6 +16,12 @@ import * as wafv2 from "aws-cdk-lib/aws-wafv2";
  * User-Agent, which the Common rules block. `notStatement(or(these paths))` means
  * "apply the managed rules to everything except these".
  *
+ * Provider webhooks (`/api/webhooks/`) carry push payloads past the Common rule
+ * set's 8 KB body limit, but must still meet every other managed rule. The
+ * group therefore only counts `SizeRestrictions_BODY`, which labels the
+ * request, and `BlockOversizeBodyOutsideWebhooks` blocks that label on every
+ * other path, so the limit is unchanged there.
+ *
  * `exemptPrefix` is prepended to the exempt path. It's empty for the CloudFront
  * WebACL, where requests arrive at the origin root; it exists only for a
  * deployment that fronts the app under a path prefix, where WAF would see that
@@ -31,6 +37,8 @@ export function buildWafRules(
     `${prefix}/oauth2/`,
     `${prefix}/.well-known/oauth-`,
   ];
+
+  const webhookPath = `${prefix}/api/webhooks/`;
 
   // Managed rule groups skip the exempt paths. Shared by both managed rules.
   const scopeDownToExempt: wafv2.CfnWebACL.StatementProperty = {
@@ -76,6 +84,9 @@ export function buildWafRules(
           vendorName: "AWS",
           name: "AWSManagedRulesCommonRuleSet",
           scopeDownStatement: scopeDownToExempt,
+          ruleActionOverrides: [
+            { name: "SizeRestrictions_BODY", actionToUse: { count: {} } },
+          ],
         },
       },
       visibilityConfig: {
@@ -99,6 +110,40 @@ export function buildWafRules(
         sampledRequestsEnabled: true,
         cloudWatchMetricsEnabled: true,
         metricName: `${namePrefix}-bad-inputs`,
+      },
+    },
+    {
+      name: "BlockOversizeBodyOutsideWebhooks",
+      priority: 4,
+      action: { block: {} },
+      statement: {
+        andStatement: {
+          statements: [
+            {
+              labelMatchStatement: {
+                scope: "LABEL",
+                key: "awswaf:managed:aws:core-rule-set:SizeRestrictions_Body",
+              },
+            },
+            {
+              notStatement: {
+                statement: {
+                  byteMatchStatement: {
+                    fieldToMatch: { uriPath: {} },
+                    positionalConstraint: "STARTS_WITH",
+                    searchString: webhookPath,
+                    textTransformations: [{ priority: 0, type: "LOWERCASE" }],
+                  },
+                },
+              },
+            },
+          ],
+        },
+      },
+      visibilityConfig: {
+        sampledRequestsEnabled: true,
+        cloudWatchMetricsEnabled: true,
+        metricName: `${namePrefix}-oversize-body`,
       },
     },
   ];
