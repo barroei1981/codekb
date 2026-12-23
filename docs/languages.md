@@ -20,6 +20,7 @@ CodeKB parses supported languages into components:
 | Rust | |
 | SQL | `.sql`; see [SQL notes](#sql) |
 | Scala | `.scala`, `.sc`; Scala 2 and 3 |
+| Swift | `.swift` |
 | Terraform | HCL files |
 | TypeScript | |
 | Vue | `.vue`; the `<script>` and `<script setup>` blocks |

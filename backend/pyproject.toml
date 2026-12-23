@@ -41,6 +41,7 @@ dependencies = [
     "tree-sitter-scala>=0.26.15",
     "tree-sitter-groovy>=0.1.2",
     "tree-sitter-sql>=0.3.13",
+    "tree-sitter-swift>=0.7.4",
     "pyyaml>=6.0",
     "boto3[crt]>=1.28.0",
     "python-dotenv>=1.0.0",
