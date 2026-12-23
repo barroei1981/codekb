@@ -145,10 +145,14 @@ async def stopped_chat(subject: str, words_before_stop: int = 3) -> dict:
     with patch("src.api.routes.agent.require_current_user", return_value=identity):
         await asyncio.wait_for(app(scope, receive, send), timeout=10)
     deadline = time.monotonic() + 2
-    while not chats.list_chats(subject) and time.monotonic() < deadline:
+    while time.monotonic() < deadline:
+        saved = [chats.get_chat(subject, item["chat_id"]) for item in chats.list_chats(subject)]
+        # A tool cycle saves the chat before the answer has ended.
+        if saved and not saved[0]["pending"]:
+            break
         await asyncio.sleep(0.01)
-    (listed,) = chats.list_chats(subject)
-    return chats.get_chat(subject, listed["chat_id"])
+    (chat,) = saved
+    return chat
 
 
 async def test_completed_tool_cycles_are_counted_exactly_and_the_open_call_is_estimated():

@@ -85,6 +85,8 @@ class RefreshCheckpoint:
     started_at: str
     updated_at: str
     completed_phases: list[str] = field(default_factory=list)
+    # The space_refresh token record as it was before this run, which the run adds itself to.
+    prior_usage: dict[str, Any] | None = None
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -98,6 +100,7 @@ class RefreshCheckpoint:
             "refresh_actor_sub": self.refresh_actor_sub,
             "prior_state": self.prior_state,
             "prior_vector_count": self.prior_vector_count,
+            "prior_usage": self.prior_usage,
             "completed_phases": list(self.completed_phases),
             "started_at": self.started_at,
             "updated_at": self.updated_at,
@@ -114,6 +117,7 @@ class RefreshCheckpoint:
             refresh_actor_sub=body["refresh_actor_sub"],
             prior_state=body["prior_state"],
             prior_vector_count=body["prior_vector_count"],
+            prior_usage=body.get("prior_usage"),
             completed_phases=list(body["completed_phases"]),
             started_at=body["started_at"],
             updated_at=body["updated_at"],

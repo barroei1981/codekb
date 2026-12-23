@@ -20,6 +20,8 @@ export interface SavedChat extends ChatSummary {
     totals?: { input: number; output: number; total: number };
     estimated?: { input: number; output: number };
   } | null;
+  /** True while an answer is still being written, or was never ended. */
+  pending?: boolean;
   /** True when the last answer failed. */
   failed?: boolean;
   /** Usage of every answer of the chat, per model. */

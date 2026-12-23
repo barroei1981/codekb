@@ -235,6 +235,7 @@ async def agent_chat_stream(body: AgentRequest, request: Request):
 
     Returns a stream of Server-Sent Events:
       - event: chat        — a new saved chat only, first (data: {chat_id})
+      - event: usage       — a tool cycle's model call finished (data: {token_usage} so far)
       - event: tool_start  — agent is calling a tool (data: {tool, input})
       - event: tool_done   — tool finished (data: {toolUseId})
       - event: tool_result — tool output (data: {toolUseId, result})

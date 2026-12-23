@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any
 
 from strands import Agent
@@ -11,6 +12,9 @@ from ..analysis.summarization_estimate import text_tokens
 from ..core.config import get_config
 from ..core.token_usage import TokenUsage
 from ..vector.summarization_budget import TOKENS_PER_WORD
+
+
+logger = logging.getLogger(__name__)
 
 
 class AnswerUsage:
@@ -27,6 +31,7 @@ class AnswerUsage:
         self._call_open = False
         self._call_streaming = False
         self._streamed: list[str] = []
+        self._stop_reason: str | None = None
         # Calls that broke off mid-answer and were then tried again.
         self._abandoned = {"input": 0, "output": 0}
 
@@ -34,15 +39,19 @@ class AnswerUsage:
         self._agent = agent
         self._model_id = model_id
 
-    def observe(self, event: dict[str, Any]) -> None:
-        """Take in one event of ``Agent.stream_async``."""
+    def observe(self, event: dict[str, Any]) -> dict[str, Any] | None:
+        """Take in one event of ``Agent.stream_async``.
+
+        Returns the usage so far when a call that asked for tools has just finished, so that it
+        can be saved while the answer goes on.
+        """
         if event.get("start_event_loop"):
             self._abandon_streaming_call()
             self._call_open = True
             self._streamed = []
         chunk = event.get("event")
         if not isinstance(chunk, dict):
-            return
+            return None
         if "messageStart" in chunk:
             self._abandon_streaming_call()
             self._call_open = self._call_streaming = True
@@ -54,6 +63,8 @@ class AnswerUsage:
                 or delta.get("reasoningContent", {}).get("text")
                 or ""
             )
+        elif "messageStop" in chunk:
+            self._stop_reason = chunk["messageStop"].get("stopReason")
         elif "metadata" in chunk:
             reported = chunk["metadata"].get("usage", {})
             self._reported.add(
@@ -62,6 +73,15 @@ class AnswerUsage:
                 output=reported.get("outputTokens", 0),
             )
             self._call_open = self._call_streaming = False
+            logger.info(
+                "agent model call usage: model=%s input=%s output=%s",
+                self._model_id,
+                reported.get("inputTokens", 0),
+                reported.get("outputTokens", 0),
+            )
+            if self._stop_reason == "tool_use":
+                return self._record(False)
+        return None
 
     def _abandon_streaming_call(self) -> None:
         if not self._call_streaming:

@@ -179,3 +179,54 @@ def test_with_saved_chats_off_the_usage_of_an_answer_is_logged(caplog, last_call
     (line,) = [r.getMessage() for r in caplog.records if "agent answer usage" in r.getMessage()]
     assert f"outcome={outcome}" in line
     assert f"'input': {105 if outcome == 'done' else 100}" in line
+
+
+def test_a_finished_tool_cycle_is_saved_while_the_answer_is_still_running(caplog):
+    subject = f"sub-{uuid4().hex}"
+    chats = CodeKBService.instance().chats
+    seen_mid_answer: list[dict] = []
+
+    @tool(name="lookup")
+    def lookup_that_reads_the_chat() -> str:
+        """Look something up."""
+        for listed in chats.list_chats(subject):
+            seen_mid_answer.append(chats.get_chat(subject, listed["chat_id"]))
+        return "found it"
+
+    app = FastAPI()
+    app.include_router(agent.router, prefix="/api/agent")
+    identity = UserIdentity(email=f"{subject}@example.test", sub=subject)
+
+    with (
+        patch(f"{__name__}.lookup", lookup_that_reads_the_chat),
+        agent_whose_calls_are(tool_call(100, 10), answered(5, 1)),
+        patch("src.api.routes.agent.require_current_user", return_value=identity),
+        caplog.at_level(logging.INFO, logger="src.agent"),
+    ):
+        TestClient(app).post("/api/agent/chat/stream", json={"message": QUESTION})
+
+    (mid_answer,) = seen_mid_answer
+    assert mid_answer["usage_total"]["totals"] == {"input": 100, "output": 10, "total": 110}
+    assert mid_answer["history"][0] == {"role": "user", "content": QUESTION}
+    (finished,) = chats.list_chats(subject)
+    total = chats.get_chat(subject, finished["chat_id"])["usage_total"]["totals"]
+    assert total == {"input": 105, "output": 11, "total": 116}
+    calls = [r.getMessage() for r in caplog.records if "model call usage" in r.getMessage()]
+    assert len(calls) == 2
+
+
+def test_an_answer_without_tool_calls_is_written_once():
+    subject = f"sub-{uuid4().hex}"
+    chats = CodeKBService.instance().chats
+    app = FastAPI()
+    app.include_router(agent.router, prefix="/api/agent")
+    identity = UserIdentity(email=f"{subject}@example.test", sub=subject)
+
+    with (
+        agent_whose_calls_are(answered(5, 1)),
+        patch("src.api.routes.agent.require_current_user", return_value=identity),
+        patch.object(chats._store, "put", wraps=chats._store.put) as writes,
+    ):
+        TestClient(app).post("/api/agent/chat/stream", json={"message": QUESTION})
+
+    assert writes.call_count == 1

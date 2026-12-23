@@ -156,6 +156,7 @@ def test_the_saved_chat_records_the_question_answer_model_mode_and_scope(client,
         "history",
         "stopped",
         "failed",
+        "pending",
         "mode",
         "space_ids",
     }

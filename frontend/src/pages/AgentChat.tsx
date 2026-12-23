@@ -33,7 +33,7 @@ import CodeBlock, { languageFromPath } from "../components/CodeBlock";
 import ModelSelect from "../components/ModelSelect";
 import TokenUsageBadge, { type TokenUsageInfo } from "./agent-chat/TokenUsageBadge";
 import { requestErrorMessage } from "./agent-chat/requestErrorMessage";
-import { addStoppedUsage, failedAnswer, savedMessages } from "./agent-chat/stoppedAnswer";
+import { failedAnswer, savedMessages, useStoppedUsage } from "./agent-chat/stoppedAnswer";
 import ChatHistoryPanel from "./agent-chat/ChatHistoryPanel";
 import { CHAT_LIST_KEY } from "./agent-chat/useChatHistory";
 import { conversationToMarkdown } from "./agent-chat/conversationMarkdown";
@@ -352,6 +352,7 @@ export default function AgentChat() {
   // The saved chat on screen; null until the first answer of a new one is stored.
   const [chatId, setChatId] = useState<string | null>(null);
   const queryClient = useQueryClient();
+  const showStoppedUsage = useStoppedUsage(setMessages);
 
   const userIdentity = getUser();
   const userInitials = userIdentity?.email
@@ -669,11 +670,7 @@ export default function AgentChat() {
           stopped: true,
         });
         const savedChatId = announcedChatId ?? chatId;
-        if (savedChatId) {
-          void addStoppedUsage(savedChatId, messages.length + 2, trimmed, answer, setMessages).then(() =>
-            queryClient.invalidateQueries({ queryKey: CHAT_LIST_KEY }),
-          );
-        }
+        if (savedChatId) void showStoppedUsage(savedChatId, messages.length + 2, trimmed, answer);
       } else {
         setError(requestErrorMessage(e, t));
       }

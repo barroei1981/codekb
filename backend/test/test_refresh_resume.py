@@ -1129,3 +1129,21 @@ def test_refresh_resume_switched_off_marks_the_lease_expired(
     assert CheckpointLoader(service.space_lock.store, space_id).load() is None
     assert service.space_lock.peek(space_id) is None
     assert model_calls(mock_bedrock_runtime) == calls_before
+
+
+def test_a_killed_refresh_has_recorded_its_tokens_and_resuming_does_not_count_them_twice(
+    service, interrupted_space
+):
+    space_id, _ = interrupted_space
+    prior_status = open_refresh_run(service, space_id)
+    lease = crash_refresh(service, space_id, prior_status, die_at="stage_kb")
+    spent = CheckpointLoader(service.space_lock.store, space_id).load().usage.totals()
+
+    killed = service.read_status(space_id)["token_usage"]["space_refresh"]
+    assert killed["cumulative"]["totals"] == spent
+
+    resume_and_wait(service, space_id, lease)
+
+    resumed = service.read_status(space_id)["token_usage"]["space_refresh"]
+    assert resumed["generation_count"] == 1
+    assert resumed["cumulative"]["totals"] == spent

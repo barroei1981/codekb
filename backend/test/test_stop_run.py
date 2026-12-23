@@ -911,3 +911,43 @@ def test_a_failed_summarization_keeps_the_tokens_of_its_model_calls(service, git
 
     assert status["status"] == "FAILED"
     assert status["token_usage"]["space_creation"]["totals"] == SPENT_TOTALS
+
+
+def test_a_running_analysis_records_the_tokens_it_has_spent_so_far(service, git_remote):
+    recorded: dict[str, dict] = {}
+    space_id = "analysis-usage-mid-run"
+
+    def scoring_reads_the_status(business_context):
+        recorded["after business context"] = read_status(service, space_id).get("token_usage")
+        raise RuntimeError("stop here")
+
+    async def summarize_reports_progress(summarizer, **_):
+        summarizer.token_usage.add("model-a", input=70, output=9)
+        summarizer.on_progress(1, 2)
+        recorded["during summarization"] = read_status(service, "summary-usage-mid-run").get(
+            "token_usage"
+        )
+        raise RuntimeError("stop here")
+
+    with (
+        patch("src.analysis.orchestrator.RepoBusinessContextExtractor") as extractor,
+        patch(
+            "src.analysis.orchestrator.BusinessRelevanceAnalyzer",
+            side_effect=scoring_reads_the_status,
+        ),
+    ):
+        extractor.empty_context.return_value = {}
+        extractor.return_value.extract.return_value = {"domain": "billing"}
+        extractor.return_value.usage_part.return_value = {"token_usage": SPENT}
+        failing_first_analysis(service, git_remote, space_id, summarize=False, omit_low=True)
+    with patch(
+        "src.vector.topdown_summarizer.TopDownSummarizer.summarize_all",
+        new=summarize_reports_progress,
+    ):
+        git_remote.commit(TREE_V2_CHANGES, "another version")
+        failing_first_analysis(
+            service, git_remote, "summary-usage-mid-run", summarize=True, omit_low=False
+        )
+
+    for when in ("after business context", "during summarization"):
+        assert recorded[when]["space_creation"]["totals"] == SPENT_TOTALS, when

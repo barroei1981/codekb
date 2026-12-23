@@ -548,7 +548,7 @@ class RefreshOrchestrator:
             current = self.codekb_service._read_status(self.space_id) or {}
             token_usage = current.get("token_usage") or {}
             token_usage["space_refresh"] = self.codekb_service._record_recurring_usage(
-                token_usage.get("space_refresh") or {},
+                phase_state.usage_before_run(self),
                 self._refresh_token_usage,
                 trigger=(self._new_commit_hash or "")[:7] or "refresh",
                 extra={"git_commit_hash": self._new_commit_hash, "failed_step": step},
