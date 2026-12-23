@@ -149,6 +149,9 @@ calls to:
 - The Git provider's API (`api.github.com`, `gitlab.com`, `api.bitbucket.org`, or
   your `CODEKB_*_CUSTOM_HOST`), to check repository visibility and permissions and
   to validate saved tokens.
+- For Azure DevOps, `dev.azure.com` and `*.visualstudio.com` (clone and REST) and
+  `app.vssps.visualstudio.com` (token validation and organisation listing), all on
+  HTTPS port 443.
 - An OTLP endpoint, if you configure one.
 - The HTTPS URL an MCP client presents as its client id, to read its Client ID Metadata
   Document. The host must resolve to public addresses only; private, loopback,

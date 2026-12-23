@@ -245,6 +245,8 @@ describe('HyperspaceDetail overview states', () => {
 
     expect(screen.queryByRole('link', { name: 'Old service' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'sp-gone' })).not.toBeInTheDocument();
+    // The golden holds the first document, which arrives after the page itself.
+    await screen.findByText('The system has', { exact: false }, { timeout: 5000 });
     expect(tabPanelGolden()).toMatchSnapshot('overview stale');
 
     await user.click(screen.getByRole('link', { name: 'Alpha service' }));

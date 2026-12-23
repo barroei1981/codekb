@@ -308,7 +308,7 @@
       "authTitle": "認証",
       "authBody": "Amazon Cognito による OAuth 2.0 / OIDC サインインに対応し、お使いの IdP とのフェデレーションも可能です。MCP エンドポイントも OAuth で保護されます。",
       "repoTitle": "プライベートリポジトリへのアクセス",
-      "repoBody": "プロバイダー（GitHub、GitLab、Bitbucket）ごとにアクセストークンを保存して、プライベートリポジトリをクローンできます。トークンは暗号化され、お客様のアカウント内でのみ使用されます。",
+      "repoBody": "プロバイダー（GitHub、GitLab、Bitbucket、Azure DevOps）ごとにアクセストークンを保存して、プライベートリポジトリをクローンできます。トークンは暗号化され、お客様のアカウント内でのみ使用されます。",
       "settingsTitle": "設定とインフラストラクチャの状態",
       "settingsBody": "S3 バケットと Vectors バケット、ベクトルインデックス、Git 認証情報用の KMS キーの準備状況、使用中の Bedrock モデルとリージョン、有効なプロバイダーをリアルタイムで表示します。",
       "mcpTitle": "MCP 連携",
@@ -322,7 +322,7 @@
       "assistantTitle": "AI アシスタントの接続（MCP）",
       "assistantBody": "MCP エンドポイントは OAuth で保護されています。IDE のアシスタントは初回接続時に標準の OAuth サインインを実行し、組み込みのプロキシが処理するため、トークンを手動で管理する必要はありません。",
       "privateTitle": "プライベートリポジトリへのアクセス",
-      "privateBody": "プライベートリポジトリの取り込みはサインインとは別で、OAuth アプリのフローは使用しません。お使いの Git プロバイダー用のパーソナルアクセストークンを保存します（デフォルトは GitHub で、デプロイで有効にしている場合は GitLab と Bitbucket も利用できます）。トークンは暗号化して保存され、再表示されることはなく、お客様のアカウントの範囲内でのみ使用されます。"
+      "privateBody": "プライベートリポジトリの取り込みはサインインとは別で、OAuth アプリのフローは使用しません。お使いの Git プロバイダー用のパーソナルアクセストークンを保存します（デフォルトは GitHub で、デプロイで有効にしている場合は GitLab、Bitbucket、Azure DevOps も利用できます）。トークンは暗号化して保存され、再表示されることはなく、お客様のアカウントの範囲内でのみ使用されます。"
     },
     "mcp": {
       "title": "MCP と連携",
@@ -742,6 +742,7 @@
     "scopesGithub": "クラシック PAT: repo（組織のメンバーシップが必要な場合は read:org も）。Fine-grained PAT: 対象リポジトリへのアクセス権と、Metadata: read および Contents: read。",
     "scopesGitlab": "read_api（クローンする場合は read_repository も）。",
     "scopesBitbucket": "account と repository（read）。",
+    "scopesAzureDevops": "Code (Read) と User Profile (Read) のスコープを持つ個人用アクセス トークン。",
     "verifiedAs": "検証に成功しました。{{username}} として接続しています。",
     "verificationFailed": "検証に失敗しました。",
     "enterBoth": "ユーザー名とトークンの両方を入力してください。",
