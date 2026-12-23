@@ -222,7 +222,8 @@
           "rust",
           "scala",
           "terraform",
-          "typescript"
+          "typescript",
+          "vue"
         ],
         "total_components": 52,
         "total_lines": 180,

@@ -69,7 +69,8 @@
         "rust",
         "scala",
         "terraform",
-        "typescript"
+        "typescript",
+        "vue"
       ],
       "files_by_language": {
         "c": 0,
@@ -86,7 +87,8 @@
         "ruby": 0,
         "rust": 0,
         "scala": 0,
-        "terraform": 0
+        "terraform": 0,
+        "vue": 0
       },
       "files_injected": 0,
       "recorded_languages": null,
@@ -105,7 +107,8 @@
         "ruby",
         "rust",
         "scala",
-        "terraform"
+        "terraform",
+        "vue"
       ]
     },
     "languages": [

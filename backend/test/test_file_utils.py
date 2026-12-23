@@ -255,7 +255,6 @@ class TestShippedUnsupportedLanguages:
     @pytest.mark.parametrize(
         "name, language",
         [
-            ("App.vue", "vue"),
             ("Card.svelte", "svelte"),
             ("Index.razor", "razor"),
             ("Index.cshtml", "razor"),

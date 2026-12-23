@@ -43,6 +43,9 @@ analysis:
     groovy:
       extensions: [".groovy", ".gradle"]
       parser: "tree-sitter-groovy"
+    vue:
+      extensions: [".vue"]
+      parser: "tree-sitter-typescript"
     # Shares its extensions with data and configuration files, so only a file whose
     # content is a CloudFormation or SAM template is analysed.
     cloudformation:
@@ -115,8 +118,6 @@ analysis:
       extensions: [".ml", ".mli"]
     julia:
       extensions: [".jl"]
-    vue:
-      extensions: [".vue"]
     svelte:
       extensions: [".svelte"]
     razor:

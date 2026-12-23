@@ -237,6 +237,11 @@ class TreeSitterWrapper:
 
             # Parse with Tree-sitter
             parser = self.parsers[language]
+            parse_errors = []
+            if language_parser is not None:
+                prepared = language_parser.prepare_source(source_code)
+                source_code, parse_errors = prepared.source, prepared.errors
+                parser = prepared.parser or parser
             try:
                 tree = parser.parse(source_code)
                 root_node = tree.root_node
@@ -245,7 +250,6 @@ class TreeSitterWrapper:
 
             # Extract components using language-specific parser
             components = []
-            parse_errors = []
             parser_diagnostics: list[ParseDiagnostic] = []
 
             try:
