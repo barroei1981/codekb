@@ -90,6 +90,12 @@
     ]
   ],
   [
+    "/api/hyperspaces/{hyperspace_id}/impact",
+    [
+      "POST"
+    ]
+  ],
+  [
     "/api/hyperspaces/{hyperspace_id}/overview/{doc_key}",
     [
       "GET"
@@ -219,6 +225,12 @@
     "/api/spaces/{space_id}/ignore-patterns",
     [
       "PUT"
+    ]
+  ],
+  [
+    "/api/spaces/{space_id}/impact",
+    [
+      "POST"
     ]
   ],
   [

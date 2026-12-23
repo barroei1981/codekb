@@ -58,6 +58,7 @@ USER_SCOPED_ROUTES: dict[tuple[str, str], str] = {
     ("/api/hyperspaces/{hyperspace_id}", "DELETE"): _HYPERSPACE,
     ("/api/hyperspaces/{hyperspace_id}/generate-overview", "POST"): _HYPERSPACE,
     ("/api/hyperspaces/{hyperspace_id}/overview/{doc_key}", "GET"): _HYPERSPACE,
+    ("/api/hyperspaces/{hyperspace_id}/impact", "POST"): _HYPERSPACE,
     ("/api/config", "GET"): "deployment settings, the same for every authenticated caller",
     ("/api/user-profile/gitcreds", "GET"): _OWN_DATA,
     ("/api/user-profile/gitcreds/{provider}", "PUT"): _OWN_DATA,

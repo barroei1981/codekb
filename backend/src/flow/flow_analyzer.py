@@ -320,6 +320,12 @@ class FlowAnalyzer(IFlowAnalyzer):
             )
             return analysis
 
+    def callers_of(self, component_id: str) -> List[str]:
+        return list(dict.fromkeys(self._reverse_call_graph.get(component_id, ())))
+
+    def callees_of(self, component_id: str) -> List[str]:
+        return list(dict.fromkeys(call[0] for call in self._call_graph.get(component_id, ())))
+
     @staticmethod
     def _unique_preserve_order(values) -> List[str]:
         """Return unique strings in first-seen order."""
