@@ -1106,5 +1106,28 @@
     "notAllowed": "このモデルはこのデプロイでは許可されていません。",
     "answeredBy": "回答モデル: {{model}}",
     "readOnly": "モデルを変更できるのは変更権限を持つユーザーのみです。"
+  },
+  "spaceExport": {
+    "button": "ダウンロード",
+    "json": "ナレッジベース (JSON)",
+    "markdown": "ナレッジベース (Markdown)",
+    "failed": "ダウンロードに失敗しました。もう一度お試しください。",
+    "notReady": "分析が完了するとスペースをダウンロードできます。"
+  },
+  "spaceTrend": {
+    "title": "サイズの履歴",
+    "time": "日時",
+    "run": "実行",
+    "commit": "コミット",
+    "files": "ファイル",
+    "lines": "行数",
+    "components": "コンポーネント",
+    "callGraphEntries": "コールグラフのエントリ",
+    "empty": "履歴はまだありません。次に成功した実行で記録されます。",
+    "loadFailed": "サイズの履歴の読み込みに失敗しました。",
+    "runKind": {
+      "analysis": "分析",
+      "refresh": "更新"
+    }
   }
 }

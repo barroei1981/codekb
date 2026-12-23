@@ -34,6 +34,8 @@ import OverviewDocsTab from "./space-detail/OverviewDocsTab";
 import ComponentsTab from "./space-detail/ComponentsTab";
 import SemanticSearchTab from "./space-detail/SemanticSearchTab";
 import CodebaseTab from "./space-detail/CodebaseTab";
+import ExportMenu from "./space-detail/ExportMenu";
+import TrendPanel from "./space-detail/TrendPanel";
 import SpaceSettingsPanel from "./space-detail/settings/SpaceSettingsPanel";
 
 export default function SpaceDetail() {
@@ -313,6 +315,7 @@ export default function SpaceDetail() {
         description={(space!.space_name || status?.space_name) ? space!.space_id : undefined}
         actions={<SpaceBetween direction="horizontal" size="xs">
           <Button onClick={() => navigate("/")}>{t("spaceDetail.backToSpaces")}</Button>
+          <ExportMenu spaceId={spaceId!} showError={showError} />
           {status?.git_url != null && (
             <Button
               loading={refreshing || isRefreshing}
@@ -337,6 +340,7 @@ export default function SpaceDetail() {
         loadStatus={loadStatus}
         lockedReason={changeLockedReason}
       />
+      <TrendPanel spaceId={spaceId!} />
 
       {/* Last refresh summary */}
       {refreshResult && (

@@ -1,5 +1,5 @@
-import { getAccessToken, getUser } from '../auth';
-import { API_BASE, errorFromResponse, request } from './http';
+import { API_BASE, authHeaders, errorFromResponse, request } from './http';
+import { historyApi } from './history';
 import { runControlApi, type RunStatusFields } from './runControl';
 import { spaceSettingsApi } from './spaceSettings';
 import { modelsApi } from './models';
@@ -347,6 +347,7 @@ export const api = {
   ...runControlApi,
   ...spaceSettingsApi,
   ...modelsApi,
+  ...historyApi,
   listSpaces: () => request<SpaceSummary[]>("/spaces"),
 
   getGitBranches: (gitUrl: string) =>
@@ -394,13 +395,7 @@ export const api = {
   getKnowledgeBase: (id: string) => request<Record<string, any>>(`/spaces/${id}/knowledge-base`),
 
   getOverviewDocument: async (id: string, docKey: string): Promise<string> => {
-    const headers: Record<string, string> = {};
-    const token = getAccessToken();
-    // Standard Bearer scheme (see request() above and api/auth.py verify_token).
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    const user = getUser();
-    if (user?.email) headers["X-User-Identity"] = user.email;
-    const res = await fetch(`${API_BASE}/spaces/${id}/overview/${docKey}`, { headers });
+    const res = await fetch(`${API_BASE}/spaces/${id}/overview/${docKey}`, { headers: authHeaders() });
     if (!res.ok) {
       throw await errorFromResponse(res);
     }
@@ -466,12 +461,7 @@ export const api = {
     request<Record<string, any>>(`/hyperspaces/${id}/generate-overview`, { method: "POST" }),
 
   getHyperspaceOverviewDocument: async (id: string, docKey: string): Promise<string> => {
-    const headers: Record<string, string> = {};
-    const token = getAccessToken();
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    const user = getUser();
-    if (user?.email) headers["X-User-Identity"] = user.email;
-    const res = await fetch(`${API_BASE}/hyperspaces/${id}/overview/${docKey}`, { headers });
+    const res = await fetch(`${API_BASE}/hyperspaces/${id}/overview/${docKey}`, { headers: authHeaders() });
     if (!res.ok) {
       throw await errorFromResponse(res);
     }
