@@ -7,6 +7,7 @@ CodeKB parses supported languages into components:
 | C | |
 | C++ | |
 | C# | |
+| COBOL | `.cbl`, `.cob`, `.cobol`, `.cpy`; fixed format only; see [COBOL notes](#cobol) |
 | CloudFormation | YAML or JSON templates, SAM included; see [CloudFormation notes](#cloudformation) |
 | Dart | See [Dart notes](#dart) |
 | Go | |
@@ -59,6 +60,25 @@ A script with top-level statements, every `.gradle` file included, has one
 untyped parameter is reported as a parse error (its name is kept), and inside a
 method a command without parentheses followed by a string (`println "done"`) is
 not seen as a call.
+
+## COBOL
+
+Programs, sections and paragraphs become components, and `PERFORM`, `THRU`
+included, becomes a call edge within its program. Know these limits:
+
+- Source must be fixed format (sequence area in columns 1 to 6). A free-format
+  file is reported as a parse error and yields no components.
+- `CALL` and `COPY` produce no edge, and a copybook (`.cpy` with no
+  `IDENTIFICATION DIVISION`) yields no components.
+- A qualified name (`PERFORM A OF B`) resolves by `A` alone, to the first
+  paragraph of that name in the program.
+- Sources are read as UTF-8; EBCDIC is not supported.
+- The grammar library is fetched when the image is built, not by the running
+  service. Without it COBOL files are reported as skipped; see
+  [How the image is built](development.md#how-the-image-is-built).
+
+The grammar is [tree-sitter-cobol](https://github.com/nolanlwin/tree-sitter-cobol)
+(MIT), from tree-sitter-language-pack 2.0.0 (MIT).
 
 ## CloudFormation
 

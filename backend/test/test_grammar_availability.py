@@ -17,6 +17,7 @@ import sys
 import pytest
 
 from src.core import tree_sitter_wrapper as tsw
+from test.cobol_support import FETCH_INSTRUCTION
 
 
 @pytest.fixture
@@ -54,6 +55,7 @@ def test_every_configured_language_has_a_loaded_parser() -> None:
         f"configured languages with no loaded parser: {sorted(configured - loaded)}. "
         f"Files in these languages are reported as skipped, not failed, so this "
         f"cannot be detected downstream. Loaded: {sorted(loaded)}"
+        + (f". {FETCH_INSTRUCTION}" if "cobol" in configured - loaded else "")
     )
 
 

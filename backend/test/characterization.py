@@ -24,6 +24,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from test.cobol_support import missing_cobol_hint
+
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 GOLDEN_ROOT = FIXTURES_DIR / "characterization"
 UPDATE_GOLDEN_VARIABLE = "CODEKB_UPDATE_GOLDEN"
@@ -114,7 +116,10 @@ def assert_matches_golden(module: str, case: str, actual: dict[str, Any]) -> Non
                 tofile="observed",
             )
         )
-        raise AssertionError(f"{module}/{case} no longer matches its golden:\n{diff}")
+        # The goldens list every configured language, so a missing grammar changes them.
+        raise AssertionError(
+            f"{module}/{case} no longer matches its golden:\n{diff}{missing_cobol_hint()}"
+        )
 
 
 def build_fixture_repo(root: Path, files: Sequence[str], *, git: bool = True) -> Path:

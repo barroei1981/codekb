@@ -48,6 +48,7 @@ GRAMMARS: dict[str, GrammarSpec] = {
         GrammarSpec("swift", "tree_sitter_swift"),
         # A .vue file is read by the TypeScript grammar with everything but script blanked.
         GrammarSpec("vue", "tree_sitter_typescript", "language_typescript"),
+        GrammarSpec("cobol", "src.core.cobol_grammar"),
     )
 }
 
@@ -68,7 +69,9 @@ def load_grammars(supported: Iterable[str]) -> dict[str, Language]:
             continue
         try:
             grammar = getattr(import_module(spec.module), spec.function)
-            loaded[spec.language] = Language(grammar())
+            built = grammar()
+            # tree-sitter-language-pack hands out a Language, the grammar packages a pointer to one.
+            loaded[spec.language] = built if isinstance(built, Language) else Language(built)
         except Exception as error:
             logger.error(f"Failed to load the {spec.language} grammar: {error}")
             if spec.required:

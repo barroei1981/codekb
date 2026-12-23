@@ -1,0 +1,338 @@
+{
+  "call_depths": [
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.MAIN-PARA"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.STEP-PARA"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.MAIN-PARA"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.STEP-PARA"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.CALC-PARA"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.INIT-EXIT"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.INIT-PARA"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.MAIN-PARA"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.MAIN-SECTION"
+    }
+  ],
+  "call_graph": {
+    "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER": [],
+    "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.MAIN-PARA": [
+      [
+        "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.STEP-PARA",
+        14
+      ]
+    ],
+    "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.STEP-PARA": [],
+    "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER": [],
+    "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.MAIN-PARA": [
+      [
+        "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.STEP-PARA",
+        6
+      ]
+    ],
+    "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.STEP-PARA": [],
+    "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL": [
+      [
+        "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.INIT-PARA",
+        7
+      ]
+    ],
+    "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.CALC-PARA": [],
+    "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.INIT-EXIT": [],
+    "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.INIT-PARA": [],
+    "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.MAIN-PARA": [
+      [
+        "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.INIT-PARA",
+        10
+      ],
+      [
+        "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.INIT-EXIT",
+        10
+      ],
+      [
+        "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.CALC-PARA",
+        11
+      ],
+      [
+        "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.CALC-PARA",
+        13
+      ]
+    ],
+    "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.MAIN-SECTION": []
+  },
+  "call_graph_built": true,
+  "callable_components": 12,
+  "circular": [],
+  "components_by_depth": [
+    {
+      "count": 8,
+      "depth": 0,
+      "ids": [
+        "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER",
+        "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.STEP-PARA",
+        "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER",
+        "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.STEP-PARA",
+        "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.CALC-PARA",
+        "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.INIT-EXIT",
+        "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.INIT-PARA",
+        "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.MAIN-SECTION"
+      ]
+    },
+    {
+      "count": 4,
+      "depth": 1,
+      "ids": [
+        "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.MAIN-PARA",
+        "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.MAIN-PARA",
+        "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL",
+        "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.MAIN-PARA"
+      ]
+    }
+  ],
+  "dart_inferred_named_param_types": [],
+  "dependencies": {
+    "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.MAIN-PARA": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.MAIN-PARA",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.STEP-PARA"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.STEP-PARA": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.STEP-PARA",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.MAIN-PARA"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.MAIN-PARA": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.MAIN-PARA",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.STEP-PARA"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.STEP-PARA": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.STEP-PARA",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.MAIN-PARA"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.INIT-PARA"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.CALC-PARA": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.CALC-PARA",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.MAIN-PARA"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.INIT-EXIT": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.INIT-EXIT",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.MAIN-PARA"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.INIT-PARA": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.INIT-PARA",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL",
+        "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.MAIN-PARA"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.MAIN-PARA": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.MAIN-PARA",
+      "coupling_strength": "medium",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.INIT-PARA",
+        "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.INIT-EXIT",
+        "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.CALC-PARA"
+      ],
+      "transitive_dependencies": []
+    }
+  },
+  "edges": 7,
+  "entry_points": [
+    "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.MAIN-PARA",
+    "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.MAIN-PARA",
+    "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL"
+  ],
+  "fixtures": [
+    "parser_test_cobol_fixed.cbl",
+    "parser_test_cobol_calls.cob"
+  ],
+  "flow_cut_at_depth_one": {
+    "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.MAIN-PARA": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.MAIN-PARA",
+          "component": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.STEP-PARA",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.MAIN-PARA:14",
+          "line_number": 14,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": true,
+      "start_component": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.MAIN-PARA",
+      "total_depth": 1
+    }
+  },
+  "flows": {
+    "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.MAIN-PARA": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.MAIN-PARA",
+          "component": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.STEP-PARA",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.MAIN-PARA:14",
+          "line_number": 14,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.MAIN-PARA",
+      "total_depth": 1
+    },
+    "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.MAIN-PARA": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.MAIN-PARA",
+          "component": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.STEP-PARA",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.MAIN-PARA:6",
+          "line_number": 6,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.MAIN-PARA",
+      "total_depth": 1
+    },
+    "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL",
+          "component": "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.INIT-PARA",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL:7",
+          "line_number": 7,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL",
+      "total_depth": 1
+    }
+  },
+  "inferred_param_types": {},
+  "language": "cobol",
+  "max_depth": 1,
+  "parsed_trees_kept_after_build": 0,
+  "reverse_call_graph": {
+    "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.STEP-PARA": [
+      "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.INNER.MAIN-PARA"
+    ],
+    "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.STEP-PARA": [
+      "flow-characterization::parser_test_cobol_calls<42a1f65bccb7>.OUTER.MAIN-PARA"
+    ],
+    "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.CALC-PARA": [
+      "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.MAIN-PARA",
+      "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.MAIN-PARA"
+    ],
+    "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.INIT-EXIT": [
+      "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.MAIN-PARA"
+    ],
+    "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.INIT-PARA": [
+      "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL",
+      "flow-characterization::parser_test_cobol_fixed<4c3713070813>.PAYROLL.MAIN-PARA"
+    ]
+  },
+  "schema_version": 1
+}
