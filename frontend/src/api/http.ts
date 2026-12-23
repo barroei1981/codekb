@@ -81,8 +81,9 @@ export async function errorFromResponse(res: Response): Promise<ApiError> {
   return new ApiError(res.status, body, Number.isNaN(retryAfter) ? undefined : retryAfter);
 }
 
-export async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
+/** The headers that identify the caller. */
+export function authHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {};
   const token = getAccessToken();
   if (token) {
     // Standard RFC 6750 Bearer scheme. The hosted deployment has no edge
@@ -94,12 +95,25 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
   if (user?.email) {
     headers["X-User-Identity"] = user.email;
   }
+  return headers;
+}
+
+export async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
-    headers,
+    headers: { "Content-Type": "application/json", ...authHeaders() },
     ...options,
   });
   if (!res.ok) {
     throw await errorFromResponse(res);
   }
   return res.json();
+}
+
+/** A GET whose answer is a file rather than JSON. */
+export async function requestBlob(path: string): Promise<Blob> {
+  const res = await fetch(`${API_BASE}${path}`, { headers: authHeaders() });
+  if (!res.ok) {
+    throw await errorFromResponse(res);
+  }
+  return res.blob();
 }

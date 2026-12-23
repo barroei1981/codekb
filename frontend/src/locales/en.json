@@ -1117,5 +1117,28 @@
     "notAllowed": "This model is not allowed in this deployment.",
     "answeredBy": "Answered by {{model}}",
     "readOnly": "Only users with change rights can change the model."
+  },
+  "spaceExport": {
+    "button": "Download",
+    "json": "Knowledge base (JSON)",
+    "markdown": "Knowledge base (Markdown)",
+    "failed": "The download failed. Try again.",
+    "notReady": "The space can be downloaded when its analysis is complete."
+  },
+  "spaceTrend": {
+    "title": "Size history",
+    "time": "Time",
+    "run": "Run",
+    "commit": "Commit",
+    "files": "Files",
+    "lines": "Lines",
+    "components": "Components",
+    "callGraphEntries": "Call graph entries",
+    "empty": "No history yet. The next successful run records a point.",
+    "loadFailed": "Failed to load the size history.",
+    "runKind": {
+      "analysis": "Analysis",
+      "refresh": "Refresh"
+    }
   }
 }

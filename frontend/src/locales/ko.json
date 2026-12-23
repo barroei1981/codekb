@@ -1106,5 +1106,28 @@
     "notAllowed": "이 모델은 이 배포에서 허용되지 않습니다.",
     "answeredBy": "답변 모델: {{model}}",
     "readOnly": "변경 권한이 있는 사용자만 모델을 변경할 수 있습니다."
+  },
+  "spaceExport": {
+    "button": "다운로드",
+    "json": "지식 베이스 (JSON)",
+    "markdown": "지식 베이스 (Markdown)",
+    "failed": "다운로드에 실패했습니다. 다시 시도하세요.",
+    "notReady": "분석이 완료되면 스페이스를 다운로드할 수 있습니다."
+  },
+  "spaceTrend": {
+    "title": "크기 이력",
+    "time": "시간",
+    "run": "실행",
+    "commit": "커밋",
+    "files": "파일",
+    "lines": "줄 수",
+    "components": "컴포넌트",
+    "callGraphEntries": "호출 그래프 항목",
+    "empty": "아직 이력이 없습니다. 다음에 성공한 실행에서 기록됩니다.",
+    "loadFailed": "크기 이력을 불러오지 못했습니다.",
+    "runKind": {
+      "analysis": "분석",
+      "refresh": "새로 고침"
+    }
   }
 }
