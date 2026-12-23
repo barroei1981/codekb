@@ -99,10 +99,11 @@ class ChatSessions:
         answer_text: str,
         stopped: bool,
         token_usage: dict[str, Any] | None,
+        new_chat_id: str | None = None,
     ) -> str:
         """Save the conversation after an answer and return the chat id.
 
-        Without ``chat_id`` a new chat is created. Raises ChatNotFoundError for an id that
+        Without ``chat_id`` a new chat is created, as ``new_chat_id`` when given. Raises ChatNotFoundError for an id that
         ``subject`` does not own.
         """
         history = _saved_history(request.history) + [
@@ -113,7 +114,7 @@ class ChatSessions:
         if chat_id is None:
             chat = {
                 "schema_version": SCHEMA_VERSION,
-                "chat_id": uuid.uuid4().hex,
+                "chat_id": new_chat_id or uuid.uuid4().hex,
                 "owner_subject": subject,
                 "title": _title_of(history),
                 "created_at": now,
@@ -176,10 +177,15 @@ def _payload_of(name: str, event: str) -> dict[str, Any] | None:
 
 
 def _save_stopped_answer(
-    sessions: ChatSessions, subject: str, chat_id: str | None, turn: ChatTurn, answer_text: str
+    sessions: ChatSessions,
+    subject: str,
+    chat_id: str | None,
+    turn: ChatTurn,
+    answer_text: str,
+    new_chat_id: str | None,
 ) -> None:
     try:
-        sessions.save_answer(subject, chat_id, turn, answer_text, True, None)
+        sessions.save_answer(subject, chat_id, turn, answer_text, True, None, new_chat_id)
     except (ConditionalStoreError, ChatNotFoundError):
         logger.error("chat not saved", extra={"chat_id": chat_id}, exc_info=True)
 
@@ -195,11 +201,15 @@ async def persist_chat_stream(
 
     The done event gains ``chat_id``; when the save fails it gains ``chat_saved: false``
     instead, so the answer on screen is never lost. An error event saves nothing. A client
-    that goes away before either gets the text streamed so far saved, marked stopped.
+    that goes away before either gets the text streamed so far saved, marked stopped. A new
+    chat's id is sent first, in a chat event, because such a client never sees a done event.
     """
+    new_chat_id = None if chat_id else uuid.uuid4().hex
     answer_parts: list[str] = []
     answer_ended = False
     try:
+        if new_chat_id:
+            yield f"event: chat\ndata: {json.dumps({'chat_id': new_chat_id})}\n\n"
         async for event in events:
             payload = _payload_of("done", event)
             if payload is None:
@@ -219,6 +229,7 @@ async def persist_chat_stream(
                     payload["response"],
                     False,
                     payload.get("token_usage"),
+                    new_chat_id,
                 )
             except (ConditionalStoreError, ChatNotFoundError):
                 logger.error("chat not saved", extra={"chat_id": chat_id}, exc_info=True)
@@ -229,7 +240,14 @@ async def persist_chat_stream(
             answer_text = "".join(answer_parts)
             # Not awaited: an await in a cancelled task can be cancelled again.
             asyncio.get_running_loop().run_in_executor(
-                None, _save_stopped_answer, sessions, subject, chat_id, turn, answer_text
+                None,
+                _save_stopped_answer,
+                sessions,
+                subject,
+                chat_id,
+                turn,
+                answer_text,
+                new_chat_id,
             )
             logger.info(
                 "chat stream stopped by client",

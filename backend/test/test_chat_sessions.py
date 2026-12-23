@@ -284,7 +284,8 @@ ANSWER_EVENTS = [
 def test_every_event_passes_through_and_done_gains_the_new_chat_id(sessions, subject):
     events = run_stream(sessions, subject, ANSWER_EVENTS)
 
-    assert events[:3] == ANSWER_EVENTS[:3]
+    assert events[0].startswith("event: chat\n")
+    assert events[1:4] == ANSWER_EVENTS[:3]
     payload = done_payload(events)
     assert payload["response"] == "It parses."
     assert payload["model_id"] == "model-one"
@@ -310,14 +311,14 @@ def test_a_known_chat_id_appends_to_that_chat(sessions, subject):
 def test_an_error_event_saves_nothing(sessions, subject):
     events = [sse("text", {"text": "half"}), sse("error", {"error": "model failed"})]
 
-    assert run_stream(sessions, subject, events) == events
+    assert run_stream(sessions, subject, events)[1:] == events
     assert sessions.list_chats(subject) == []
 
 
 def test_a_stream_that_ends_without_done_saves_nothing(sessions, subject):
     events = [sse("text", {"text": "half"})]
 
-    assert run_stream(sessions, subject, events) == events
+    assert run_stream(sessions, subject, events)[1:] == events
     assert sessions.list_chats(subject) == []
 
 
