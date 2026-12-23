@@ -71,7 +71,7 @@ export function useCreateSpaceSubmit({
   const estimateGitSpace = () =>
     estimate.open(() => api.startEstimate({ git_url: gitUrl, branch: branch.trim() || undefined }));
 
-  const createGitSpace = async (estimateId: string) => {
+  const createGitSpace = async (estimateId?: string) => {
     setSubmitting(true);
     try {
       const result = await api.createSpace({
@@ -84,6 +84,7 @@ export function useCreateSpaceSubmit({
         analysis_language: outputLanguage.value,
         estimate_id: estimateId,
       });
+      if (!estimateId) estimate.cancel();
       // Keep the shared list current so a back-to-back second create (and other
       // pages) immediately see this new space.
       queryClient.invalidateQueries({ queryKey: ["spaces"] });
@@ -138,30 +139,39 @@ export function useCreateSpaceSubmit({
   const handleUploadSubmit = async () => {
     if (!zipFile || !spaceName.trim()) return;
     setSubmitting(true);
+    let uploadedId: string | null = null;
+    let uploadFailure: unknown = null;
     try {
-      let uploadedId: string | null = await uploadForEstimate();
-      estimate.open(async () => {
-        // A started upload estimate cannot be started again, so a retry sends the zip again.
-        const estimateId = uploadedId ?? (await uploadForEstimate());
-        uploadedId = null;
-        return api.startEstimate({ estimate_id: estimateId });
-      });
-    } catch (e: any) {
-      showFailure(`${t("createSpace.failedToUpload")} ${e.message}`);
+      uploadedId = await uploadForEstimate();
+    } catch (error) {
+      uploadFailure = error;
     } finally {
       setSubmitting(false);
     }
+    estimate.open(async () => {
+      // The first attempt reports the upload that already failed; a retry uploads again.
+      if (uploadFailure) {
+        const failure = uploadFailure;
+        uploadFailure = null;
+        throw failure;
+      }
+      // A started upload estimate cannot be started again, so a retry sends the zip again.
+      const estimateId = uploadedId ?? (await uploadForEstimate());
+      uploadedId = null;
+      return api.startEstimate({ estimate_id: estimateId });
+    });
   };
 
-  const createUploadSpace = async (estimateId: string) => {
+  const createUploadSpace = async (estimateId?: string) => {
     setSubmitting(true);
     try {
-      const { space_id } = await api.getUploadUrl({
+      const { space_id, upload_url } = await api.getUploadUrl({
         space_name: spaceName,
         summarize,
         omit_low_business_relevance: omitLowBusinessRelevance,
       });
-      // The server copies the estimated archive, so nothing is uploaded twice.
+      // The server copies an estimated archive; without an estimate there is none to copy.
+      if (!estimateId) await api.uploadZipToS3(upload_url, zipFile!);
       await api.startUploadAnalysis({
         space_id,
         space_name: spaceName,
@@ -171,6 +181,7 @@ export function useCreateSpaceSubmit({
         analysis_language: outputLanguage.value,
         estimate_id: estimateId,
       });
+      if (!estimateId) estimate.cancel();
       navigate(`/spaces/${space_id}`);
     } catch (e: any) {
       estimate.cancel();
@@ -184,7 +195,8 @@ export function useCreateSpaceSubmit({
 
   const confirmEstimate = async () => {
     const createSpace = sourceType === "git" ? createGitSpace : createUploadSpace;
-    await createSpace(estimate.estimateId!);
+    // A failed estimate keeps its id, which the server must not be asked to use.
+    await createSpace(estimate.result ? estimate.estimateId! : undefined);
   };
 
   const confirmDuplicate = () => {

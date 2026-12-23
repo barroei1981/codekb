@@ -12,8 +12,7 @@ import { buildConfig, connectedCredentials, estimateResult, succeededEstimate } 
 
 const t = (key: string, options?: Record<string, unknown>) => i18n.t(key, options) as string;
 
-async function openEstimate() {
-  const user = userEvent.setup();
+function renderCreateSpace() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
@@ -22,6 +21,11 @@ async function openEstimate() {
       </MemoryRouter>
     </QueryClientProvider>
   );
+}
+
+async function openEstimate() {
+  const user = userEvent.setup();
+  renderCreateSpace();
   await act(async () => {});
   // Pasted, not typed: a keystroke re-renders the whole form, which a busy machine cannot do 35 times in time.
   await user.click(screen.getByPlaceholderText('https://github.com/org/repo.git'));
@@ -30,6 +34,19 @@ async function openEstimate() {
   return user;
 }
 
+async function openUploadEstimate() {
+  const user = userEvent.setup();
+  renderCreateSpace();
+  await act(async () => {});
+  await user.click(screen.getByRole('radio', { name: /Upload zip/ }));
+  await user.click(screen.getByPlaceholderText('my-service'));
+  await user.paste('billing');
+  await user.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, new File(['zip'], 'billing.zip'));
+  await user.click(screen.getByRole('button', { name: t('createSpace.continue') }));
+  return user;
+}
+
+const warning = () => screen.findByText(t('estimate.unavailable'));
 const confirmButton = () => screen.getByRole('button', { name: t('estimate.confirm') });
 const dialog = () => screen.getByRole('dialog', { name: t('estimate.title') });
 const isDialogOpen = () => !/awsui_hidden/.test(dialog().className);
@@ -108,7 +125,7 @@ describe('the estimate step', () => {
     expect(
       await screen.findByText(t('estimate.failed', { error: 'The repository could not be cloned.' }))
     ).toBeInTheDocument();
-    expect(confirmButton()).toBeDisabled();
+    expect(confirmButton()).toBeEnabled();
     await user.click(screen.getByRole('button', { name: t('estimate.retry') }));
     expect(api.startEstimate).toHaveBeenCalledTimes(2);
   });
@@ -156,5 +173,115 @@ describe('the estimate beside the real usage', () => {
     expect(rows[0]).toHaveTextContent('39,600');
     expect(rows[1]).toHaveTextContent(t('spaceDetail.tokenOp.space_creation'));
     expect(screen.getByText(t('components.totalsText', { input: '100', output: '10', thinking: '', total: '110' }))).toBeInTheDocument();
+  });
+});
+
+describe('creating without an estimate', () => {
+  beforeEach(() => {
+    vi.spyOn(api, 'getEstimateUploadUrl').mockResolvedValue({
+      estimate_id: 'estimate-1',
+      upload_url: 'https://s3.example.com/estimate',
+      expires_in: 3600,
+    });
+    vi.spyOn(api, 'getUploadUrl').mockResolvedValue({
+      space_id: 'upload-1',
+      upload_url: 'https://s3.example.com/space',
+      s3_key: 'uploads/upload-1.zip',
+      expires_in: 3600,
+    });
+    vi.spyOn(api, 'uploadZipToS3').mockResolvedValue(undefined);
+    vi.spyOn(api, 'startUploadAnalysis').mockResolvedValue({});
+  });
+
+  const failedJob = { estimate_id: 'estimate-1', state: 'failed' as const, result: null, error: 'No disk.' };
+
+  it.each([
+    ['the estimate request', () => vi.mocked(api.startEstimate).mockRejectedValue(new Error('No disk.'))],
+    ['the polling', () => vi.mocked(api.getEstimate).mockRejectedValue(new Error('No disk.'))],
+    ['the estimate job', () => vi.mocked(api.getEstimate).mockResolvedValue(failedJob)],
+  ])('warns with the reason and waits for confirmation when %s fails', async (_stage, breakIt) => {
+    breakIt();
+    const user = await openEstimate();
+
+    expect(await warning()).toBeInTheDocument();
+    expect(screen.getByText(t('estimate.failed', { error: 'No disk.' }))).toBeInTheDocument();
+    expect(screen.getByText(t('estimate.createWithout'))).toBeInTheDocument();
+    expect(api.createSpace).not.toHaveBeenCalled();
+    await user.click(confirmButton());
+
+    expect(api.createSpace).toHaveBeenCalledWith(expect.objectContaining({ estimate_id: undefined }));
+  });
+
+  it('lets a busy server be skipped', async () => {
+    vi.mocked(api.startEstimate).mockRejectedValue(new ApiError(429, { detail: 'full' }));
+    const user = await openEstimate();
+    await warning();
+    await user.click(confirmButton());
+
+    expect(api.createSpace).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the refusal of the Git host visible, from the estimate and from the creation', async () => {
+    const refusal = new ApiError(400, { detail: "Host is not in the allowed Git hosts list." });
+    vi.mocked(api.startEstimate).mockRejectedValue(refusal);
+    vi.mocked(api.createSpace).mockRejectedValue(refusal);
+    const user = await openEstimate();
+    await warning();
+    expect(dialog().textContent).toContain(t('createSpace.errHostNotPermitted'));
+    await user.click(confirmButton());
+
+    const flashed = `${t('createSpace.failedToStart')} ${t('createSpace.errHostNotPermitted')}`;
+    expect(await screen.findByText(flashed, { exact: false })).toBeInTheDocument();
+    expect(isDialogOpen()).toBe(false);
+  });
+
+  it.each([
+    ['the upload URL', () => vi.mocked(api.getEstimateUploadUrl).mockRejectedValue(new Error('No disk.'))],
+    ['the upload', () => vi.mocked(api.uploadZipToS3).mockRejectedValueOnce(new Error('No disk.'))],
+    ['the estimate request', () => vi.mocked(api.startEstimate).mockRejectedValue(new Error('No disk.'))],
+    ['the estimate job', () => vi.mocked(api.getEstimate).mockResolvedValue(failedJob)],
+  ])('sends the zip to the space itself when %s of an upload fails', async (_stage, breakIt) => {
+    breakIt();
+    const user = await openUploadEstimate();
+    expect(await warning()).toBeInTheDocument();
+    expect(screen.getByText(t('estimate.failed', { error: 'No disk.' }))).toBeInTheDocument();
+    expect(api.getUploadUrl).not.toHaveBeenCalled();
+    await user.click(confirmButton());
+
+    expect(api.uploadZipToS3).toHaveBeenLastCalledWith('https://s3.example.com/space', expect.any(File));
+    expect(api.startUploadAnalysis).toHaveBeenCalledWith(
+      expect.objectContaining({ space_id: 'upload-1', estimate_id: undefined })
+    );
+  });
+
+  it('shows why an upload could not be created without an estimate', async () => {
+    vi.mocked(api.getEstimateUploadUrl).mockRejectedValue(new Error('No disk.'));
+    vi.mocked(api.getUploadUrl).mockRejectedValue(new Error('Uploads are refused.'));
+    const user = await openUploadEstimate();
+    await warning();
+    await user.click(confirmButton());
+
+    expect(
+      await screen.findByText(`${t('createSpace.failedToUpload')} Uploads are refused.`)
+    ).toBeInTheDocument();
+  });
+
+  it('estimates again on retry after a failed upload', async () => {
+    vi.mocked(api.uploadZipToS3).mockRejectedValueOnce(new Error('No disk.'));
+    const user = await openUploadEstimate();
+    await warning();
+    await user.click(screen.getByRole('button', { name: t('estimate.retry') }));
+
+    expect(await screen.findByText('1.25 USD')).toBeInTheDocument();
+  });
+
+  it.each(['ja', 'ko'])('has no raw keys in %s', async (language) => {
+    await i18n.changeLanguage(language);
+    vi.mocked(api.startEstimate).mockRejectedValue(new Error('No disk.'));
+    await openEstimate();
+
+    expect(await warning()).toBeInTheDocument();
+    expect(t('estimate.unavailable')).not.toBe(i18n.getFixedT('en')('estimate.unavailable'));
+    expect(dialog().textContent).not.toMatch(/estimate\./);
   });
 });
