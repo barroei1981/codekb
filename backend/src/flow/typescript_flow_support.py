@@ -30,6 +30,7 @@ assignment-based mechanism.
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from ..core.models import Component
+from .flow_language import flow_language
 
 NodeTextFn = Callable[[Any], str]
 
@@ -172,7 +173,7 @@ def extract_typescript_field_assignments(
         targets = [
             comp
             for comp in methods_by_class_suffix.get(type_name, ())
-            if comp.language in ("typescript", "javascript")
+            if flow_language(comp.language) in ("typescript", "javascript")
         ]
         local_targets = [comp for comp in targets if comp.file_path == file_component.file_path]
         if local_targets:
@@ -185,7 +186,7 @@ def extract_typescript_field_assignments(
             continue
         for caller in methods_by_class_suffix.get(declaring_class, ()):
             if (
-                caller.language not in ("typescript", "javascript")
+                flow_language(caller.language) not in ("typescript", "javascript")
                 or caller.file_path != file_component.file_path
             ):
                 continue

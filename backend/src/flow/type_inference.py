@@ -19,6 +19,7 @@ from .dart_flow_support import (
     extract_dart_parameter_types,
     get_dart_parameter_names,
 )
+from .flow_language import flow_language
 from .go_flow_support import (
     extract_go_assignment_type,
     extract_go_parameter_types,
@@ -73,6 +74,7 @@ def extract_local_variable_types(
     component_id: str,
 ) -> Dict[str, str]:
     """Extract variable->type mappings from assignments and parameters in function scope."""
+    language = flow_language(language)
     var_types = {}
 
     # First, add inferred parameter types from call sites (inter-procedural)
@@ -360,6 +362,7 @@ def get_parameter_names(
     analyzer: "FlowAnalyzer", root_node: Any, function_start_line: int, language: str
 ) -> List[str]:
     """Extract parameter names from function definition in order."""
+    language = flow_language(language)
     param_names = []
 
     if language == "python":

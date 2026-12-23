@@ -16,6 +16,7 @@ from .csharp_flow_support import (
     extract_csharp_extension_receiver_type,
 )
 from .dart_type_flow_support import extract_dart_field_assignments
+from .flow_language import flow_language
 from .java_flow_support import extract_java_field_assignments
 from .python_flow_support import extract_instance_assignments
 from .ruby_flow_support import extract_ruby_instance_assignments
@@ -391,7 +392,7 @@ def add_instance_attribute_mappings(
                 logger.debug(f"Failed to map Dart field types in {comp.file_path}: {e}")
             continue
 
-        if comp.language in ("typescript", "javascript"):
+        if flow_language(comp.language) in ("typescript", "javascript"):
             # Once per file: a TS field is typed at class level (a field
             # definition or a constructor parameter property), with no
             # per-method involvement — the same shape as Dart.

@@ -6,6 +6,7 @@ from ..core.logging_utils import get_logger
 from ..core.models import Component
 from ..parsers.base_parser import TextReferences
 from .cloudformation_flow_support import resolve_reference
+from .flow_language import flow_language
 from .type_inference import (
     extract_argument_types_at_call,
     extract_local_variable_types,
@@ -171,7 +172,7 @@ def process_call_node(
             analyzer._store_dart_named_param_types(node, target_id, local_var_types)
 
     # Handle React hooks
-    if language in ("typescript", "javascript") and call_name in [
+    if flow_language(language) in ("typescript", "javascript") and call_name in [
         "useCallback",
         "useMemo",
         "useEffect",
