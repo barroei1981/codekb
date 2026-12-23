@@ -283,7 +283,15 @@ class SpaceRuns:
         # Drop the legacy single-run field if a prior (old-code) refresh left it.
         initial_status.pop("refresh_pipeline_steps", None)
         # A retry clears the earlier run's error, stop and resume records; this run writes its own.
-        for earlier_run_field in ("error", "stop_reason", "stopped_at", "resumed", "resumed_at"):
+        for earlier_run_field in (
+            "error",
+            "stop_reason",
+            "stopped_at",
+            "failure_reason",
+            "resume_pending",
+            "resumed",
+            "resumed_at",
+        ):
             initial_status.pop(earlier_run_field, None)
         if actor:
             initial_status["refresh_actor"] = actor

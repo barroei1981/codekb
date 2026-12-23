@@ -217,6 +217,8 @@ def test_refresh_from_stopped_allowed_and_clears_the_stop_record(service, monkey
             "error": "[refresh] merge: stopped by user",
             "stop_reason": "stopped",
             "stopped_at": "2026-01-01T00:00:00+00:00",
+            "failure_reason": "shutdown",
+            "resume_pending": True,
             "git_url": support.GIT_URL,
             "git_commit_hash": "old",
         },
@@ -228,7 +230,8 @@ def test_refresh_from_stopped_allowed_and_clears_the_stop_record(service, monkey
 
     status = read_status(service, space_id)
     assert status["status"] == "REFRESHING"
-    assert not {"error", "stop_reason", "stopped_at"} & set(status)
+    cleared = {"error", "stop_reason", "stopped_at", "failure_reason", "resume_pending"}
+    assert not cleared & set(status)
     wait_until(lambda: service.space_lock.peek(space_id) is None, "the lock is released")
 
 
@@ -667,7 +670,7 @@ def test_stop_first_analysis_ends_failed_stopped(service, git_remote, safe_point
 
     assert status["status"] == "FAILED"
     assert status["error"] == "Analysis stopped by user."
-    assert status["stop_reason"] == "stopped"
+    assert status["stop_reason"] == status["failure_reason"] == "stopped"
     assert status["git_url"] == support.GIT_URL
     assert not source_dir.exists()
 

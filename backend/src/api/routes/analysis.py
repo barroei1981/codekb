@@ -6,6 +6,8 @@ GET    /spaces/{id}/knowledge-base       — get raw knowledge base JSON
 GET    /spaces/{id}/overview/{doc_key}   — get a Space Overview markdown document
 """
 
+import asyncio
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
@@ -22,7 +24,7 @@ from ...service.errors import SpaceLockUnavailableError
 from ..audit_changes import audited_change
 from ..auth import get_current_user, require_current_user
 from ..error_bodies import space_busy_response
-from ..gates import gate_read, gate_write
+from ..gates import can_write_space, gate_read, gate_write
 
 router = APIRouter()
 
@@ -126,6 +128,13 @@ class AnalysisStatus(BaseModel):
     refresh_errors: list[str] | None = None
     # None when no operation holds the space.
     lock: SpaceLockView | None = None
+    # Why a run ended or was interrupted, and whether it resumes; absent when neither applies.
+    stop_reason: str | None = None
+    failure_reason: str | None = None
+    resume_pending: bool | None = None
+    resumed: bool | None = None
+    # A display hint for the UI; every change route still authorizes on its own.
+    can_change: bool | None = None
     refresh_schedule: dict | None = None
     # The model the space chose for its summaries; None means the deployment default.
     model_id: str | None = None
@@ -160,7 +169,9 @@ async def get_analysis_status(
     """Get the current analysis pipeline status for a space."""
     require_current_user(request)
     codekb_service = CodeKBService.instance()
-    return codekb_service.get_analysis_status(space_id)
+    status = codekb_service.get_analysis_status(space_id)
+    can_change = await asyncio.to_thread(can_write_space, space_id, request)
+    return {**status, "can_change": can_change}
 
 
 @router.get("/{space_id}/knowledge-base")

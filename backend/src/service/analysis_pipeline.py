@@ -251,10 +251,13 @@ class AnalysisPipeline:
         ctx.statistics = (self._facade._read_status(space_id) or {})["statistics"]
         return ctx
 
-    def end_stopped(self, space_id: str, **extra_fields: str) -> None:
+    def end_stopped(self, space_id: str) -> None:
         """Write the terminal status of an analysis a user stopped."""
         self._end_failed(
-            space_id, STOPPED_ANALYSIS_ERROR, stop_reason=STOPPED_REASON, **extra_fields
+            space_id,
+            STOPPED_ANALYSIS_ERROR,
+            stop_reason=STOPPED_REASON,
+            failure_reason=STOPPED_REASON,
         )
 
     def _end_failed(self, space_id: str, error: str, **extra_fields: str) -> None:
