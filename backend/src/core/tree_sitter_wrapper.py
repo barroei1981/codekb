@@ -9,139 +9,11 @@ from pathlib import Path
 from typing import Dict, Any, Set, Optional
 import re
 
-try:
-    from tree_sitter import Language, Parser
-    import tree_sitter_python
-
-    try:
-        import tree_sitter_typescript
-
-        TYPESCRIPT_AVAILABLE = True
-    except ImportError:
-        tree_sitter_typescript = None
-        TYPESCRIPT_AVAILABLE = False
-    try:
-        import tree_sitter_javascript
-
-        JAVASCRIPT_AVAILABLE = True
-    except ImportError:
-        tree_sitter_javascript = None
-        JAVASCRIPT_AVAILABLE = False
-    try:
-        import tree_sitter_java
-
-        JAVA_AVAILABLE = True
-    except ImportError:
-        tree_sitter_java = None
-        JAVA_AVAILABLE = False
-    try:
-        import tree_sitter_kotlin
-
-        KOTLIN_AVAILABLE = True
-    except ImportError:
-        tree_sitter_kotlin = None
-        KOTLIN_AVAILABLE = False
-    try:
-        import tree_sitter_go
-
-        GO_AVAILABLE = True
-    except ImportError:
-        tree_sitter_go = None
-        GO_AVAILABLE = False
-    try:
-        import tree_sitter_c_sharp
-
-        CSHARP_AVAILABLE = True
-    except ImportError:
-        tree_sitter_c_sharp = None
-        CSHARP_AVAILABLE = False
-    try:
-        import tree_sitter_rust
-
-        RUST_AVAILABLE = True
-    except ImportError:
-        tree_sitter_rust = None
-        RUST_AVAILABLE = False
-    try:
-        import tree_sitter_cpp
-
-        CPP_AVAILABLE = True
-    except ImportError:
-        tree_sitter_cpp = None
-        CPP_AVAILABLE = False
-    try:
-        import tree_sitter_c
-
-        C_AVAILABLE = True
-    except ImportError:
-        tree_sitter_c = None
-        C_AVAILABLE = False
-    try:
-        import tree_sitter_php
-
-        PHP_AVAILABLE = True
-    except ImportError:
-        tree_sitter_php = None
-        PHP_AVAILABLE = False
-    try:
-        import tree_sitter_ruby
-
-        RUBY_AVAILABLE = True
-    except ImportError:
-        tree_sitter_ruby = None
-        RUBY_AVAILABLE = False
-    try:
-        import tree_sitter_hcl
-
-        HCL_AVAILABLE = True
-    except ImportError:
-        tree_sitter_hcl = None
-        HCL_AVAILABLE = False
-    try:
-        import tree_sitter_dart
-
-        DART_AVAILABLE = True
-    except ImportError:
-        tree_sitter_dart = None
-        DART_AVAILABLE = False
-    TREE_SITTER_AVAILABLE = True
-except ImportError as e:
-    TREE_SITTER_AVAILABLE = False
-    tree_sitter_python = None
-    tree_sitter_typescript = None
-    tree_sitter_javascript = None
-    tree_sitter_java = None
-    tree_sitter_kotlin = None
-    tree_sitter_go = None
-    tree_sitter_c_sharp = None
-    tree_sitter_rust = None
-    tree_sitter_php = None
-    tree_sitter_ruby = None
-    tree_sitter_hcl = None
-    tree_sitter_cpp = None
-    tree_sitter_c = None
-    tree_sitter_dart = None
-    TYPESCRIPT_AVAILABLE = False
-    JAVASCRIPT_AVAILABLE = False
-    JAVA_AVAILABLE = False
-    KOTLIN_AVAILABLE = False
-    GO_AVAILABLE = False
-    CSHARP_AVAILABLE = False
-    RUST_AVAILABLE = False
-    PHP_AVAILABLE = False
-    RUBY_AVAILABLE = False
-    HCL_AVAILABLE = False
-    CPP_AVAILABLE = False
-    C_AVAILABLE = False
-    DART_AVAILABLE = False
-    Language = None
-    Parser = None
-    import logging as _logging
-
-    _logging.getLogger(__name__).warning(f"Tree-sitter not available: {e}")
+from tree_sitter import Parser
 
 from .models import ParseDiagnostic, ParseDiagnosticKind, ParseResult, IdScheme, DEFAULT_SCHEME
 from .config import get_config, get_positive_int
+from .grammar_loading import GRAMMARS, grammar_version, load_grammars
 from .logging_utils import get_logger, ErrorContext, ParseError
 from ..parsers import ParserFactory, BaseLanguageParser
 
@@ -284,9 +156,6 @@ class TreeSitterWrapper:
         if self._initialized:
             return
 
-        if not TREE_SITTER_AVAILABLE:
-            raise ImportError("Tree-sitter libraries not available. Install tree-sitter-python.")
-
         self.parsers: Dict[str, Any] = {}
         self.language_parsers: Dict[str, BaseLanguageParser] = {}
         self.supported_languages = get_config("analysis.supported_languages", {})
@@ -298,172 +167,22 @@ class TreeSitterWrapper:
         """Initialize Tree-sitter parsers for supported languages."""
         logger.info("Initializing Tree-sitter parsers")
 
-        # Initialize Python parser
-        if "python" in self.supported_languages:
+        for language, grammar in load_grammars(self.supported_languages).items():
             try:
-                python_language = Language(tree_sitter_python.language())
-                python_parser = Parser(python_language)
-                self.parsers["python"] = python_parser
-                self.language_parsers["python"] = ParserFactory.create_parser("python")
-                logger.debug("Initialized Python parser successfully")
+                parser = Parser(grammar)
+                self.language_parsers[language] = ParserFactory.create_parser(language)
+                self.parsers[language] = parser
+                logger.debug(f"Initialized {language} parser successfully")
             except Exception as e:
-                logger.error(f"Failed to initialize Python parser: {e}")
-                raise ImportError(f"Could not initialize Python parser: {e}")
-
-        # Initialize TypeScript parser
-        if "typescript" in self.supported_languages and TYPESCRIPT_AVAILABLE:
-            try:
-                ts_language = Language(tree_sitter_typescript.language_typescript())
-                ts_parser = Parser(ts_language)
-                self.parsers["typescript"] = ts_parser
-                self.language_parsers["typescript"] = ParserFactory.create_parser("typescript")
-                logger.debug("Initialized TypeScript parser successfully")
-            except Exception as e:
-                logger.error(f"Failed to initialize TypeScript parser: {e}")
-
-        # Initialize JavaScript parser
-        if "javascript" in self.supported_languages and JAVASCRIPT_AVAILABLE:
-            try:
-                js_language = Language(tree_sitter_javascript.language())
-                js_parser = Parser(js_language)
-                self.parsers["javascript"] = js_parser
-                self.language_parsers["javascript"] = ParserFactory.create_parser("javascript")
-                logger.debug("Initialized JavaScript parser successfully")
-            except Exception as e:
-                logger.error(f"Failed to initialize JavaScript parser: {e}")
-
-        # Initialize Java parser
-        if "java" in self.supported_languages and JAVA_AVAILABLE:
-            try:
-                java_language = Language(tree_sitter_java.language())
-                java_parser = Parser(java_language)
-                self.parsers["java"] = java_parser
-                self.language_parsers["java"] = ParserFactory.create_parser("java")
-                logger.debug("Initialized Java parser successfully")
-            except Exception as e:
-                logger.error(f"Failed to initialize Java parser: {e}")
-
-        # Initialize Kotlin parser
-        if "kotlin" in self.supported_languages and KOTLIN_AVAILABLE:
-            try:
-                kotlin_language = Language(tree_sitter_kotlin.language())
-                kotlin_parser = Parser(kotlin_language)
-                self.parsers["kotlin"] = kotlin_parser
-                self.language_parsers["kotlin"] = ParserFactory.create_parser("kotlin")
-                logger.debug("Initialized Kotlin parser successfully")
-            except Exception as e:
-                logger.error(f"Failed to initialize Kotlin parser: {e}")
-
-        # Initialize Go parser
-        if "go" in self.supported_languages and GO_AVAILABLE:
-            try:
-                go_language = Language(tree_sitter_go.language())
-                go_parser = Parser(go_language)
-                self.parsers["go"] = go_parser
-                self.language_parsers["go"] = ParserFactory.create_parser("go")
-                logger.debug("Initialized Go parser successfully")
-            except Exception as e:
-                logger.error(f"Failed to initialize Go parser: {e}")
-
-        # Initialize C# parser
-        if "csharp" in self.supported_languages and CSHARP_AVAILABLE:
-            try:
-                csharp_language = Language(tree_sitter_c_sharp.language())
-                csharp_parser = Parser(csharp_language)
-                self.parsers["csharp"] = csharp_parser
-                self.language_parsers["csharp"] = ParserFactory.create_parser("csharp")
-                logger.debug("Initialized C# parser successfully")
-            except Exception as e:
-                logger.error(f"Failed to initialize C# parser: {e}")
-
-        # Initialize Rust parser
-        if "rust" in self.supported_languages and RUST_AVAILABLE:
-            try:
-                rust_language = Language(tree_sitter_rust.language())
-                rust_parser = Parser(rust_language)
-                self.parsers["rust"] = rust_parser
-                self.language_parsers["rust"] = ParserFactory.create_parser("rust")
-                logger.debug("Initialized Rust parser successfully")
-            except Exception as e:
-                logger.error(f"Failed to initialize Rust parser: {e}")
-
-        # Initialize C++ parser
-        if "cpp" in self.supported_languages and CPP_AVAILABLE:
-            try:
-                cpp_language = Language(tree_sitter_cpp.language())
-                cpp_parser = Parser(cpp_language)
-                self.parsers["cpp"] = cpp_parser
-                self.language_parsers["cpp"] = ParserFactory.create_parser("cpp")
-                logger.debug("Initialized C++ parser successfully")
-            except Exception as e:
-                logger.error(f"Failed to initialize C++ parser: {e}")
-
-        # Initialize C parser (uses the C grammar; shares the C/C++ parser class)
-        if "c" in self.supported_languages and C_AVAILABLE:
-            try:
-                c_language = Language(tree_sitter_c.language())
-                c_parser = Parser(c_language)
-                self.parsers["c"] = c_parser
-                self.language_parsers["c"] = ParserFactory.create_parser("c")
-                logger.debug("Initialized C parser successfully")
-            except Exception as e:
-                logger.error(f"Failed to initialize C parser: {e}")
-
-        # Initialize PHP parser
-        if "php" in self.supported_languages and PHP_AVAILABLE:
-            try:
-                php_language = Language(tree_sitter_php.language_php())
-                php_parser = Parser(php_language)
-                self.parsers["php"] = php_parser
-                self.language_parsers["php"] = ParserFactory.create_parser("php")
-                logger.debug("Initialized PHP parser successfully")
-            except Exception as e:
-                logger.error(f"Failed to initialize PHP parser: {e}")
-
-        # Initialize Ruby parser
-        if "ruby" in self.supported_languages and RUBY_AVAILABLE:
-            try:
-                ruby_language = Language(tree_sitter_ruby.language())
-                ruby_parser = Parser(ruby_language)
-                self.parsers["ruby"] = ruby_parser
-                self.language_parsers["ruby"] = ParserFactory.create_parser("ruby")
-                logger.debug("Initialized Ruby parser successfully")
-            except Exception as e:
-                logger.error(f"Failed to initialize Ruby parser: {e}")
-
-        # Initialize Terraform (HCL) parser
-        if "terraform" in self.supported_languages and HCL_AVAILABLE:
-            try:
-                hcl_language = Language(tree_sitter_hcl.language())
-                hcl_parser = Parser(hcl_language)
-                self.parsers["terraform"] = hcl_parser
-                self.language_parsers["terraform"] = ParserFactory.create_parser("terraform")
-                logger.debug("Initialized Terraform parser successfully")
-            except Exception as e:
-                logger.error(f"Failed to initialize Terraform parser: {e}")
-
-        # The PyPI grammar lags the language: it cannot parse Dart 3.13
-        # declaring constructors. Those declarations are refused by the
-        # name-trust check rather than mis-named. See docs/languages.md.
-        if "dart" in self.supported_languages and DART_AVAILABLE:
-            try:
-                dart_language = Language(tree_sitter_dart.language())
-                dart_parser = Parser(dart_language)
-                self.parsers["dart"] = dart_parser
-                self.language_parsers["dart"] = ParserFactory.create_parser("dart")
-                logger.debug("Initialized Dart parser successfully")
-            except Exception as e:
-                # Logged, never raised: only Python is load-bearing here, and a
-                # missing or broken Dart grammar must leave .dart files reported
-                # as skipped rather than failing the run.
-                logger.error(f"Failed to initialize Dart parser: {e}")
+                logger.error(f"Failed to initialize {language} parser: {e}")
+                if GRAMMARS[language].required:
+                    raise ImportError(f"Could not initialize {language} parser: {e}")
 
         if not self.parsers:
             raise ImportError("No Tree-sitter parsers could be initialized")
 
-        # Configured but not loaded. Nothing else reports this: the language's
-        # block is guarded by its availability flag and the scanner then narrows
-        # to the loaded set, so a missing grammar reaches a green build silently.
+        # Configured but not loaded. The scanner narrows to the loaded set, so
+        # without this a missing grammar reaches a green build silently.
         unloaded = sorted(set(self.supported_languages) - set(self.parsers))
         if unloaded:
             logger.warning(
@@ -568,10 +287,8 @@ class TreeSitterWrapper:
                 parse_errors=parse_errors,
                 syntax_tree=root_node,
                 metadata={
-                    "parser_version": getattr(tree_sitter_python, "__version__", "unknown")
-                    if language == "python"
-                    else getattr(tree_sitter_typescript, "__version__", "unknown")
-                    if language == "typescript" and TYPESCRIPT_AVAILABLE
+                    "parser_version": grammar_version(language)
+                    if language in ("python", "typescript")
                     else "unknown",
                     "source_size": len(source_code),
                     "node_count": node_count,

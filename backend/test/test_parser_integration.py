@@ -20,6 +20,7 @@ used today).
 from pathlib import Path
 from typing import Any, Dict, List
 
+import sys
 import pytest
 import tree_sitter_java as tsjava
 import tree_sitter_javascript as tsjavascript
@@ -2617,7 +2618,7 @@ class TestDartGrammarUnavailableBranches:
             tsw.TreeSitterWrapper._initialized = saved_initialized
 
     def test_a_broken_grammar_leaves_the_run_alive_with_no_dart_parser(self, monkeypatch):
-        """The ``except Exception`` arm of the Dart initialisation block: the wrapper
+        """A grammar that fails to build: the wrapper
         still constructs and still serves every other language, with ``dart`` simply
         absent from ``parsers``.
         """
@@ -2627,8 +2628,7 @@ class TestDartGrammarUnavailableBranches:
             def language(self):
                 raise RuntimeError("simulated broken Dart grammar")
 
-        monkeypatch.setattr(tsw, "tree_sitter_dart", _BrokenGrammar(), raising=False)
-        monkeypatch.setattr(tsw, "DART_AVAILABLE", True, raising=False)
+        monkeypatch.setitem(sys.modules, "tree_sitter_dart", _BrokenGrammar())
 
         wrapper = tsw.TreeSitterWrapper()
 
@@ -2640,12 +2640,10 @@ class TestDartGrammarUnavailableBranches:
         assert "dart" in wrapper.supported_languages
 
     def test_an_absent_grammar_leaves_the_run_alive_with_no_dart_parser(self, monkeypatch):
-        """The import-failure arm sets ``DART_AVAILABLE`` false, so driving the flag
-        drives the same outcome without having to unimport a loaded module.
-        """
+        """A ``None`` module entry makes the import fail as an absent package does."""
         from src.core import tree_sitter_wrapper as tsw
 
-        monkeypatch.setattr(tsw, "DART_AVAILABLE", False, raising=False)
+        monkeypatch.setitem(sys.modules, "tree_sitter_dart", None)
 
         wrapper = tsw.TreeSitterWrapper()
 

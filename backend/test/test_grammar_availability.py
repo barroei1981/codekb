@@ -5,13 +5,14 @@ the parsers ``TreeSitterWrapper`` actually loaded, so three separate defects in
 the vendored Dart grammar's build were silent: a missing grammar is caught by
 design, and ``CodeAnalyzer`` narrows the scanner to the loaded languages, so the
 affected files were reported as an unsupported-language skip. The suite shared
-the blind spot — the Dart tests carry ``skipif(not DART_AVAILABLE)`` and went
+the blind spot — the Dart tests carry ``skipif`` on the Dart package and went
 quietly yellow. The first test here is deliberately unguarded by that flag.
 """
 
 from __future__ import annotations
 
 import logging
+import sys
 
 import pytest
 
@@ -59,11 +60,10 @@ def test_every_configured_language_has_a_loaded_parser() -> None:
 def test_a_configured_language_with_no_parser_is_warned_about(
     isolated_wrapper, caplog, monkeypatch
 ) -> None:
-    """Each language's initialisation block is skipped by its own availability flag
-    without comment, and the closing INFO line reports only what loaded. Driving
-    ``DART_AVAILABLE`` false reproduces that without unimporting a loaded module.
+    """A missing grammar package leaves its language out; a ``None`` module entry
+    makes the import fail as an absent package does.
     """
-    monkeypatch.setattr(tsw, "DART_AVAILABLE", False, raising=False)
+    monkeypatch.setitem(sys.modules, "tree_sitter_dart", None)
 
     with caplog.at_level(logging.WARNING, logger=tsw.__name__):
         wrapper = isolated_wrapper()
