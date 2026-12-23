@@ -261,6 +261,20 @@ describe('the token usage of a stopped answer', () => {
     expect(apiMock.getChat).toHaveBeenCalledWith('c5');
   });
 
+  it('is not taken from a record written while the answer was still running', async () => {
+    const running = { ...stoppedChat, pending: true, token_usage: { totals: { input: 1, output: 1, total: 2 } } };
+    apiMock.getChat.mockResolvedValueOnce(running).mockResolvedValue(stoppedChat);
+    hangingReply('The ledger starts in', 'c5');
+    const user = renderChat();
+    await chooseAllSpaces(user);
+    await ask(user, 'where is billing');
+    await screen.findByText('The ledger starts in');
+    await user.click(stopButton()!);
+
+    expect(await screen.findByText(estimateNote(), {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(apiMock.getChat).toHaveBeenCalledTimes(2);
+  });
+
   it.each(['en', 'ja', 'ko'])('is shown when the chat is reopened, in %s', async (language) => {
     await i18n.changeLanguage(language);
     apiMock.listChats.mockResolvedValue([summary('c5', 'where is billing', '2026-03-02T10:00:00Z', true)]);

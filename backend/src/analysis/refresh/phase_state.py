@@ -212,6 +212,17 @@ def restore_if_completed(phase: str, ctx: RefreshContext) -> bool:
     return True
 
 
+def usage_before_run(ctx: RefreshContext) -> dict[str, Any]:
+    """The space_refresh token record as it was before this run, which the run adds itself to.
+
+    A resumed run's status already holds part of its own usage; its checkpoint does not.
+    """
+    earlier = ctx._resume.checkpoint.prior_usage if ctx._resume is not None else None
+    if earlier is not None:
+        return earlier
+    return (ctx.prior_status.get("token_usage") or {}).get("space_refresh") or {}
+
+
 def begin_resumed_run(ctx: RefreshContext) -> None:
     """Continue the interrupted run's checkpoint and flag the lock this run was handed."""
     resume = ctx._resume
@@ -257,6 +268,7 @@ def _new_checkpoint(ctx: RefreshContext, run_id: str) -> RefreshCheckpoint:
         refresh_actor_sub=ctx._refresh_actor_sub,
         prior_state=ctx.prior_status.get("status") or "READY",
         prior_vector_count=ctx.prior_status.get("vector_count"),
+        prior_usage=usage_before_run(ctx),
         started_at=now,
         updated_at=now,
     )

@@ -32,6 +32,18 @@ if TYPE_CHECKING:
 logger = get_logger(__name__)
 
 STOPPED_ANALYSIS_ERROR = "Analysis stopped by user."
+# The order the stages of a first analysis are listed in its token record.
+USAGE_STAGES = ("summarization", "business_context", "earlier")
+
+
+def _summarizer_part(summarizer: Any) -> dict[str, Any]:
+    """The summarizer's tokens and settings so far, as a part for ``operation_usage``."""
+    return {
+        "token_usage": summarizer.token_usage.to_dict(),
+        "llm_workload": workload_record(
+            summarizer._llm, summarizer.token_usage, summarizer._bedrock_region
+        ),
+    }
 
 
 def _checkpoint(control: "RunControl | None", safe_point: str) -> None:
@@ -141,9 +153,8 @@ class AnalysisPipeline:
                     spent_usage=spent_usage,
                 )
 
-            if summarize and summary_stats is None:
-                # A failed summarization returns no stats to take its tokens from.
-                self._record_usage(space_id, spent_usage)
+            # The finished record: a failed summarization returns no stats to take it from.
+            self._record_usage(space_id, spent_usage)
 
             # Step 5: Save & finalize
             _checkpoint(control, "finalize")
@@ -192,13 +203,15 @@ class AnalysisPipeline:
         ) -> None:
             if step_status == "in_progress":
                 self._facade._update_pipeline_status(space_id, "ANALYZING", "analyze", "completed")
-            extra = {"business_context": business_context} if business_context else None
+            extra = {"business_context": business_context} if business_context else {}
+            if step_status != "in_progress":
+                extra.update(self._usage_fields(space_id, spent_usage))
             self._facade._update_pipeline_status(
                 space_id,
                 "ANALYZING",
                 "business_context",
                 step_status,
-                extra=extra,
+                extra=extra or None,
             )
             if step_status == "completed":
                 recorder.business_context_completed()
@@ -276,13 +289,28 @@ class AnalysisPipeline:
 
     def _usage_fields(self, space_id: str, spent_usage: dict[str, Any]) -> dict[str, Any]:
         """The status fields that record the tokens a first analysis spent; empty for none."""
-        creation_usage = operation_usage(spent_usage.values())
+        creation_usage = operation_usage(
+            spent_usage[stage] for stage in USAGE_STAGES if stage in spent_usage
+        )
         if not creation_usage:
             return {}
         creation_usage["generated_at"] = datetime.now(timezone.utc).isoformat()
         existing = self._facade._read_status(space_id) or {}
         recorded = existing.get("token_usage") or {}
-        return {"token_usage": {**recorded, "space_creation": creation_usage}}
+        return {
+            "token_usage": {**recorded, "space_creation": creation_usage},
+            # By stage, so that a run resumed after a kill keeps what it cannot repeat.
+            "usage_stages": dict(spent_usage),
+        }
+
+    def _running_usage(
+        self, space_id: str, summarizer: Any, spent_usage: dict[str, Any] | None
+    ) -> dict[str, Any]:
+        """The usage fields to write with a progress report, so a killed run keeps them."""
+        if spent_usage is None or summarizer.token_usage.is_empty():
+            return {}
+        spent_usage["summarization"] = _summarizer_part(summarizer)
+        return self._usage_fields(space_id, spent_usage)
 
     def _record_usage(self, space_id: str, spent_usage: dict[str, Any]) -> None:
         fields = self._usage_fields(space_id, spent_usage)
@@ -348,6 +376,7 @@ class AnalysisPipeline:
                     "summarize",
                     "in_progress",
                     extra={
+                        **self._running_usage(space_id, summarizer, spent_usage),
                         "summarize_total": total,
                         "summarize_done": done,
                         "summarize_percent": pct,
@@ -371,12 +400,7 @@ class AnalysisPipeline:
                 )
             finally:
                 if spent_usage is not None:
-                    spent_usage["summarization"] = {
-                        "token_usage": summarizer.token_usage.to_dict(),
-                        "llm_workload": workload_record(
-                            summarizer._llm, summarizer.token_usage, summarizer._bedrock_region
-                        ),
-                    }
+                    spent_usage["summarization"] = _summarizer_part(summarizer)
             if resume is not None:
                 count_earlier_batches(summary_stats, resume)
             stopped_early = summary_stats.get("stopped_early")

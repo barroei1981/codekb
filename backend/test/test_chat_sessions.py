@@ -414,3 +414,15 @@ def test_a_chat_saved_before_totals_starts_from_its_last_answer(sessions, subjec
 
     totals = sessions.get_chat(subject, chat_id)["usage_total"]["totals"]
     assert totals == {"input": 11, "output": 3, "total": 14}
+
+
+def test_usage_of_an_answer_that_never_ended_is_added_by_the_next_one(sessions, subject):
+    chat_id = answer_with(sessions, subject, None, usage_of("model-one", 10, 2))
+    sessions.save_pending_usage(subject, chat_id, turn(), "dead", usage_of("model-one", 40, 4))
+
+    running = sessions.get_chat(subject, chat_id)
+    assert running["pending"] is True and running["usage_total"]["totals"]["total"] == 56
+    answer_with(sessions, subject, chat_id, usage_of("model-one", 1, 1))
+
+    ended = sessions.get_chat(subject, chat_id)
+    assert ended["pending"] is False and ended["usage_total"]["totals"]["total"] == 58

@@ -559,7 +559,8 @@ async def stream_agent_query(
     events = agent.stream_async(message)
     try:
         async for event in events:
-            usage.observe(event)
+            if spent := usage.observe(event):
+                yield f"event: usage\ndata: {json.dumps({'token_usage': spent})}\n\n"
             event_type = event.get("type")
 
             # ── Tool use streaming: accumulate tool info ──

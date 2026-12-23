@@ -7,6 +7,7 @@ saved history is the history of the request plus the user message and the final 
 from __future__ import annotations
 
 import asyncio
+import functools
 import json
 import logging
 import uuid
@@ -102,6 +103,7 @@ class ChatSessions:
         token_usage: dict[str, Any] | None,
         new_chat_id: str | None = None,
         failed: bool = False,
+        answer_id: str | None = None,
     ) -> str:
         """Save the conversation after an answer and return the chat id.
 
@@ -123,6 +125,11 @@ class ChatSessions:
             }
         else:
             chat = self.require_owned(subject, chat_id)
+        # A chat saved before totals were kept has only its last answer's usage.
+        total = chat.get("usage_total", chat.get("token_usage"))
+        pending = chat.pop("pending_usage", None)
+        if pending and pending["answer_id"] != answer_id:
+            total = _added_usage(total, pending["usage"])
         chat.update(
             model_id=request.model_id,
             mode=request.mode,
@@ -132,8 +139,7 @@ class ChatSessions:
             stopped=stopped,
             failed=failed,
             token_usage=token_usage,
-            # A chat saved before totals were kept has only its last answer's usage.
-            usage_total=_added_usage(chat.get("usage_total", chat.get("token_usage")), token_usage),
+            usage_total=_added_usage(total, token_usage),
         )
         size = self._store.put(subject, chat)
         logger.info(
@@ -142,9 +148,37 @@ class ChatSessions:
         )
         return chat["chat_id"]
 
+    def save_pending_usage(
+        self,
+        subject: str,
+        chat_id: str,
+        request: ChatTurn,
+        answer_id: str,
+        token_usage: dict[str, Any],
+        is_new_chat: bool = False,
+    ) -> None:
+        """Keep what a running answer has used, in case its end is never saved.
+
+        A new chat is created for it, holding the question and no answer yet.
+        """
+        if is_new_chat and self._store.get(subject, chat_id) is None:
+            self.save_answer(subject, None, request, "", True, None, chat_id)
+        chat = self.require_owned(subject, chat_id)
+        pending = chat.get("pending_usage")
+        if pending and pending["answer_id"] != answer_id:
+            chat["usage_total"] = _added_usage(chat.get("usage_total"), pending["usage"])
+        chat["pending_usage"] = {"answer_id": answer_id, "usage": token_usage}
+        self._store.put(subject, chat)
+
     def get_chat(self, subject: str, chat_id: str) -> dict[str, Any]:
         chat = self.require_owned(subject, chat_id)
-        return {
+        if pending := chat.get("pending_usage"):
+            chat = {
+                **chat,
+                "token_usage": chat.get("token_usage") or pending["usage"],
+                "usage_total": _added_usage(chat.get("usage_total"), pending["usage"]),
+            }
+        answer = {
             key: chat.get(key)
             for key in (
                 "chat_id",
@@ -161,6 +195,8 @@ class ChatSessions:
                 "space_ids",
             )
         }
+        # True while an answer is being written, and for good if its process was killed.
+        return {**answer, "pending": "pending_usage" in chat}
 
     def list_chats(self, subject: str) -> list[dict[str, Any]]:
         if not self.enabled:
@@ -208,11 +244,36 @@ def _save_stopped_answer(
     answer_text: str,
     token_usage: dict[str, Any] | None,
     new_chat_id: str | None,
+    answer_id: str,
 ) -> None:
     try:
-        sessions.save_answer(subject, chat_id, turn, answer_text, True, token_usage, new_chat_id)
+        sessions.save_answer(
+            subject,
+            chat_id,
+            turn,
+            answer_text,
+            True,
+            token_usage,
+            new_chat_id,
+            answer_id=answer_id,
+        )
     except (ConditionalStoreError, ChatNotFoundError):
         logger.error("chat not saved", extra={"chat_id": chat_id}, exc_info=True)
+
+
+def _save_pending_usage(
+    sessions: ChatSessions,
+    subject: str,
+    chat_id: str,
+    turn: ChatTurn,
+    answer_id: str,
+    token_usage: dict[str, Any],
+    is_new_chat: bool,
+) -> None:
+    try:
+        sessions.save_pending_usage(subject, chat_id, turn, answer_id, token_usage, is_new_chat)
+    except (ConditionalStoreError, ChatNotFoundError):
+        logger.error("chat usage not saved", extra={"chat_id": chat_id}, exc_info=True)
 
 
 async def persist_chat_stream(
@@ -230,14 +291,32 @@ async def persist_chat_stream(
     saves the chat too, marked failed, and gains ``chat_id``; one without saves nothing. A client
     that goes away before either gets the text streamed so far saved, marked stopped. A new
     chat's id is sent first, in a chat event, because such a client never sees a done event.
+    A usage event, sent after each tool cycle, is saved at once: a killed process saves no end.
     """
     new_chat_id = None if chat_id else uuid.uuid4().hex
     answer_parts: list[str] = []
     answer_ended = False
+    answer_id = uuid.uuid4().hex
+    loop = asyncio.get_running_loop()
+    pending_save: asyncio.Future[None] | None = None
     try:
         if new_chat_id:
             yield f"event: chat\ndata: {json.dumps({'chat_id': new_chat_id})}\n\n"
         async for event in events:
+            if spent := _payload_of("usage", event):
+                pending_save = loop.run_in_executor(
+                    None,
+                    _save_pending_usage,
+                    sessions,
+                    subject,
+                    chat_id or new_chat_id,
+                    turn,
+                    answer_id,
+                    spent["token_usage"],
+                    chat_id is None,
+                )
+                # Shielded: a stop now must not lose track of a write that goes on.
+                await asyncio.shield(pending_save)
             payload = _payload_of("done", event)
             if payload is None:
                 text = _payload_of("text", event)
@@ -259,6 +338,7 @@ async def persist_chat_stream(
                         failure["token_usage"],
                         new_chat_id,
                         True,
+                        answer_id,
                     )
                 except (ConditionalStoreError, ChatNotFoundError):
                     logger.error("chat not saved", extra={"chat_id": chat_id}, exc_info=True)
@@ -276,6 +356,7 @@ async def persist_chat_stream(
                     False,
                     payload.get("token_usage"),
                     new_chat_id,
+                    answer_id=answer_id,
                 )
             except (ConditionalStoreError, ChatNotFoundError):
                 logger.error("chat not saved", extra={"chat_id": chat_id}, exc_info=True)
@@ -287,8 +368,8 @@ async def persist_chat_stream(
         if not answer_ended:
             answer_text = "".join(answer_parts)
             token_usage = stopped_usage()
-            # Not awaited: an await in a cancelled task can be cancelled again.
-            asyncio.get_running_loop().run_in_executor(
+            save = functools.partial(
+                loop.run_in_executor,
                 None,
                 _save_stopped_answer,
                 sessions,
@@ -298,7 +379,14 @@ async def persist_chat_stream(
                 answer_text,
                 token_usage,
                 new_chat_id,
+                answer_id,
             )
+            # Not awaited: an await in a cancelled task can be cancelled again. It follows a
+            # usage write still under way, which would otherwise overwrite it.
+            if pending_save is not None and not pending_save.done():
+                pending_save.add_done_callback(lambda _: save())
+            else:
+                save()
             logger.info(
                 "chat stream stopped by client",
                 extra={"chat_id": chat_id or new_chat_id, "partial_chars": len(answer_text)},
