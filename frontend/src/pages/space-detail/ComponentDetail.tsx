@@ -33,6 +33,9 @@ export function ComponentDetail({ component, flowData, depsData, loading, flowLo
   // the lookup key everywhere; only the rendered label changes.
   const flowDisplayNames: Record<string, string> = flowData?.display_names ?? {};
   const depsDisplayNames: Record<string, string> = depsData?.display_names ?? {};
+  const ambiguousDependencies = new Set<string>(depsData?.ambiguous_dependencies);
+  const sharedNameMark = (ambiguous: boolean) => (ambiguous ? ` (${t("spaceDetail.sharedName")})` : "");
+  const inferredNote = <Box color="text-body-secondary" fontSize="body-s">{t("spaceDetail.inferredLinks")}</Box>;
 
   return (
     <Container header={<Header variant="h2" actions={
@@ -68,20 +71,23 @@ export function ComponentDetail({ component, flowData, depsData, loading, flowLo
         )}
         {flowData && (
           <ExpandableSection headerText={t("spaceDetail.executionFlow", { count: flowData.flow_steps?.length ?? 0 })} defaultExpanded>
+            {inferredNote}
             <div style={{ maxHeight: "400px", overflow: "auto", background: "#0f1b2a", borderRadius: "8px", padding: "16px" }}>
               <pre style={{ margin: 0, color: "#d1d5db", fontSize: "13px", fontFamily: "'Amazon Ember Mono', monospace" }}>
-                {flowData.flow_steps?.map((s: any, i: number) => `${"  ".repeat(s.depth ?? 0)}${i + 1}. ${flowDisplayNames[s.caller] ?? s.caller} → ${flowDisplayNames[s.component] ?? s.component}`).join("\n") || t("spaceDetail.noFlowSteps")}
+                {flowData.flow_steps?.map((s: any, i: number) => `${"  ".repeat(s.depth ?? 0)}${i + 1}. ${flowDisplayNames[s.caller] ?? s.caller} → ${flowDisplayNames[s.component] ?? s.component}${sharedNameMark(s.name_ambiguous)}`).join("\n") || t("spaceDetail.noFlowSteps")}
               </pre>
             </div>
           </ExpandableSection>
         )}
         {depsData && (
           <ExpandableSection headerText={t("spaceDetail.dependencies")} defaultExpanded>
+            {inferredNote}
+            {depsData.name_ambiguous && <StatusIndicator type="warning">{t("spaceDetail.sharedNameCallers")}</StatusIndicator>}
             <ColumnLayout columns={2}>
               <div>
                 <Box variant="awsui-key-label">{t("spaceDetail.directDependencies", { count: directDependencies.length })}</Box>
                 <SpaceBetween size="xxs">
-                  {directDependencies.map((d: string) => <Box key={d} variant="code" fontSize="body-s">{depsDisplayNames[d] ?? d}</Box>)}
+                  {directDependencies.map((d: string) => <Box key={d} variant="code" fontSize="body-s">{(depsDisplayNames[d] ?? d) + sharedNameMark(ambiguousDependencies.has(d))}</Box>)}
                   {directDependencies.length === 0 && <Box color="text-body-secondary">{t("spaceDetail.none")}</Box>}
                 </SpaceBetween>
               </div>

@@ -23,6 +23,7 @@ from .errors import SpaceNotFoundError
 from .insight_documents import DocumentQueries
 from .insight_reachability import ReachabilityQueries
 from .insight_shared import (
+    INFERRED_NOTE,
     LINK_BASIS,
     components_by_path,
     components_with_shared_names,
@@ -38,7 +39,7 @@ logger = get_logger(__name__)
 SCHEMA_VERSION = 1
 MAX_DIFF_BYTES = 2 * 1024 * 1024
 LIMITATIONS = (
-    "Every link is inferred from names in the source; none was observed at run time.",
+    INFERRED_NOTE,
     "Calls made by reflection, dynamic dispatch, callbacks, events, configuration or over the "
     "network are not followed, so an empty result does not prove that nothing is affected.",
     "Only calls written in functions and methods are followed.",

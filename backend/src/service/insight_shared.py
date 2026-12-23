@@ -1,6 +1,6 @@
 """What the insight queries share: where components live and which names are not unique."""
 
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -9,6 +9,7 @@ from ..core.models import SPACE_SEP, Component, ComponentType, derive_display_na
 from ..flow.flow_language import split_by_language_family
 
 LINK_BASIS = "inferred_from_source_names"
+INFERRED_NOTE = "Every link is inferred from names in the source; none was observed at run time."
 _CALLABLE_TYPES = (ComponentType.FUNCTION, ComponentType.METHOD)
 
 
@@ -62,3 +63,51 @@ def display_name(component: Component) -> str:
         parent_component=component.parent_component,
         accessor_kind=component.attributes.accessor_kind,
     )
+
+
+def label_flow(context: AnalysisContext, flow: dict) -> dict:
+    """The flow with its link basis, each step marked when its callee's name is shared."""
+    shared = components_with_shared_names(context)
+    steps = [
+        {**step, "name_ambiguous": step["component"] in shared} for step in flow["flow_steps"]
+    ]
+    return {**flow, "link_basis": LINK_BASIS, "flow_steps": steps}
+
+
+def label_dependencies(context: AnalysisContext, dependencies: dict) -> dict:
+    """The dependencies with their link basis and the ones reached through a shared name.
+
+    ``name_ambiguous`` is about the component itself: its callers may be missing or wrong.
+    """
+    shared = components_with_shared_names(context)
+    component_id = dependencies["component"]
+    reached = {component_id: False}
+    queue = deque([component_id])
+    while queue:
+        caller = queue.popleft()
+        for callee in context.flow_analyzer.callees_of(caller):
+            if callee not in reached:
+                reached[callee] = reached[caller] or callee in shared
+                queue.append(callee)
+    return {
+        **dependencies,
+        "link_basis": LINK_BASIS,
+        "name_ambiguous": component_id in shared,
+        "ambiguous_dependencies": [
+            callee for callee, through_shared in reached.items() if through_shared
+        ],
+    }
+
+
+def label_call_graph(context: AnalysisContext, graph: dict) -> dict:
+    """The call graph with its link basis, each node marked when its name is shared."""
+    shared = components_with_shared_names(context)
+
+    def marked(node: dict, is_root: bool) -> dict:
+        return {
+            **node,
+            "name_ambiguous": not is_root and node["id"] in shared,
+            "calls": [marked(child, False) for child in node.get("calls", [])],
+        }
+
+    return {**marked(graph, True), "link_basis": LINK_BASIS}

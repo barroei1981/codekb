@@ -43,9 +43,10 @@ GOLDEN RULES
 - Start from meaning, not keywords: `get_component_from_description` is the entry point.
 - Combine signals: semantic search gives RECALL (finds implicit/dynamic usages); the
   static call graph gives PRECISION (confirms real edges). Use both — never one alone.
-- For impact analysis, call `show_dependencies` with raw_output=true. The default
-  (human-readable) output omits the INCOMING "dependents" — the callers you need for
-  ripple analysis. raw_output=true returns both directions.
+- For impact analysis, call `impact_of_change` with the edit sites (and the diff when you
+  have one). It walks the callers, shows the path to each and lists what it did not examine.
+- Every call link, from any tool, is inferred from names in the source; none is proven.
+  Report links marked as resting on a shared name as unconfirmed.
 - Verify before you act: read a candidate's source (`show_component` /
   `get_call_graph_with_source`) and confirm it matches the change intent before
   accepting it as an edit site. This is the precision gate.
@@ -68,10 +69,9 @@ Phase 1 — Localize (recall first, then precision).
      file:line edit sites.
 
 Phase 2 — Ripple / impact (recall-critical).
-  1. For each confirmed edit site, `show_dependencies` (raw_output=true) and walk the
-     INCOMING "dependents" side. Recurse transitively (breadth-first) to build the
-     blast radius; use `trace_flow` / `get_call_graph_with_source` to see how change
-     propagates.
+  1. Pass the confirmed edit sites to `impact_of_change`. It returns direct and indirect
+     callers with the path to each. Read its "not examined" part, and use `trace_flow` /
+     `get_call_graph_with_source` to see how change propagates.
   2. CROSS-REPO: dependents are computed per-space, so a single call does NOT cross
      repository boundaries. For each other space in the hyperspace, (a) re-run
      `get_component_from_description` for usages that are not static call edges — API
