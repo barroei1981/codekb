@@ -16,6 +16,7 @@ from datetime import datetime
 from typing import Any, Final
 
 from ..core.config import get_positive_int, require_config
+from ..core.token_usage import TokenUsage
 from ..persistence.chat_store import SCHEMA_VERSION, ChatStore, is_valid_chat_id
 from ..persistence.conditional_store import ConditionalObjectStore, ConditionalStoreError
 from ..persistence.knowledge_base_manager import KnowledgeBaseManager
@@ -129,6 +130,8 @@ class ChatSessions:
             history=history,
             stopped=stopped,
             token_usage=token_usage,
+            # A chat saved before totals were kept has only its last answer's usage.
+            usage_total=_added_usage(chat.get("usage_total", chat.get("token_usage")), token_usage),
         )
         size = self._store.put(subject, chat)
         logger.info(
@@ -140,7 +143,7 @@ class ChatSessions:
     def get_chat(self, subject: str, chat_id: str) -> dict[str, Any]:
         chat = self.require_owned(subject, chat_id)
         return {
-            key: chat[key]
+            key: chat.get(key)
             for key in (
                 "chat_id",
                 "title",
@@ -150,6 +153,7 @@ class ChatSessions:
                 "history",
                 "stopped",
                 "token_usage",
+                "usage_total",
                 "mode",
                 "space_ids",
             )
@@ -167,6 +171,22 @@ class ChatSessions:
     def delete_chat(self, subject: str, chat_id: str) -> None:
         self.require_owned(subject, chat_id)
         self._store.delete(subject, chat_id)
+
+
+def _added_usage(
+    total: dict[str, Any] | None, answer: dict[str, Any] | None
+) -> dict[str, Any] | None:
+    """A chat's usage with one more answer in it; the estimated part is added up too."""
+    if not answer:
+        return total
+    record = TokenUsage.from_dict(total).merge(TokenUsage.from_dict(answer)).to_dict()
+    estimates = [usage.get("estimated", {}) for usage in (total or {}, answer)]
+    if any(estimates):
+        record["estimated"] = {
+            side: sum(estimate.get(side, 0) for estimate in estimates)
+            for side in ("input", "output")
+        }
+    return record
 
 
 def _payload_of(name: str, event: str) -> dict[str, Any] | None:
