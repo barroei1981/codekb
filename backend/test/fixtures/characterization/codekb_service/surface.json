@@ -30,7 +30,7 @@
     "lookup_repo_visibility": "(git_url: str, actor_sub: str | None) -> str",
     "overview_generation_enabled": "() -> bool",
     "resolve_git_auth": "(git_url: str, actor_sub: str | None) -> tuple[str | None, str | None]",
-    "safe_extract_zip": "(zf: zipfile.ZipFile, dest: Path, max_extract_bytes: int) -> None",
+    "safe_extract_zip": "(zf: zipfile.ZipFile, dest: Path, max_extract_bytes: int) -> list[SkippedLink]",
     "validate_git_host": "(host: str) -> str",
     "validate_git_url": "(git_url: str) -> str",
     "zip_upload_enabled": "() -> bool"

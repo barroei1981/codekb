@@ -7,6 +7,7 @@ extraction behind. The limit itself is derived by the service from the
 configured compressed-upload cap (fail-closed if unconfigured).
 """
 
+import stat
 import zipfile
 from unittest.mock import patch
 
@@ -14,6 +15,7 @@ import pytest
 
 from src.service.codekb_service import CodeKBService, safe_extract_zip
 from src.service.upload_intake import UploadIntake
+from src.service.zip_extraction import extract_zip_flattening_single_root
 
 _10_MIB = 10 * 1024 * 1024
 
@@ -86,3 +88,92 @@ class TestMaxUploadBytes:
         with patch("src.service.upload_intake.get_config", return_value=500):
             expected = 500 * 1024 * 1024 * CodeKBService._MAX_DECOMPRESSION_RATIO
             assert codekb_service._max_extract_bytes() == expected
+
+
+def _make_link_zip(path, files, links, root=""):
+    with zipfile.ZipFile(path, "w") as zf:
+        for name, data in files:
+            zf.writestr(root + name, data)
+        for name, target in links:
+            info = zipfile.ZipInfo(root + name)
+            info.create_system = 3
+            info.external_attr = (stat.S_IFLNK | 0o777) << 16
+            zf.writestr(info, target)
+    return path
+
+
+def _extract(src, dest):
+    with zipfile.ZipFile(src) as zf:
+        return {link.path: link.reason for link in safe_extract_zip(zf, dest, _10_MIB)}
+
+
+class TestZipLinkMembers:
+    def test_zip_symlink_member_inside_archive_aliased(self, tmp_path):
+        src = _make_link_zip(
+            tmp_path / "in.zip",
+            [("pkg/real.py", "x = 1\n")],
+            [("alias.py", "pkg/real.py"), ("pkg/again.py", "../alias.py"), ("copy", "pkg")],
+        )
+        links = _extract(src, tmp_path / "out")
+        assert links == {"alias.py": "alias", "pkg/again.py": "alias", "copy": "alias"}
+        assert sorted(p.name for p in (tmp_path / "out").rglob("*")) == ["pkg", "real.py"]
+
+    def test_zip_symlink_member_outside_skipped(self, tmp_path):
+        src = _make_link_zip(
+            tmp_path / "out.zip",
+            [("a.py", "x = 1\n")],
+            [
+                ("absolute", "/etc/passwd"),
+                ("escape", "../../secret"),
+                ("through", "escape/x"),
+                ("drive", "C:\\secret"),
+                ("missing", "nowhere.py"),
+                ("long", "a" * 2000),
+                ("one", "two"),
+                ("two", "one"),
+                ("dir/up", ".."),
+            ],
+        )
+        assert _extract(src, tmp_path / "out") == {
+            "absolute": "outside_root",
+            "escape": "outside_root",
+            "through": "outside_root",
+            "drive": "outside_root",
+            "missing": "broken",
+            "long": "broken",
+            "one": "loop",
+            "two": "loop",
+            "dir/up": "loop",
+        }
+
+    def test_zip_link_never_materialised(self, tmp_path):
+        src = _make_link_zip(
+            tmp_path / "l.zip", [("a.py", "x")], [("b.py", "a.py"), ("c", "/etc")]
+        )
+        _extract(src, tmp_path / "out")
+        assert [p.name for p in (tmp_path / "out").iterdir()] == ["a.py"]
+
+    def test_zip_links_past_the_limit_are_reported(self, tmp_path, monkeypatch):
+        monkeypatch.setattr("src.service.zip_extraction.require_config", lambda key: 1)
+        src = _make_link_zip(tmp_path / "many.zip", [("a.py", "x")], [("b", "a.py"), ("c", "a.py")])
+        assert _extract(src, tmp_path / "out") == {"b": "alias", "c": "too_many_links"}
+
+    def test_special_member_still_rejected(self, tmp_path):
+        info = zipfile.ZipInfo("pipe")
+        info.external_attr = (stat.S_IFIFO | 0o666) << 16
+        with zipfile.ZipFile(tmp_path / "pipe.zip", "w") as zf:
+            zf.writestr(info, b"")
+        with pytest.raises(ValueError, match="unsupported member type"):
+            _extract(tmp_path / "pipe.zip", tmp_path / "out")
+
+    def test_link_member_name_cannot_escape(self, tmp_path):
+        src = _make_link_zip(tmp_path / "n.zip", [], [("../evil", "a")])
+        with pytest.raises(ValueError, match="path traversal"):
+            _extract(src, tmp_path / "out")
+
+    def test_flattened_root_is_removed_from_link_paths(self, tmp_path):
+        src = _make_link_zip(
+            tmp_path / "r.zip", [("a.py", "x")], [("b.py", "a.py")], root="repo-main/"
+        )
+        links = extract_zip_flattening_single_root(src, tmp_path / "out", _10_MIB)
+        assert [(link.path, link.target) for link in links] == [("b.py", "a.py")]

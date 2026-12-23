@@ -10,6 +10,7 @@ from ..flow.flow_analyzer import FlowAnalyzer
 from .business_relevance_analyzer import BusinessRelevanceAnalyzer
 from .repo_business_context_extractor import RepoBusinessContextExtractor
 from ..persistence.knowledge_base_manager import KnowledgeBaseManager
+from ..core.link_resolver import SkippedLink
 from ..core.codekb_ignore import ignore_set_for_space, ignore_status_fields
 from ..core.models import KnowledgeBase, ComponentType
 from ..core.logging_utils import get_logger
@@ -129,6 +130,7 @@ class AnalysisOrchestrator:
         on_business_context_status: Callable[[str, dict[str, Any] | None], None] | None = None,
         persisted_source_root: Path | None = None,
         prior_business_context: dict[str, Any] | None = None,
+        extracted_links: list[dict[str, str]] | None = None,
     ) -> AnalysisContext:
         """Analyze new space and initialize all components.
 
@@ -153,6 +155,7 @@ class AnalysisOrchestrator:
                 directory outlives the run. Callers whose analysed directory is a
                 disposable working tree should pass the location the source is
                 served from instead.
+            extracted_links: Links the zip extraction left out, for the analysis report
 
         Returns:
             AnalysisContext with initialized components
@@ -184,6 +187,10 @@ class AnalysisOrchestrator:
             SimpleBusinessBehaviorAnalyzer() if business_behavior_enabled else None
         )
         analyzer = CodeAnalyzer(catalog, exclude_patterns=ignore_set_for_space({}, directory))
+        if extracted_links:
+            analyzer._file_scanner.report_extracted_links(
+                [SkippedLink(**link) for link in extracted_links]
+            )
 
         logger.info(f"[analyze_space] Analyzing directory: {directory}")
         t0 = time.perf_counter()

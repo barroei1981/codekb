@@ -6,6 +6,7 @@ import tarfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from ...core.link_resolver import is_unsafe_link_member
 from ...core.codekb_ignore import ignore_status_fields
 from ...core.logging_utils import get_logger
 from ...core.models import ChangeType
@@ -108,7 +109,9 @@ def step_stage_kb(ctx: RefreshContext) -> None:
             tar.add(
                 clone_dir,
                 arcname=".",
-                filter=lambda ti: None if ctx._is_git_dir_member(ti.name) else ti,
+                filter=lambda ti: None
+                if ctx._is_git_dir_member(ti.name) or is_unsafe_link_member(clone_dir, ti)
+                else ti,
             )
         source_archive_bytes = archive_path.read_bytes()
     except Exception as exc:

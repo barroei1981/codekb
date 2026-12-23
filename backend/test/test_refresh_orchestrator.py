@@ -9,6 +9,7 @@ Four refresh cases (unchanged, grown, no record, shrunken set), plus the
 guardrail and failed-swap paths where nothing may be recorded as upgraded.
 """
 
+import os
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -16,6 +17,7 @@ import pytest
 
 from src.analysis.errors import RefreshFailed
 from src.analysis.refresh_orchestrator import RefreshOrchestrator
+from src.service.source_archive import extract_source_archive
 from src.core.models import (
     ChangeType,
     Component,
@@ -570,3 +572,22 @@ def test_stage_kb_replaces_unusable_prior_diagnostic_metadata(clone):
 
     assert prior_kb.analysis_metadata["parse_failure_summary"]["files_reported"] == 1
     assert prior_kb.analysis_metadata["parse_failure_reports"] == []
+
+
+def test_stage_kb_leaves_unsafe_links_out_of_the_source_archive(clone, tmp_path):
+    os.symlink("/etc/passwd", clone / "leak.java")
+    prior_kb = _prior_kb(_comp("space::Service.f", "src/Service.java", "java"))
+    orch = _orchestrator({LANGUAGE_SET_FIELD: ["java"]}, prior_kb)
+    orch._clone_dir = clone
+    orch._prior_kb = prior_kb
+    orch._file_changes = [FileChange("src/Service.java", ChangeType.MODIFIED)]
+    orch.codekb_service._is_git_dir_member = lambda name: False
+    orch._step_parse_changed()
+
+    orch._step_stage_kb()
+
+    archive = tmp_path / "staged.tar.gz"
+    archive.write_bytes(orch.kb_manager._write_staging_kb.call_args.args[2])
+    extract_source_archive(archive, tmp_path / "restored")
+    assert not (tmp_path / "restored" / "leak.java").is_symlink()
+    assert prior_kb.analysis_metadata["skipped_link_count"] == 1

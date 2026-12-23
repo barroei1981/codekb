@@ -238,3 +238,17 @@ class TestDeploymentOnlySelection:
             "keep/regular.py",
             "sub/toplevel_only/y.py",
         }
+
+
+def test_tree_without_links_unchanged(tree):
+    assert _scan(tree, ["node_modules/", "build/"]) == {
+        "app/main.py",
+        "app/static/js/app.py",
+        "app/static/js/lib.min.py",
+        "vendor/lib/thing.py",
+        "src/generated/models.py",
+        "src/handwritten/models.py",
+        "keep/regular.py",
+        "toplevel_only/x.py",
+        "sub/toplevel_only/y.py",
+    }

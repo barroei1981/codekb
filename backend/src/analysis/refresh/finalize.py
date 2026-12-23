@@ -188,6 +188,9 @@ def step_mark_overviews_stale(ctx: RefreshContext) -> None:
     )
     final_extra["token_usage"] = token_usage
     final_extra["bedrock_model"] = ctx.codekb_service._model_metadata(ctx._refresh_region)
+    link_count = prior_kb.analysis_metadata.get("skipped_link_count", 0)
+    if link_count or "skipped_link_count" in current:
+        final_extra["skipped_link_count"] = link_count
 
     ctx.codekb_service._update_pipeline_status(
         ctx.space_id,

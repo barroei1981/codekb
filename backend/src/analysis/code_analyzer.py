@@ -22,6 +22,7 @@ from ..core.models import (
     qualify,
 )
 from ..core.file_utils import FileScanner, IgnorePatternSet
+from ..core.link_resolver import skip_metadata
 from ..core.tree_sitter_wrapper import TreeSitterWrapper, tree_cache_key
 from ..core.logging_utils import get_logger, ErrorContext, AnalysisError
 from .dart_libraries import DartLibraryQualifier
@@ -580,7 +581,6 @@ class CodeAnalyzer:
                 component.parent_component = qualify(space_id, component.parent_component)
 
         # Create analysis metadata
-        skipped_files = dict(getattr(self._file_scanner, "skipped_files", {}) or {})
         self._failure_reports = _repo_relative_reports(analysis_results, source_directory)
         metadata = {
             "analysis_timestamp": datetime.now(timezone.utc).isoformat(),
@@ -591,8 +591,7 @@ class CodeAnalyzer:
             "languages_detected": self._get_detected_languages(analysis_results),
             "analysis_errors": self._collect_analysis_errors(analysis_results),
             "supported_languages": self.get_supported_languages(),
-            "skipped_files": skipped_files,
-            "skipped_file_count": sum(skipped_files.values()),
+            **skip_metadata(self._file_scanner),
             "unparsed_files": sorted(self._unparsed_files),
             **collect_parse_failure_metadata(self._failure_reports),
         }
@@ -612,7 +611,6 @@ class CodeAnalyzer:
 
     def _create_empty_knowledge_base(self, source_directory: Path, space_id: str) -> KnowledgeBase:
         """Create empty knowledge base when no files are found."""
-        skipped_files = dict(getattr(self._file_scanner, "skipped_files", {}) or {})
         metadata = {
             "analysis_timestamp": datetime.now(timezone.utc).isoformat(),
             "source_directory": str(source_directory),
@@ -621,8 +619,7 @@ class CodeAnalyzer:
             "languages_detected": [],
             "analysis_errors": [],
             "supported_languages": self.get_supported_languages(),
-            "skipped_files": skipped_files,
-            "skipped_file_count": sum(skipped_files.values()),
+            **skip_metadata(self._file_scanner),
             **collect_parse_failure_metadata([]),
         }
 
