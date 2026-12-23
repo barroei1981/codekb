@@ -13,7 +13,6 @@ from ..analysis.run_checkpoint import AnalysisResumeState
 from ..core.config import require_config
 from ..core.file_utils import discard_directory
 from ..core.logging_utils import get_logger
-from ..core.token_usage import operation_usage, workload_record
 from ..vector.summarizer_stop import STOPPED_REASON, end_summary_on_stop
 from .analysis_resume import (
     AnalysisCheckpointRecorder,
@@ -22,6 +21,13 @@ from .analysis_resume import (
     recorder_for_run,
     record_acquire,
     restore_earlier_summaries,
+)
+from .creation_usage import (
+    record_usage,
+    recorded_stages,
+    set_aside,
+    summarizer_part,
+    usage_fields,
 )
 from .errors import ServiceError
 
@@ -32,18 +38,6 @@ if TYPE_CHECKING:
 logger = get_logger(__name__)
 
 STOPPED_ANALYSIS_ERROR = "Analysis stopped by user."
-# The order the stages of a first analysis are listed in its token record.
-USAGE_STAGES = ("summarization", "business_context", "earlier")
-
-
-def _summarizer_part(summarizer: Any) -> dict[str, Any]:
-    """The summarizer's tokens and settings so far, as a part for ``operation_usage``."""
-    return {
-        "token_usage": summarizer.token_usage.to_dict(),
-        "llm_workload": workload_record(
-            summarizer._llm, summarizer.token_usage, summarizer._bedrock_region
-        ),
-    }
 
 
 def _checkpoint(control: "RunControl | None", safe_point: str) -> None:
@@ -106,9 +100,10 @@ class AnalysisPipeline:
         completed_phases = resume.checkpoint.completed_phases if resume is not None else []
         lease_lost = False
         # Tokens spent so far, by stage, for a run that a stop ends before it is finalized.
-        spent_usage: dict[str, Any] = {}
-        if resume is not None:
-            spent_usage["summarization"] = {"token_usage": resume.usage.to_dict()}
+        # An interrupted run left what it spent in the status record.
+        spent_usage: dict[str, Any] = recorded_stages(self._facade, space_id)
+        if "business_context" not in completed_phases:
+            set_aside(spent_usage, "business_context")
         try:
             # Step 1: Acquire source (git clone or zip extract)
             source_metadata = acquire_source()
@@ -154,7 +149,7 @@ class AnalysisPipeline:
                 )
 
             # The finished record: a failed summarization returns no stats to take it from.
-            self._record_usage(space_id, spent_usage)
+            record_usage(self._facade, space_id, spent_usage)
 
             # Step 5: Save & finalize
             _checkpoint(control, "finalize")
@@ -168,7 +163,7 @@ class AnalysisPipeline:
         except Exception as e:
             lease_lost = isinstance(e, LockLost)
             logger.error(f"[worker] Pipeline failed for {space_id}: {e}", exc_info=True)
-            self._end_failed(space_id, str(e), **self._usage_fields(space_id, spent_usage))
+            self._end_failed(space_id, str(e), **usage_fields(self._facade, space_id, spent_usage))
         finally:
             # A run that lost its lease leaves the checkpoint to the replica that took it over.
             if not lease_lost:
@@ -205,7 +200,7 @@ class AnalysisPipeline:
                 self._facade._update_pipeline_status(space_id, "ANALYZING", "analyze", "completed")
             extra = {"business_context": business_context} if business_context else {}
             if step_status != "in_progress":
-                extra.update(self._usage_fields(space_id, spent_usage))
+                extra.update(usage_fields(self._facade, space_id, spent_usage))
             self._facade._update_pipeline_status(
                 space_id,
                 "ANALYZING",
@@ -284,24 +279,8 @@ class AnalysisPipeline:
             STOPPED_ANALYSIS_ERROR,
             stop_reason=STOPPED_REASON,
             failure_reason=STOPPED_REASON,
-            **self._usage_fields(space_id, spent_usage or {}),
+            **usage_fields(self._facade, space_id, spent_usage or {}),
         )
-
-    def _usage_fields(self, space_id: str, spent_usage: dict[str, Any]) -> dict[str, Any]:
-        """The status fields that record the tokens a first analysis spent; empty for none."""
-        creation_usage = operation_usage(
-            spent_usage[stage] for stage in USAGE_STAGES if stage in spent_usage
-        )
-        if not creation_usage:
-            return {}
-        creation_usage["generated_at"] = datetime.now(timezone.utc).isoformat()
-        existing = self._facade._read_status(space_id) or {}
-        recorded = existing.get("token_usage") or {}
-        return {
-            "token_usage": {**recorded, "space_creation": creation_usage},
-            # By stage, so that a run resumed after a kill keeps what it cannot repeat.
-            "usage_stages": dict(spent_usage),
-        }
 
     def _running_usage(
         self, space_id: str, summarizer: Any, spent_usage: dict[str, Any] | None
@@ -309,14 +288,8 @@ class AnalysisPipeline:
         """The usage fields to write with a progress report, so a killed run keeps them."""
         if spent_usage is None or summarizer.token_usage.is_empty():
             return {}
-        spent_usage["summarization"] = _summarizer_part(summarizer)
-        return self._usage_fields(space_id, spent_usage)
-
-    def _record_usage(self, space_id: str, spent_usage: dict[str, Any]) -> None:
-        fields = self._usage_fields(space_id, spent_usage)
-        if fields:
-            status = self._facade._read_status(space_id) or {}
-            self._facade._write_status(space_id, {**status, **fields})
+        spent_usage["summarization"] = summarizer_part(summarizer)
+        return usage_fields(self._facade, space_id, spent_usage)
 
     def _end_failed(self, space_id: str, error: str, **extra_fields: Any) -> None:
         """Write the terminal FAILED status, keeping what the space already recorded."""
@@ -400,7 +373,7 @@ class AnalysisPipeline:
                 )
             finally:
                 if spent_usage is not None:
-                    spent_usage["summarization"] = _summarizer_part(summarizer)
+                    spent_usage["summarization"] = summarizer_part(summarizer)
             if resume is not None:
                 count_earlier_batches(summary_stats, resume)
             stopped_early = summary_stats.get("stopped_early")

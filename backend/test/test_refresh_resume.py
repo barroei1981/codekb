@@ -1147,3 +1147,39 @@ def test_a_killed_refresh_has_recorded_its_tokens_and_resuming_does_not_count_th
     resumed = service.read_status(space_id)["token_usage"]["space_refresh"]
     assert resumed["generation_count"] == 1
     assert resumed["cumulative"]["totals"] == spent
+
+
+def crash_during_summarization(service, space_id):
+    """A refresh killed between two batches: the batch records hold what was spent."""
+    prior_status = open_refresh_run(service, space_id)
+    lease = crash_refresh(service, space_id, prior_status, die_at="summarize", nth=3)
+    spent = CheckpointLoader(service.space_lock.store, space_id).load().usage.totals()
+    assert spent["total"] > 0
+    return lease, spent
+
+
+def test_a_refresh_resume_discarded_for_changed_code_still_counts_what_was_spent(
+    service, interrupted_space
+):
+    space_id, _ = interrupted_space
+    lease, spent = crash_during_summarization(service, space_id)
+
+    with patch("src.service.space_runs.code_fingerprint", return_value="other"):
+        resume_and_wait(service, space_id, lease)
+
+    record = service.read_status(space_id)["token_usage"]["space_refresh"]
+    rerun = record["recent"][-1]["totals"]["total"]
+    assert record["cumulative"]["totals"]["total"] == spent["total"] + rerun
+
+
+def test_switching_resume_off_keeps_the_tokens_of_the_interrupted_refresh(
+    service, interrupted_space
+):
+    space_id, _ = interrupted_space
+    _, spent = crash_during_summarization(service, space_id)
+
+    with patch("src.service.space_runs.require_config", return_value=False):
+        sweep_only(service, space_id)
+
+    record = service.read_status(space_id)["token_usage"]["space_refresh"]
+    assert record["cumulative"]["totals"] == spent
