@@ -75,6 +75,10 @@ class ChatSessions:
         )
 
     @property
+    def store(self) -> ChatStore:
+        return self._store
+
+    @property
     def enabled(self) -> bool:
         return bool(require_config("chats.enabled"))
 

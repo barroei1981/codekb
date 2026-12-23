@@ -5,13 +5,15 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Callable, Sequence
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from typing import TYPE_CHECKING, Protocol
 
 from ..persistence.conditional_store import ConditionalObjectStore
 from ..persistence.oauth_relay_store import OAuthRelayCleanup, OAuthRelayStore
-from ..core.config import require_config
+from ..core.config import get_positive_int, require_config
+from ..persistence.conditional_store import ConditionalStoreError
 from .refresh_schedules import scheduler_tick_for
+from .retention import retention_job_for, retention_run_time
 from .run_recovery import lease_sweeper_for
 from .space_lock import current_replica_id
 
@@ -82,10 +84,73 @@ def claim_daily(store: ConditionalObjectStore, job_name: str, day: date) -> bool
     return store.create_json(f"jobs/{job_name}/{day.isoformat()}.json", body) is not None
 
 
+class DailyOutcome(Protocol):
+    def to_json(self) -> dict[str, int]: ...
+
+
+class DailyJob:
+    """Runs work once a day on the one replica that claims the day, after run_at (UTC).
+
+    The claim object records how the run ended. A failed run is not retried the same day.
+    """
+
+    def __init__(
+        self,
+        name: str,
+        store: ConditionalObjectStore,
+        run_at: time,
+        work: Callable[[], DailyOutcome],
+        *,
+        clock: Callable[[], datetime],
+        interval_seconds: int,
+    ) -> None:
+        self.name = name
+        self.interval_seconds = interval_seconds
+        self._store = store
+        self._run_at = run_at
+        self._work = work
+        self._clock = clock
+        self._last_attempted_day: date | None = None
+
+    def run_once(self) -> None:
+        now = self._clock()
+        day = now.date()
+        if now.time() < self._run_at or day == self._last_attempted_day:
+            return
+        self._last_attempted_day = day
+        if not claim_daily(self._store, self.name, day):
+            return
+        try:
+            outcome = self._work()
+        except Exception:
+            self._record_state(day, {"state": "failed"})
+            raise
+        self._record_state(day, {"state": "completed", "result": outcome.to_json()})
+
+    def _record_state(self, day: date, fields: dict[str, object]) -> None:
+        key = f"jobs/{self.name}/{day.isoformat()}.json"
+        try:
+            claim = self._store.read_json(key)
+            if claim is not None:
+                self._store.replace_json(key, {**claim[0], **fields}, claim[1])
+        except ConditionalStoreError:
+            logger.warning("replica_jobs.record_failed job=%s", self.name, exc_info=True)
+
+
 def periodic_jobs(service: "CodeKBService") -> list[PeriodicJob]:
     """The jobs this replica runs on a timer."""
     jobs: list[PeriodicJob] = [lease_sweeper_for(service)]
     if require_config("coordination.scheduler.enabled"):
         jobs.append(scheduler_tick_for(service))
     jobs.append(OAuthRelayCleanup(OAuthRelayStore.from_config(service.kb_manager)))
+    jobs.append(
+        DailyJob(
+            "retention",
+            service.space_lock.store,
+            retention_run_time(),
+            retention_job_for(service).run_once,
+            clock=service.space_lock.now,
+            interval_seconds=get_positive_int("coordination.scheduler.tick_seconds"),
+        )
+    )
     return jobs

@@ -13,6 +13,10 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- Retention for the audit log and saved chats: a daily job, run by one replica at
+  `CODEKB_RETENTION_RUN_AT_UTC` (03:00 UTC by default), deletes audit days older than
+  `CODEKB_AUDIT_RETENTION_DAYS` (365) and chats not updated for `CODEKB_CHATS_RETENTION_DAYS` (90).
+  A value below 1 refuses startup.
 - Saved Agent Hopper chats: `POST /api/agent/chat/stream` takes an optional `chat_id`, saves the
   conversation when the answer ends and returns its `chat_id` in the `done` event.
   `GET /api/agent/chats`, `GET /api/agent/chats/{chat_id}` and `DELETE /api/agent/chats/{chat_id}`

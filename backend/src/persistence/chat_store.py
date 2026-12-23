@@ -88,6 +88,28 @@ class ChatStore:
             self._store.delete(key)
         return len(keys)
 
+    def delete_older_than(self, cutoff: datetime) -> tuple[int, int]:
+        """Delete every chat last updated before cutoff; returns how many were deleted and failed.
+
+        A chat modified after the cutoff cannot have been updated before it, so those are not read.
+        The salt is not under an owner prefix and is never listed.
+        """
+        expired: list[str] = []
+        unreadable = 0
+        for owner_prefix in self._store.list_child_prefixes(CHATS_PREFIX):
+            for key, modified in self._store.list_modified(owner_prefix, _MAX_KEYS_PER_OWNER):
+                if modified >= cutoff:
+                    continue
+                try:
+                    found = self._store.read_json(key)
+                except ConditionalStoreError:
+                    unreadable += 1
+                    continue
+                if found is not None and datetime.fromisoformat(found[0]["updated_at"]) < cutoff:
+                    expired.append(key)
+        refused = self._store.delete_keys(expired)
+        return len(expired) - len(refused), len(refused) + unreadable
+
     def _owner_prefix(self, subject: str) -> str:
         return f"{CHATS_PREFIX}{self.owner_key(subject)}/"
 

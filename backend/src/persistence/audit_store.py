@@ -2,7 +2,8 @@
 
 One object per entry under ``audit/{yyyy}/{mm}/{dd}/``, created with If-None-Match so an
 entry can never be replaced. The key carries a time and a random id and no identity (ADR-2).
-There is deliberately no update or delete here: only the retention job may remove entries.
+There is deliberately no update here, and a whole day is the only thing that can be deleted:
+only the retention job may remove entries.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from typing import Any, Final
 from .conditional_store import ConditionalObjectStore, ConditionalStoreError
 
 AUDIT_PREFIX: Final = "audit/"
+_MAX_ENTRIES_PER_DAY: Final = 10_000_000
 
 
 class AuditStore:
@@ -50,3 +52,30 @@ class AuditStore:
     def read(self, key: str) -> dict[str, Any] | None:
         stored = self._store.read_json(key)
         return None if stored is None else stored[0]
+
+    def days_before(self, cutoff: date) -> list[date]:
+        """The days that hold entries and fall before cutoff, oldest first."""
+        days: list[date] = []
+        for year_prefix in self._store.list_child_prefixes(AUDIT_PREFIX):
+            year = _last_segment(year_prefix)
+            if year > cutoff.year:
+                break
+            for month_prefix in self._store.list_child_prefixes(year_prefix):
+                month = _last_segment(month_prefix)
+                if (year, month) > (cutoff.year, cutoff.month):
+                    break
+                for day_prefix in self._store.list_child_prefixes(month_prefix):
+                    day = date(year, month, _last_segment(day_prefix))
+                    if day < cutoff:
+                        days.append(day)
+        return days
+
+    def delete_day(self, day: date) -> tuple[int, int]:
+        """Delete every entry of the day; returns how many were deleted and how many were refused."""
+        keys = self._store.list_keys(self.day_prefix(day), limit=_MAX_ENTRIES_PER_DAY)
+        refused = self._store.delete_keys(keys)
+        return len(keys) - len(refused), len(refused)
+
+
+def _last_segment(prefix: str) -> int:
+    return int(prefix.rstrip("/").rsplit("/", 1)[1])

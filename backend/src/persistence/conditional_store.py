@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+from datetime import datetime
 from typing import Any
 
 from botocore.exceptions import BotoCoreError, ClientError
@@ -20,6 +21,7 @@ logger = logging.getLogger(__name__)
 _LOST_RACE_CODES = frozenset({"PreconditionFailed", "ConditionalRequestConflict"})
 _MISSING_KEY_CODES = frozenset({"NoSuchKey", "404"})
 _LIST_PAGE_SIZE = 1000
+_DELETE_BATCH_SIZE = 1000
 
 
 class ConditionalStoreError(Exception):
@@ -123,20 +125,61 @@ class ConditionalObjectStore:
     def list_keys(
         self, prefix: str, start_after: str | None = None, limit: int = 1000
     ) -> list[str]:
-        """Up to ``limit`` keys under ``prefix`` in key order, after ``start_after`` if given."""
-        keys: list[str] = []
+        """Up to limit keys under prefix in key order, after start_after if given."""
+        return [entry["Key"] for entry in self._list_entries(prefix, start_after, limit)]
+
+    def list_modified(self, prefix: str, limit: int = 1000) -> list[tuple[str, datetime]]:
+        """Up to limit keys under prefix in key order, each with its last-modified time."""
+        return [
+            (entry["Key"], entry["LastModified"])
+            for entry in self._list_entries(prefix, None, limit)
+        ]
+
+    def list_child_prefixes(self, prefix: str) -> list[str]:
+        """The distinct next-level prefixes under prefix, each ending in /, in order."""
+        prefixes: list[str] = []
+        request: dict[str, Any] = {"Bucket": self._bucket, "Prefix": prefix, "Delimiter": "/"}
+        try:
+            while True:
+                response = self._s3.list_objects_v2(**request)
+                prefixes.extend(entry["Prefix"] for entry in response.get("CommonPrefixes", []))
+                if not response.get("IsTruncated"):
+                    return prefixes
+                request["ContinuationToken"] = response["NextContinuationToken"]
+        except (ClientError, BotoCoreError) as error:
+            raise ConditionalStoreError(f"list of {prefix} failed: {error}") from error
+
+    def delete_keys(self, keys: list[str]) -> list[str]:
+        """Delete the keys in batches of 1000 and return those S3 refused to delete."""
+        refused: list[str] = []
+        try:
+            for start in range(0, len(keys), _DELETE_BATCH_SIZE):
+                batch = keys[start : start + _DELETE_BATCH_SIZE]
+                response = self._s3.delete_objects(
+                    Bucket=self._bucket,
+                    Delete={"Objects": [{"Key": key} for key in batch], "Quiet": True},
+                )
+                refused.extend(entry["Key"] for entry in response.get("Errors", []))
+        except (ClientError, BotoCoreError) as error:
+            raise ConditionalStoreError(f"batch delete failed: {error}") from error
+        return refused
+
+    def _list_entries(
+        self, prefix: str, start_after: str | None, limit: int
+    ) -> list[dict[str, Any]]:
+        entries: list[dict[str, Any]] = []
         request: dict[str, Any] = {"Bucket": self._bucket, "Prefix": prefix}
         if start_after is not None:
             request["StartAfter"] = start_after
         try:
-            while len(keys) < limit:
-                request["MaxKeys"] = min(_LIST_PAGE_SIZE, limit - len(keys))
+            while len(entries) < limit:
+                request["MaxKeys"] = min(_LIST_PAGE_SIZE, limit - len(entries))
                 response = self._s3.list_objects_v2(**request)
-                keys.extend(entry["Key"] for entry in response.get("Contents", []))
+                entries.extend(response.get("Contents", []))
                 if not response.get("IsTruncated"):
                     break
                 request["ContinuationToken"] = response["NextContinuationToken"]
                 request.pop("StartAfter", None)
         except (ClientError, BotoCoreError) as error:
             raise ConditionalStoreError(f"list of {prefix} failed: {error}") from error
-        return keys[:limit]
+        return entries[:limit]

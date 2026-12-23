@@ -309,6 +309,9 @@ audit:
   # Longest time range one query may ask for, in days, and the most days one request scans.
   # Env: CODEKB_AUDIT_QUERY_MAX_DAYS.
   query_max_days: 31
+  # Audit entries are deleted by the daily retention job once their day is more than this many
+  # days old. At least 1. Env: CODEKB_AUDIT_RETENTION_DAYS.
+  retention_days: 365
 
 # Saved Agent Hopper chats: one object per chat in the KB bucket under chats/, readable only
 # by the user who had the chat. The text users type is personal data, so a deployment can turn
@@ -322,6 +325,16 @@ chats:
   max_bytes: 1048576
   # Most chats GET /api/agent/chats returns, newest first.
   list_limit: 200
+  # Chats not updated for more than this many days are deleted by the daily retention job.
+  # At least 1. Env: CODEKB_CHATS_RETENTION_DAYS.
+  retention_days: 90
+
+# The daily job that deletes audit entries and saved chats past their retention period. One
+# replica runs it per day.
+retention:
+  # Time of day (UTC, HH:MM) after which the job runs; it starts at the first scheduler tick
+  # after this time. Env: CODEKB_RETENTION_RUN_AT_UTC.
+  run_at_utc: "03:00"
 
 # Agent Hopper prompt additions set by the operator of the deployment. Both are empty
 # by default, which leaves the prompts as they are. The text is sent to the model with
