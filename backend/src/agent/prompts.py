@@ -1,5 +1,7 @@
 """System prompts for the Agent Hopper modes."""
 
+from ..core.prompt_spotlighting import with_spotlight_rules
+
 CHAT_PROMPT = """You are CodeKB Agent (Hopper), an AI-powered code analysis assistant.
 
 You help developers understand codebases by using the analysis tools available to you.
@@ -116,3 +118,9 @@ MODE_PROMPTS = {
     "chat": CHAT_PROMPT,
     "impact_analysis": IMPACT_ANALYSIS_PROMPT,
 }
+
+
+def build_system_prompt(mode: str, spaces_label: str) -> str:
+    """The system prompt for ``mode``, with the spotlighting rules and the loaded spaces."""
+    instruction = with_spotlight_rules(MODE_PROMPTS.get(mode, CHAT_PROMPT))
+    return f"{instruction}\n\nLoaded spaces: {spaces_label}"
