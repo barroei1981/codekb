@@ -510,6 +510,8 @@ export default function AgentChat() {
     let steps: ToolStep[] = [];
     let fullText = "";
     let fullReasoning = "";
+    // A new chat's id, held until the stream shows that the server saved the chat under it.
+    let announcedChatId: string | null = null;
 
     try {
       const body: Record<string, any> = {
@@ -568,7 +570,9 @@ export default function AgentChat() {
           } else if (line.startsWith("data: ")) {
             const data = JSON.parse(line.slice(6));
 
-            if (eventType === "tool_start") {
+            if (eventType === "chat") {
+              announcedChatId = data.chat_id;
+            } else if (eventType === "tool_start") {
               const tid = data.toolUseId;
               const existingIdx = tid
                 ? steps.findIndex((s) => s.toolUseId === tid)
@@ -643,6 +647,10 @@ export default function AgentChat() {
         });
       }
     } catch (e: any) {
+      // After a stop or a dropped connection the server saves the chat under that id.
+      if (announcedChatId) setChatId(announcedChatId);
+      // A saved chat that is gone must not be asked for again.
+      else if (e instanceof ApiError && e.status === 404) setChatId(null);
       if (e.name === "AbortError") {
         appendAnswer({
           content: fullText,

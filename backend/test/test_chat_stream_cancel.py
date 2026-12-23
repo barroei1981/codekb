@@ -76,7 +76,7 @@ def signed_in_as(subject: str):
         yield
 
 
-async def stop_after_first_text(subject: str, stalled_send: bool) -> None:
+async def stop_after_first_text(subject: str, stalled_send: bool) -> str:
     """Call the stream route and disconnect once the first text event is on its way.
 
     With ``stalled_send`` the write of that event never returns, so the disconnect finds the
@@ -95,7 +95,10 @@ async def stop_after_first_text(subject: str, stalled_send: bool) -> None:
         await text_sent.wait()
         return {"type": "http.disconnect"}
 
+    sent: list[bytes] = []
+
     async def send(message):
+        sent.append(message.get("body", b""))
         if message["type"] == "http.response.body" and b"event: text" in message["body"]:
             text_sent.set()
             if stalled_send:
@@ -117,6 +120,7 @@ async def stop_after_first_text(subject: str, stalled_send: bool) -> None:
     }
     with signed_in_as(subject):
         await asyncio.wait_for(app(scope, receive, send), timeout=10)
+    return b"".join(sent).decode()
 
 
 async def until(predicate) -> bool:
@@ -157,3 +161,15 @@ async def test_disconnect_stops_the_model_when_chats_are_not_saved(model_stream)
 
     assert await until(lambda: model_stream.closed), "the model stream was left running"
     assert model_stream.produced < CHUNKS
+
+
+async def test_a_stopped_new_chat_keeps_the_id_the_client_was_told(model_stream):
+    subject = f"sub-{uuid4().hex}"
+
+    received = await stop_after_first_text(subject, stalled_send=False)
+
+    announced = received.split("\n\n")[0]
+    assert announced.startswith("event: chat\n")
+    assert await until(lambda: saved_chats(subject) != [])
+    (chat,) = saved_chats(subject)
+    assert json.loads(announced.split("data: ", 1)[1]) == {"chat_id": chat["chat_id"]}

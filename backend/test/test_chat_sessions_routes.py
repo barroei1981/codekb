@@ -112,9 +112,19 @@ def test_stream_without_chat_id_creates_chat_and_returns_id_in_done(client, subj
 def test_the_other_stream_events_are_unchanged(client, subject):
     response = ask(client, subject)
 
+    announced = sse("chat", {"chat_id": done_of(response)["chat_id"]})
     assert response.text.startswith(
-        sse("text", {"text": "It "}) + sse("text", {"text": "builds a tree."})
+        announced + sse("text", {"text": "It "}) + sse("text", {"text": "builds a tree."})
     )
+
+
+def test_a_continued_chat_is_not_announced_again(client, subject):
+    chat_id = done_of(ask(client, subject))["chat_id"]
+
+    response = ask(client, subject, chat_id=chat_id)
+
+    assert response.text.startswith(sse("text", {"text": "It "}))
+    assert done_of(response)["chat_id"] == chat_id
 
 
 def test_the_saved_chat_records_the_question_answer_model_mode_and_scope(client, subject):

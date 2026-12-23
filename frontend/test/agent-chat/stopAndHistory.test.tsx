@@ -49,10 +49,11 @@ const savedChat = {
 const event = (name: string, data: unknown) => new TextEncoder().encode(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
 
 /** A reply that sends some text and then stays open until the client gives up. */
-function hangingReply(text: string) {
+function hangingReply(text: string, chatId?: string) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (_input, options) => {
     const body = new ReadableStream({
       start(controller) {
+        if (chatId) controller.enqueue(event('chat', { chat_id: chatId }));
         controller.enqueue(event('text', { text }));
         options!.signal!.addEventListener('abort', () => controller.error(new DOMException('aborted', 'AbortError')));
       },
@@ -134,6 +135,83 @@ describe('stopping an answer', () => {
       { role: 'user', content: 'where is billing' },
       { role: 'assistant', content: 'The ledger starts in' },
     ]);
+  });
+});
+
+describe('the id of a new chat', () => {
+  async function askAndStop(user: ReturnType<typeof userEvent.setup>) {
+    await chooseAllSpaces(user);
+    await ask(user, 'where is billing');
+    await screen.findByText('The ledger starts in');
+    await user.click(stopButton()!);
+    await screen.findByText(t('agentChat.stoppedNote'));
+  }
+
+  it('is kept after a stop, so the next question continues that chat', async () => {
+    const fetchSpy = hangingReply('The ledger starts in', 'c5');
+    const user = renderChat();
+    await askAndStop(user);
+
+    await ask(user, 'go on');
+
+    expect(sentBody(fetchSpy, 0).chat_id).toBeUndefined();
+    expect(sentBody(fetchSpy, 1).chat_id).toBe('c5');
+  });
+
+  /** A reply that announces its chat and then ends the way `end` says. */
+  const brokenReply = (end: (controller: ReadableStreamDefaultController) => void) =>
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      let pulls = 0;
+      const body = new ReadableStream({
+        pull(controller) {
+          if (pulls++ === 0) controller.enqueue(event('chat', { chat_id: 'c5' }));
+          else end(controller);
+        },
+      });
+      return new Response(body, { status: 200 });
+    });
+
+  it('is kept when the connection drops, since the server saves what it sent', async () => {
+    const fetchSpy = brokenReply((controller) => controller.error(new TypeError('network lost')));
+    const user = renderChat();
+    await chooseAllSpaces(user);
+    await ask(user, 'hello');
+    await screen.findByText('network lost');
+
+    await ask(user, 'again');
+
+    expect(sentBody(fetchSpy, 1).chat_id).toBe('c5');
+  });
+
+  it('is not used when the answer failed and nothing was saved', async () => {
+    const fetchSpy = brokenReply((controller) => {
+      controller.enqueue(event('error', { error: 'model failed' }));
+      controller.close();
+    });
+    const user = renderChat();
+    await chooseAllSpaces(user);
+    await ask(user, 'hello');
+    await waitFor(() => expect(screen.getByRole('button', { name: t('agentChat.send') })).toBeInTheDocument());
+    await waitFor(() => expect(stopButton()).not.toBeInTheDocument());
+
+    await ask(user, 'again');
+
+    expect(sentBody(fetchSpy, 1).chat_id).toBeUndefined();
+  });
+
+  it('is dropped when the server does not know it', async () => {
+    const fetchSpy = hangingReply('The ledger starts in', 'c5');
+    const user = renderChat();
+    await askAndStop(user);
+    fetchSpy.mockImplementation(async () =>
+      new Response(JSON.stringify({ detail: 'Chat not found.' }), { status: 404 })
+    );
+    await ask(user, 'go on');
+    await screen.findByText('Chat not found.');
+
+    await ask(user, 'once more');
+
+    expect(sentBody(fetchSpy, 2).chat_id).toBeUndefined();
   });
 });
 
