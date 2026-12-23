@@ -63,6 +63,48 @@ infrastructure together.
   blocks, and startup fails when the guardrail is on but a workload would skip it. Embeddings stay
   on Bedrock. Also new: `CODEKB_LLM_GATEWAY_API_KEY_HEADER` and `CODEKB_LLM_GATEWAY_PROTOCOL`
   (only `bedrock_compatible`).
+- A repository can exclude paths from analysis with a `.codekbignore` file at its
+  root. It uses the syntax of the existing exclusion patterns and adds `!` to
+  re-include a file under an excluded directory. Analysis and refresh both read it,
+  and the space status records the accepted lines and the rejected ones. See
+  [Configuration](docs/configuration.md#per-repository-exclusions-codekbignore).
+- Estimate on the space: `POST /api/spaces` and `POST /api/spaces/upload` accept the `estimate_id` of
+  a finished estimate of the caller. The space status then carries `estimate` (`estimate_id`,
+  `created_at` and the estimate `result`) beside `token_usage`, and `GET /api/spaces/{id}/status`
+  returns both, so the estimate can be compared with the actual usage. The estimate is deleted when
+  it is used. For an uploaded archive the estimated archive is copied into the space's upload slot,
+  so it is not uploaded a second time. An estimate that is another caller's, expired or unfinished
+  is ignored and the space is created without it.
+- Pre-analysis estimate: `POST /api/spaces/estimate` (`git_url` and `branch`, or the `estimate_id`
+  of an archive sent to the URL from `POST /api/spaces/estimate/upload-url`) starts a short job in
+  the pipeline pool and answers 202; `GET /api/spaces/estimates/{id}` returns the file count, the
+  estimated input and output tokens, the cost at configured prices, the duration and the assumptions
+  behind them, and `DELETE` cancels. The estimate parses the source with the exclusions of an
+  analysis, `.codekbignore` included, and calls no model. New settings: `CODEKB_ESTIMATE_TOKENS_PER_DESCRIPTION`,
+  `CODEKB_ESTIMATE_DESCRIPTIONS_PER_FUNCTION`, `CODEKB_ESTIMATE_CHARS_PER_TOKEN`,
+  `CODEKB_ESTIMATE_PRICE_INPUT_USD_PER_MILLION`, `CODEKB_ESTIMATE_PRICE_OUTPUT_USD_PER_MILLION`,
+  `CODEKB_ESTIMATE_SECONDS_PER_REQUEST` and `CODEKB_ESTIMATE_TTL_HOURS`. See
+  [Configuration](docs/configuration.md#estimates).
+- CDK deployment: CloudFront forwards the provider signature, token and event headers on
+  `/api/webhooks/*` only, through a dedicated behavior and origin request policy, so push webhooks
+  verify behind the reference deployment. `npm test` in `infra/cdk` now checks the synthesized
+  template.
+- CDK deployment: the WAF body-size limit of the Common rule set (8 KB) no longer applies to
+  `/api/webhooks/`, so push payloads larger than that reach the container; every other managed
+  rule and every other path are unchanged. The managed rule only counts, and a rule after the
+  group blocks the oversize label outside the webhook path.
+- Push webhooks: a push to the branch a space tracks starts a refresh. `PUT
+  /api/spaces/{id}/webhook` (change rights; Git-sourced spaces on GitHub, GitLab or Bitbucket;
+  needs `CODEKB_GIT_CREDENTIALS_KMS_KEY_ARN`) creates or replaces the space's webhook secret and
+  shows it once with the webhook URL; only a KMS-sealed copy is stored. `POST
+  /api/webhooks/{provider}/{space_id}` is a public route that accepts a delivery only with the
+  provider's signature or token (HMAC-SHA256 for GitHub and Bitbucket, the token for GitLab). A
+  wrong signature is refused with 401, logged and audited, and starts nothing. Other branches and
+  events are acknowledged and ignored, a body over `CODEKB_WEBHOOK_MAX_BODY_BYTES` is refused
+  with 413, and pushes that arrive while the space is busy start one follow-up refresh when it
+  is free. Refreshes started this way are audited as `webhook:<provider>`. The secret, the
+  signature and the payload never reach the logs, the status response or the audit log. New
+  settings: `CODEKB_WEBHOOK_MAX_BODY_BYTES` and `CODEKB_WEBHOOK_SECRET_CACHE_SECONDS`.
 - `codekb` command-line client in `clients/cli` (a separate Python project, not in the container
   image): `codekb login` signs in through the OAuth relay with PKCE and a loopback redirect
   (optionally with a Client ID Metadata Document), `codekb spaces list` and
@@ -181,11 +223,6 @@ infrastructure together.
   `resume_source_unavailable` and no model call. The new setting `analysis.resume.enabled`
   (`CODEKB_ANALYSIS_RESUME_ENABLED`, default `true`) switches the resume off. Nothing starts a
   resume yet: the sweeper for expired locks follows separately.
-- A repository can exclude paths from analysis with a `.codekbignore` file at its
-  root. It uses the syntax of the existing exclusion patterns and adds `!` to
-  re-include a file under an excluded directory. Analysis and refresh both read it,
-  and the space status records the accepted lines and the rejected ones. See
-  [Configuration](docs/configuration.md#per-repository-exclusions-codekbignore).
 
 ### Fixed
 - A refresh that a user stopped is recorded in the audit log as `failed` (with the stop

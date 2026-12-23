@@ -7,6 +7,7 @@ from .routes import (
     agent,
     analysis,
     audit,
+    estimates,
     git_credentials,
     hyperspaces,
     metrics,
@@ -16,17 +17,21 @@ from .routes import (
     search,
     space_settings,
     spaces,
+    webhooks,
 )
 from .routes import config as config_routes
 
 
 def register_routers(app: FastAPI) -> None:
+    app.include_router(estimates.router, prefix="/api/spaces", tags=["estimates"])
     app.include_router(spaces.router, prefix="/api/spaces", tags=["spaces"])
     app.include_router(analysis.router, prefix="/api/spaces", tags=["analysis"])
     app.include_router(query.router, prefix="/api/spaces", tags=["query"])
     app.include_router(run_control.router, prefix="/api/spaces", tags=["run-control"])
     app.include_router(schedules.router, prefix="/api/spaces", tags=["schedules"])
     app.include_router(space_settings.router, prefix="/api/spaces", tags=["space-settings"])
+    app.include_router(webhooks.router, prefix="/api/spaces", tags=["webhooks"])
+    app.include_router(webhooks.receiver_router, prefix="/api/webhooks", tags=["webhooks"])
     app.include_router(metrics.router, prefix="/api/metrics", tags=["metrics"])
     app.include_router(search.router, prefix="/api/search", tags=["search"])
     app.include_router(agent.router, prefix="/api/agent", tags=["agent"])

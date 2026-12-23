@@ -120,6 +120,30 @@
     ]
   ],
   [
+    "/api/spaces/estimate",
+    [
+      "POST"
+    ]
+  ],
+  [
+    "/api/spaces/estimate/upload-url",
+    [
+      "POST"
+    ]
+  ],
+  [
+    "/api/spaces/estimates/{estimate_id}",
+    [
+      "DELETE"
+    ]
+  ],
+  [
+    "/api/spaces/estimates/{estimate_id}",
+    [
+      "GET"
+    ]
+  ],
+  [
     "/api/spaces/git-branches",
     [
       "GET"
@@ -246,6 +270,12 @@
     ]
   ],
   [
+    "/api/spaces/{space_id}/webhook",
+    [
+      "PUT"
+    ]
+  ],
+  [
     "/api/user-profile/gitcreds",
     [
       "GET"
@@ -265,6 +295,12 @@
   ],
   [
     "/api/user-profile/gitcreds/{provider}/test",
+    [
+      "POST"
+    ]
+  ],
+  [
+    "/api/webhooks/{provider}/{space_id}",
     [
       "POST"
     ]

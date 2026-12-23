@@ -124,7 +124,7 @@ _DESCRIPTION_PROMPT = (
 # every prompt, measured once with an empty data block. Subtracted from the word
 # budget so the DATA BLOCK the packer builds, plus this overhead, stays within
 # the operator's token limit.
-_INSTRUCTION_OVERHEAD_WORDS = len(build_prompt(_DESCRIPTION_PROMPT, "").split())
+INSTRUCTION_OVERHEAD_WORDS = len(build_prompt(_DESCRIPTION_PROMPT, "").split())
 
 # Outcome of one describe call — drives the adaptive retry. OK: valid JSON (may
 # still omit some ids). TRUNCATED: the model hit its output max_tokens, so the
@@ -324,7 +324,7 @@ class TopDownSummarizer:
     def _word_budget_from_tokens(self, token_budget: int) -> int:
         """Per-call data-block word budget for a token budget, after the fixed prompt overhead."""
         language_words = len(self.language_directive.description_instruction_line().split())
-        return word_budget_from_tokens(token_budget, _INSTRUCTION_OVERHEAD_WORDS, language_words)
+        return word_budget_from_tokens(token_budget, INSTRUCTION_OVERHEAD_WORDS, language_words)
 
     def _bounded_input(self, input_text: str) -> str:
         """Cap untrusted LLM input length (cost/DoS guard).

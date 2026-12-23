@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
+
+from botocore.exceptions import ClientError
 
 from ..analysis.errors import LockLost
 from ..core.config import require_config
 from ..core.logging_utils import get_logger
 from ..core.token_usage import operation_usage
-from .errors import SpaceBusyError, SpaceNotFoundError
+from .errors import ServiceError, SpaceBusyError, SpaceNotFoundError
 from .space_lock_scope import LocksHeldAcrossCalls
 
 if TYPE_CHECKING:
@@ -19,6 +22,7 @@ if TYPE_CHECKING:
 logger = get_logger(__name__)
 
 _RUNNING_STATUSES = ("ANALYZING", "SUMMARIZING", "REFRESHING")
+_MAX_STATUS_WRITE_ATTEMPTS = 3
 
 # Steps that belong exclusively to the space-refresh pipeline. Used to route
 # status updates into ``refresh_pipeline_runs`` so the original analysis
@@ -145,27 +149,53 @@ class SpaceStatusStore:
         status, _etag = self._facade._read_status_with_etag(space_id)
         return status
 
-    def _read_status_with_etag(
-        self, space_id: str
-    ) -> tuple[dict[str, Any] | None, str | None]:
+    def _read_status_with_etag(self, space_id: str) -> tuple[dict[str, Any] | None, str | None]:
         """Read status.json plus its S3 ETag, for a conditional claim write."""
         bucket_name = self._facade.kb_manager._get_s3_bucket()
         key = f"spaces/{space_id}/status.json"
-        logger.debug(f"s3.get_object status: s3://{bucket_name}/{key}")
         try:
-            resp = self._facade.kb_manager.s3_client.get_object(Bucket=bucket_name, Key=key)
-            status = json.loads(resp["Body"].read().decode("utf-8"))
-            logger.debug(
-                f"s3.get_object status ok: s3://{bucket_name}/{key} "
-                f"status={status.get('status', '?')}"
-            )
-            return status, resp.get("ETag")
-        except self._facade.kb_manager.s3_client.exceptions.NoSuchKey:
-            logger.debug(f"s3.get_object status NoSuchKey: s3://{bucket_name}/{key}")
-            return None, None
+            return self._get_status_object(bucket_name, key)
         except Exception as e:
             logger.warning(f"s3.get_object status failed for s3://{bucket_name}/{key}: {e}")
             return None, None
+
+    def read_status_strictly(self, space_id: str) -> dict[str, Any] | None:
+        """The status record, None when the space has none; a failed read raises instead of reading as None."""
+        bucket_name = self._facade.kb_manager._get_s3_bucket()
+        return self._get_status_object(bucket_name, f"spaces/{space_id}/status.json")[0]
+
+    def _get_status_object(
+        self, bucket_name: str, key: str
+    ) -> tuple[dict[str, Any] | None, str | None]:
+        logger.debug(f"s3.get_object status: s3://{bucket_name}/{key}")
+        try:
+            resp = self._facade.kb_manager.s3_client.get_object(Bucket=bucket_name, Key=key)
+        except self._facade.kb_manager.s3_client.exceptions.NoSuchKey:
+            logger.debug(f"s3.get_object status NoSuchKey: s3://{bucket_name}/{key}")
+            return None, None
+        status = json.loads(resp["Body"].read().decode("utf-8"))
+        logger.debug(
+            f"s3.get_object status ok: s3://{bucket_name}/{key} status={status.get('status', '?')}"
+        )
+        return status, resp.get("ETag")
+
+    def change_status(
+        self, space_id: str, change: Callable[[dict[str, Any]], dict[str, Any]]
+    ) -> None:
+        """Rewrite status.json, starting again from a fresh read when another writer got in between."""
+        for _ in range(_MAX_STATUS_WRITE_ATTEMPTS):
+            status, etag = self._facade._read_status_with_etag(space_id)
+            if status is None:
+                raise SpaceNotFoundError(space_id)
+            try:
+                self._facade._write_status(space_id, change(status), if_match=etag)
+                return
+            except ClientError as error:
+                if not self._facade._is_precondition_failed(error):
+                    raise
+        raise ServiceError(
+            f"Space '{space_id}' is busy: its status kept changing. Try again.", status_code=409
+        )
 
     def mark_space_deleting(self, space_id: str) -> None:
         """Mark a space as DELETING before the background delete task starts.
@@ -186,11 +216,13 @@ class SpaceStatusStore:
                 raise SpaceBusyError(space_id)
 
             now = datetime.now(timezone.utc).isoformat()
-            current.update({
-                "space_id": space_id,
-                "status": "DELETING",
-                "updated_at": now,
-            })
+            current.update(
+                {
+                    "space_id": space_id,
+                    "status": "DELETING",
+                    "updated_at": now,
+                }
+            )
             self._facade._write_status(space_id, current)
         except BaseException:
             locks.release(space_id)
@@ -280,6 +312,7 @@ def _model_metadata(region: str | None = None) -> dict[str, Any]:
         "region": region or require_config("llm.providers.bedrock.region"),
     }
 
+
 def _creation_usage(summary_stats: dict[str, Any] | None, kb: Any) -> dict[str, Any] | None:
     """The space_creation token record: summarization plus business vocabulary.
 
@@ -291,6 +324,7 @@ def _creation_usage(summary_stats: dict[str, Any] | None, kb: Any) -> dict[str, 
         metadata.get("business_context_usage") if isinstance(metadata, dict) else None
     )
     return operation_usage([summary_stats or {}, business_context or {}])
+
 
 def _record_recurring_usage(
     existing: dict[str, Any] | None,

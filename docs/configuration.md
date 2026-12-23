@@ -14,6 +14,8 @@ your shell instead.
 - [Thinking, effort and per-workload models](#thinking-effort-and-per-workload-models)
 - [Agent Hopper instructions and vocabulary](#agent-hopper-instructions-and-vocabulary)
 - [Coordination](#coordination)
+- [Webhooks](#webhooks)
+- [Estimates](#estimates)
 - [Logs](#logs)
 
 ## Required settings
@@ -298,6 +300,36 @@ the interrupted run, or resumes it when it wrote a checkpoint.
 | `CODEKB_SHUTDOWN_DEADLINE_SECONDS` | `20` | Seconds a replica that received `SIGTERM` spends recording its running analyses and refreshes as failed (reason `shutdown`) before it exits. Give the container at least 5 seconds more between `SIGTERM` and `SIGKILL` |
 | `CODEKB_REFRESH_RESUME_ENABLED` | `true` | You want a refresh interrupted by a shutdown, a restart or a killed container to end `REFRESH_FAILED` instead of continuing from its last completed phase on another replica |
 | `CODEKB_ANALYSIS_RESUME_ENABLED` | `true` | You want an interrupted first analysis (restart, deployment, killed container) to end `FAILED` as before instead of continuing from its last completed phase on another replica |
+
+## Webhooks
+
+A push webhook is signed with a secret that belongs to one space. `PUT /api/spaces/{id}/webhook`
+creates or replaces it and shows it once; CodeKB keeps it sealed with the KMS key in
+`CODEKB_GIT_CREDENTIALS_KMS_KEY_ARN`, which must be set. A signed push to the tracked branch
+then starts a refresh through `POST /api/webhooks/{provider}/{space_id}`; see
+[Security → Webhooks](security.md#webhooks).
+
+| Variable | Default | Change it when |
+| --- | --- | --- |
+| `CODEKB_WEBHOOK_MAX_BODY_BYTES` | `1048576` | Your provider sends push payloads larger than 1 MB. A larger delivery is refused with 413 before its signature is checked |
+| `CODEKB_WEBHOOK_SECRET_CACHE_SECONDS` | `300` | Seconds a replica keeps an opened secret in memory, so a burst of pushes does not call KMS for each one. Lower it to keep secrets in memory for less time |
+
+## Estimates
+
+`POST /api/spaces/estimate` parses a repository or an uploaded archive, with the same exclusions
+as an analysis, and reports its file and function counts and the tokens, cost and duration of the
+first summarization. No model is called. The figures follow the assumptions below, which the
+response lists; they are estimates to compare with the actual usage a space records, not
+measurements.
+
+| Variable | Default | Change it when |
+| --- | --- | --- |
+| `CODEKB_ESTIMATE_TOKENS_PER_DESCRIPTION` | `300` | Your descriptions come out longer or shorter than about 300 output tokens |
+| `CODEKB_ESTIMATE_DESCRIPTIONS_PER_FUNCTION` | `1.0` | Retries and re-requests make the real run write more than one description per function |
+| `CODEKB_ESTIMATE_CHARS_PER_TOKEN` | empty | You know your model's ratio. Empty counts two tokens per word of source, the basis the summarizer packs prompts by |
+| `CODEKB_ESTIMATE_PRICE_INPUT_USD_PER_MILLION`, `CODEKB_ESTIMATE_PRICE_OUTPUT_USD_PER_MILLION` | empty | You want a cost in the estimate. Set both, in USD per million tokens; with either empty the cost is left out |
+| `CODEKB_ESTIMATE_SECONDS_PER_REQUEST` | `6.0` | Measured requests take longer or shorter. The duration is the requests times this, divided by `CODEKB_SUMMARIZATION_CONCURRENCY` |
+| `CODEKB_ESTIMATE_TTL_HOURS` | `24` | An estimate should stay readable for longer or shorter before it reads as gone |
 
 ## Logs
 
