@@ -13,6 +13,10 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- Administrator purge: `DELETE /api/admin/users/{subject}/chats` deletes every saved chat of one
+  user for administrators who hold `users:purge` (`CODEKB_ADMIN_SUBJECTS`,
+  `CODEKB_ADMIN_GROUPS`) and answers `{"deleted": n}`; anyone else gets `403`. The call writes a
+  `chats.purge` audit entry that names the hashed owner key, not the user.
 - Retention for the audit log and saved chats: a daily job, run by one replica at
   `CODEKB_RETENTION_RUN_AT_UTC` (03:00 UTC by default), deletes audit days older than
   `CODEKB_AUDIT_RETENTION_DAYS` (365) and chats not updated for `CODEKB_CHATS_RETENTION_DAYS` (90).

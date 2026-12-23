@@ -1,5 +1,11 @@
 [
   [
+    "/api/admin/users/{subject}/chats",
+    [
+      "DELETE"
+    ]
+  ],
+  [
     "/api/agent/chat",
     [
       "POST"
