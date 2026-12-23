@@ -172,7 +172,7 @@ def test_with_saved_chats_off_the_usage_of_an_answer_is_logged(caplog, last_call
         agent_whose_calls_are(tool_call(100, 10), last_call),
         patch.object(type(chats), "enabled", False),
         patch("src.api.routes.agent.require_current_user", return_value=identity),
-        caplog.at_level(logging.INFO, logger="src.agent"),
+        caplog.at_level(logging.INFO, logger="src"),
     ):
         TestClient(app).post("/api/agent/chat/stream", json={"message": QUESTION})
 
@@ -201,7 +201,7 @@ def test_a_finished_tool_cycle_is_saved_while_the_answer_is_still_running(caplog
         patch(f"{__name__}.lookup", lookup_that_reads_the_chat),
         agent_whose_calls_are(tool_call(100, 10), answered(5, 1)),
         patch("src.api.routes.agent.require_current_user", return_value=identity),
-        caplog.at_level(logging.INFO, logger="src.agent"),
+        caplog.at_level(logging.INFO, logger="src"),
     ):
         TestClient(app).post("/api/agent/chat/stream", json={"message": QUESTION})
 

@@ -14,7 +14,7 @@ from ..core.llm_settings import Workload, settings_error_from_bedrock
 from ..core.llm_settings import resolve as resolve_llm_settings
 from ..core.prompt_spotlighting import publicize_markers
 from ..core.token_usage import from_strands_metrics
-from .answer_usage import AnswerUsage
+from ..vector.answer_usage import AnswerUsage
 
 logger = logging.getLogger(__name__)
 

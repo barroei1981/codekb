@@ -361,7 +361,7 @@ class HyperspaceOverviewGenerator(OverviewGeneratorBase):
                 "failed": len(failed),
                 "members_total": len(self.members),
                 "members_with_overview": members_with_overview,
-                "token_usage": self.token_usage.to_dict(),
+                "token_usage": self.usage_stats()["token_usage"],
                 "llm_workload": self._workload_record(),
                 "region": self._bedrock_region,
             },

@@ -9,9 +9,9 @@ from botocore.exceptions import ClientError
 
 from ..core.config import require_config
 from ..core.logging_utils import get_logger
-from ..core.token_usage import operation_usage
 from ..persistence.knowledge_base_manager import KnowledgeBaseManager
 from .errors import OverviewInProgressError, ServiceError, SpaceNotFoundError
+from .overview_usage import OverviewRunUsage
 from .pipeline_pool import pipeline_pool
 from .space_lock import LockLease
 from .space_lock_scope import lock_held_until_submitted, run_locked
@@ -50,6 +50,11 @@ class SpaceOverviews:
         current["overview_status"] = "in_progress"
         current["updated_at"] = datetime.now(timezone.utc).isoformat()
         self._facade._write_status(space_id, current)
+        run_usage = OverviewRunUsage(self._facade, "space_overview", current)
+
+        def _on_usage(stats: dict[str, Any]) -> None:
+            cur = self._facade._read_status(space_id) or {}
+            self._facade._write_status(space_id, {**cur, **run_usage.fields(cur, stats)})
 
         logger.info(f"[worker] Starting Space Overview generation for '{space_id}'...")
         try:
@@ -82,6 +87,7 @@ class SpaceOverviews:
                 language_directive=self._facade._resolve_overview_language(space_id),
                 model_override=current.get("model_id"),
             )
+            generator.on_usage = _on_usage
             result = generator.generate_all()
 
             # Save each generated .md file to S3
@@ -106,17 +112,6 @@ class SpaceOverviews:
                 logger.info(f"[worker] Saved overview doc: s3://{bucket}/{s3_path}")
 
             cur = self._facade._read_status(space_id) or {}
-            overview_usage = operation_usage([result["stats"]])
-            token_usage = cur.get("token_usage") or {}
-            prior_overview = token_usage.get("space_overview") or {}
-            trigger = "manual" if prior_overview.get("generation_count") else "initial"
-            if overview_usage:
-                token_usage["space_overview"] = self._facade._record_recurring_usage(
-                    prior_overview,
-                    overview_usage,
-                    trigger=trigger,
-                    extra={"documents": result["stats"].get("generated", 0)},
-                )
             cur.update(
                 {
                     "overview_status": "completed",
@@ -126,8 +121,7 @@ class SpaceOverviews:
                     "updated_at": datetime.now(timezone.utc).isoformat(),
                 }
             )
-            if token_usage:
-                cur["token_usage"] = token_usage
+            cur.update(run_usage.fields(cur, result["stats"]))
             self._facade._write_status(space_id, cur)
 
             logger.info(
