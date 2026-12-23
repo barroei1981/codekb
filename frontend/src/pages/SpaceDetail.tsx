@@ -26,6 +26,8 @@ import {
   DeletingView,
   FailedView,
   NotFoundView,
+  PendingUploadView,
+  StatusErrorView,
   StatusUnavailableView,
   WaitingView,
 } from "./space-detail/StatusViews";
@@ -81,6 +83,7 @@ export default function SpaceDetail() {
     statusUnavailable,
     loadStatus,
     loadSpace,
+    reload,
   } = useSpaceStatus(spaceId, showError);
 
   const isRefreshFailed = status?.status === "REFRESH_FAILED";
@@ -263,6 +266,13 @@ export default function SpaceDetail() {
   // ── Not found ────────────────────────────────────────────────────────
   if (currentStatus === "NOT_FOUND" && !space) {
     return <NotFoundView spaceId={spaceId} navigate={navigate} />;
+  }
+
+  if (currentStatus === "PENDING_UPLOAD") {
+    return <PendingUploadView spaceId={spaceId} status={status} flash={flash} navigate={navigate} />;
+  }
+  if (currentStatus === "ERROR" && !space) {
+    return <StatusErrorView spaceId={spaceId} status={status} navigate={navigate} reload={reload} />;
   }
 
   // ── Waiting for space data to load ───────────────────────────────

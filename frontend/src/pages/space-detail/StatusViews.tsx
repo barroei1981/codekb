@@ -56,6 +56,42 @@ export function StatusUnavailableView({ spaceId, navigate, loadStatus }: { space
   );
 }
 
+/** The server could not read this space; the page keeps asking, since a later read may work. */
+export function StatusErrorView({ spaceId, status, navigate, reload }: { spaceId: string | undefined; status: AnalysisStatus | null; navigate: NavigateFunction; reload: () => Promise<unknown> }) {
+  const { t } = useTranslation();
+  return (
+    <SpaceBetween size="l">
+      <Breadcrumbs spaceId={spaceId!} navigate={navigate} />
+      <Alert
+        type="warning"
+        header={t("common.statusUnavailable")}
+        action={<Button onClick={() => reload()}>{t("spaceDetail.retry")}</Button>}
+      >
+        {status?.error}
+      </Alert>
+    </SpaceBetween>
+  );
+}
+
+export function PendingUploadView({ spaceId, status, flash, navigate }: { spaceId: string | undefined; status: AnalysisStatus | null; flash: FlashbarProps.MessageDefinition[]; navigate: NavigateFunction }) {
+  const { t } = useTranslation();
+  return (
+    <SpaceBetween size="l">
+      <Breadcrumbs spaceId={spaceId!} navigate={navigate} />
+      <Flashbar items={flash} />
+      <Header
+        variant="h1"
+        info={<SpaceStatusIndicator status="PENDING_UPLOAD" fallback={null} />}
+        description={status?.space_name ? spaceId : undefined}
+        actions={<Button onClick={() => navigate("/")}>{t("spaceDetail.backToSpaces")}</Button>}
+      >
+        {status?.space_name || spaceId}
+      </Header>
+      <Alert type="info">{t("spaceDetail.pendingUpload")}</Alert>
+    </SpaceBetween>
+  );
+}
+
 export function DeletingView({ spaceId, status, flash, navigate }: { spaceId: string | undefined; status: AnalysisStatus | null; flash: FlashbarProps.MessageDefinition[]; navigate: NavigateFunction }) {
   const { t } = useTranslation();
   return (
