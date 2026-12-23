@@ -140,3 +140,42 @@ def test_a_failed_non_streaming_query_logs_the_usage_of_its_calls(caplog):
 
     (usage_line,) = [r for r in caplog.records if "token usage" in r.getMessage()]
     assert "'input': 100" in usage_line.getMessage()
+
+
+def answered(input_tokens: int, output_tokens: int) -> list[dict]:
+    """A complete model call that answers."""
+    usage = {
+        "inputTokens": input_tokens,
+        "outputTokens": output_tokens,
+        "totalTokens": input_tokens + output_tokens,
+    }
+    return [
+        {"messageStart": {"role": "assistant"}},
+        {"contentBlockDelta": {"contentBlockIndex": 0, "delta": {"text": "Done."}}},
+        {"contentBlockStop": {"contentBlockIndex": 0}},
+        {"messageStop": {"stopReason": "end_turn"}},
+        {"metadata": {"usage": usage, "metrics": {"latencyMs": 1}}},
+    ]
+
+
+@pytest.mark.parametrize(
+    "last_call, outcome", [(answered(5, 1), "done"), (REFUSED, "failed")], ids=["done", "failed"]
+)
+def test_with_saved_chats_off_the_usage_of_an_answer_is_logged(caplog, last_call, outcome):
+    chats = CodeKBService.instance().chats
+    subject = f"sub-{uuid4().hex}"
+    app = FastAPI()
+    app.include_router(agent.router, prefix="/api/agent")
+    identity = UserIdentity(email=f"{subject}@example.test", sub=subject)
+
+    with (
+        agent_whose_calls_are(tool_call(100, 10), last_call),
+        patch.object(type(chats), "enabled", False),
+        patch("src.api.routes.agent.require_current_user", return_value=identity),
+        caplog.at_level(logging.INFO, logger="src.agent"),
+    ):
+        TestClient(app).post("/api/agent/chat/stream", json={"message": QUESTION})
+
+    (line,) = [r.getMessage() for r in caplog.records if "agent answer usage" in r.getMessage()]
+    assert f"outcome={outcome}" in line
+    assert f"'input': {105 if outcome == 'done' else 100}" in line

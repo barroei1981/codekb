@@ -57,10 +57,15 @@ def log_failed_query_usage(agent: Agent, model_id: str) -> None:
     logger.info("agent query failed, token usage: %s", usage)
 
 
+def log_answer_usage(outcome: str, token_usage: dict[str, Any] | None) -> None:
+    """The one record of an answer's usage that exists whether or not chats are saved."""
+    logger.info("agent answer usage: outcome=%s usage=%s", outcome, token_usage)
+
+
 async def stop_model(agent: Agent, events: AsyncGenerator[Any, None], usage: AnswerUsage) -> None:
     """End an invocation whose consumer went away, including the model call behind it."""
     await events.aclose()
     # Ending the invocation clears the agent's cancel signal, possibly before the thread that
     # reads Bedrock has looked at it. Set again, it closes the connection at the next chunk.
     agent.cancel()
-    logger.info("agent stream stopped by client, token usage: %s", usage.stopped())
+    log_answer_usage("stopped", usage.stopped())
