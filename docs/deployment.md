@@ -107,6 +107,36 @@ With an existing pool, the deploy adds and owns its web and MCP app clients and
 registers their callback URLs. It doesn't alter pool settings, users, federation,
 or existing clients.
 
+If you reuse an existing knowledge-base bucket, add lifecycle rules that expire noncurrent
+versions after one day for the prefixes `audit/` and `chats/`, and remove expired delete
+markers. Without them, deleted chats and expired audit entries stay readable as previous
+versions for as long as the bucket keeps noncurrent versions. The reference deployment
+creates these rules itself. `put-bucket-lifecycle-configuration` replaces the whole
+configuration, so merge the two rules below into the rules the bucket already has
+(`aws s3api get-bucket-lifecycle-configuration --bucket my-kb-bucket` shows them):
+
+```bash
+aws s3api put-bucket-lifecycle-configuration --bucket my-kb-bucket \
+  --lifecycle-configuration '{
+    "Rules": [
+      {
+        "ID": "audit-noncurrent-expiry",
+        "Status": "Enabled",
+        "Filter": {"Prefix": "audit/"},
+        "NoncurrentVersionExpiration": {"NoncurrentDays": 1},
+        "Expiration": {"ExpiredObjectDeleteMarker": true}
+      },
+      {
+        "ID": "chats-noncurrent-expiry",
+        "Status": "Enabled",
+        "Filter": {"Prefix": "chats/"},
+        "NoncurrentVersionExpiration": {"NoncurrentDays": 1},
+        "Expiration": {"ExpiredObjectDeleteMarker": true}
+      }
+    ]
+  }'
+```
+
 ### Upgrade
 
 Pull the latest source, compare the new settings with the environment variables

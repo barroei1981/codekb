@@ -13,6 +13,11 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- The reference deployment expires noncurrent versions under `audit/` and `chats/` after one day
+  (two lifecycle rules on the knowledge-base bucket, `audit-noncurrent-expiry` and
+  `chats-noncurrent-expiry`), so entries and chats deleted by retention or a purge stop being
+  readable as previous versions. The bucket-wide rule is unchanged. A deployment that reuses its
+  bucket adds the same rules ([Deploying to AWS](docs/deployment.md#reuse-existing-storage-or-a-user-pool)).
 - Administrator purge: `DELETE /api/admin/users/{subject}/chats` deletes every saved chat of one
   user for administrators who hold `users:purge` (`CODEKB_ADMIN_SUBJECTS`,
   `CODEKB_ADMIN_GROUPS`) and answers `{"deleted": n}`; anyone else gets `403`. The call writes a
