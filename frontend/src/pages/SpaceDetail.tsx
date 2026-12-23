@@ -19,6 +19,7 @@ import { useComponentExplorer } from "./space-detail/useComponentExplorer";
 import { useOverviewDocs } from "./space-detail/useOverviewDocs";
 import { useSpaceStatus } from "./space-detail/useSpaceStatus";
 import { Breadcrumbs } from "./space-detail/Breadcrumbs";
+import SpaceRunActions, { busyMessage, lockedReason, type ShowFlash } from "./space-detail/SpaceRunActions";
 import {
   AccessDeniedView,
   AnalyzingView,
@@ -39,9 +40,10 @@ export default function SpaceDetail() {
   const { spaceId } = useParams<{ spaceId: string }>();
   const navigate = useNavigate();
   const [flash, setFlash] = useState<FlashbarProps.MessageDefinition[]>([]);
-  const showError = useCallback((msg: string) => {
-    setFlash([{ type: "error", content: msg, dismissible: true, onDismiss: () => setFlash([]) }]);
+  const showFlash = useCallback<ShowFlash>((type, content) => {
+    setFlash([{ type, content, dismissible: true, onDismiss: () => setFlash([]) }]);
   }, []);
+  const showError = useCallback((msg: string) => showFlash("error", msg), [showFlash]);
 
   // Delete confirmation
   const [deleteVisible, setDeleteVisible] = useState(false);
@@ -101,7 +103,9 @@ export default function SpaceDetail() {
       // confirm popup shouldn't linger (e.g. a write_denied authz refusal).
       setDeleteVisible(false);
       const msg =
-        e instanceof ApiError && e.isAuthz ? e.displayMessage : t("spaceDetail.errDeleteFailed", { message: e.message });
+        e instanceof ApiError && e.isAuthz
+          ? e.displayMessage
+          : busyMessage(t, e) ?? t("spaceDetail.errDeleteFailed", { message: e.message });
       showError(msg);
     } finally {
       setDeleting(false);
@@ -115,7 +119,11 @@ export default function SpaceDetail() {
       await api.refreshSpace(spaceId);
       await loadStatus();
     } catch (e: any) {
-      const msg = e.message?.includes("is busy")
+      const busy = busyMessage(t, e);
+      if (busy) await loadStatus();
+      const msg = busy
+        ? busy
+        : e.message?.includes("is busy")
         ? t("spaceDetail.errRefreshBusy")
         : e.message?.includes("upload-sourced")
         ? t("spaceDetail.errRefreshUploadUnsupported")
@@ -155,6 +163,11 @@ export default function SpaceDetail() {
   }
 
   const currentStatus = status?.status ?? "NOT_FOUND";
+  const changeLockedReason = lockedReason(t, status?.lock);
+  // SpaceBetween wraps every element in its own gap, even one that renders nothing.
+  const runActions = (status?.lock || currentStatus === "STOPPED") && (
+    <SpaceRunActions spaceId={spaceId!} status={status} loadStatus={loadStatus} showFlash={showFlash} />
+  );
 
   const deleteModal = (
     <Modal
@@ -223,6 +236,7 @@ export default function SpaceDetail() {
         flash={flash}
         navigate={navigate}
         refreshWithoutSnapshot={refreshWithoutSnapshot}
+        runActions={runActions}
       />
     );
   }
@@ -237,6 +251,8 @@ export default function SpaceDetail() {
         navigate={navigate}
         setDeleteVisible={setDeleteVisible}
         deleteModal={deleteModal}
+        lockedReason={changeLockedReason}
+        runActions={runActions}
       />
     );
   }
@@ -270,6 +286,7 @@ export default function SpaceDetail() {
     setSpace,
     loadStatus,
     showError,
+    lockedReason: changeLockedReason,
   });
 
   return (
@@ -298,17 +315,19 @@ export default function SpaceDetail() {
           {status?.git_url != null && (
             <Button
               loading={refreshing || isRefreshing}
-              disabled={refreshing || isRefreshing}
+              disabled={refreshing || isRefreshing || !!changeLockedReason}
+              disabledReason={changeLockedReason}
               onClick={requestRefresh}
             >
               {t("spaceDetail.refreshSpace")}
             </Button>
           )}
-          <Button onClick={() => setDeleteVisible(true)} disabled={isRefreshing}>{t("spaceDetail.delete")}</Button>
+          <Button onClick={() => setDeleteVisible(true)} disabled={isRefreshing || !!changeLockedReason} disabledReason={changeLockedReason}>{t("spaceDetail.delete")}</Button>
         </SpaceBetween>}>
         {space!.space_name || status?.space_name || space!.space_id}
       </Header>
 
+      {runActions}
       {isRefreshing && <RefreshBanner status={status} space={space!} liveRefreshRun={liveRefreshRun} />}
       {isRefreshFailed && <RefreshFailedBanner status={status} liveRefreshRun={liveRefreshRun} />}
 
@@ -368,7 +387,7 @@ export default function SpaceDetail() {
         {
           label: t("spaceDetail.tabOverview"),
           id: "overview-docs",
-          content: <OverviewDocsTab overview={overview} status={status} overviewEnabled={overviewEnabled} isRefreshing={isRefreshing} />,
+          content: <OverviewDocsTab overview={overview} status={status} overviewEnabled={overviewEnabled} isRefreshing={isRefreshing} lockedReason={changeLockedReason} />,
         },
         {
           label: t("spaceDetail.tabSyntactic"),

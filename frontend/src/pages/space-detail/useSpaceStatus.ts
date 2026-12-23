@@ -81,7 +81,9 @@ export function useSpaceStatus(
   }, [spaceId, loadStatus, loadSpace]);
 
   useEffect(() => {
-    if (!status || isSettled(status.status) || accessError) return;
+    if (!status || accessError) return;
+    // A held lock or a pending resume will still change what the page shows.
+    if (isSettled(status.status) && !status.lock && !status.resume_pending) return;
     const interval = setInterval(async () => {
       const s = await loadStatus();
       if (s && hasReadableSnapshot(s.status)) await loadSpace();

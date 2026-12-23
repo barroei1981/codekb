@@ -1059,6 +1059,34 @@
       "commit_kb": "Commit knowledge base",
       "invalidate_caches": "Invalidate caches",
       "mark_overviews_stale": "Mark overviews stale"
+    },
+    "resumePending": "Interrupted by a restart. Resuming automatically.",
+    "resumedNote": "Resumed after a restart",
+    "resumeSourceUnavailable": "The analysed source is no longer available. Start the analysis again."
+  },
+  "spaceLock": {
+    "busyHeader": "This space is busy",
+    "busyBody": "{{operation}} has been running since {{since}}. Changes are disabled until it finishes.",
+    "disabledReason": "Disabled while {{operation}} is running.",
+    "operation": {
+      "analysis": "Analysis",
+      "upload_analysis": "Upload analysis",
+      "refresh": "Refresh",
+      "overview": "Overview generation",
+      "settings": "Settings change",
+      "delete": "Deletion"
     }
+  },
+  "spaceRun": {
+    "stop": "Stop",
+    "stopConfirmHeader": "Stop this run?",
+    "stopConfirmBody": "The run stops at its next safe point. Nothing partial is published and the space keeps its previous content.",
+    "stopConfirm": "Stop run",
+    "stopping": "Stopping…",
+    "stopped": "Stopped",
+    "stoppedBody": "The last run was stopped by a user. The space shows its previous content.",
+    "analysisStoppedBody": "The analysis was stopped by a user before it finished. Start it again to index this repository.",
+    "nothingToStop": "Nothing is running.",
+    "errStopFailed": "Could not stop the run: {{message}}"
   }
 }

@@ -68,7 +68,8 @@ describe('a space whose refresh was stopped', () => {
 
     expect(apiMock.getSpace).toHaveBeenCalledWith(SPACE_ID);
     expect(screen.getByRole('tab', { name: t('spaceDetail.tabCodebase') })).toBeInTheDocument();
-    expect(screen.getByText(t('common.statusStopped'))).toBeInTheDocument();
+    // The header badge and the "stopped" alert.
+    expect(screen.getAllByText(t('common.statusStopped'))).toHaveLength(2);
     expect(screen.queryByText(t('common.statusReady'))).not.toBeInTheDocument();
 
     await advance(POLL_INTERVAL_MS * 3);

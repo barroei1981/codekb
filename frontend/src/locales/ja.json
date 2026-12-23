@@ -1048,6 +1048,34 @@
       "commit_kb": "ナレッジベースのコミット",
       "invalidate_caches": "キャッシュの無効化",
       "mark_overviews_stale": "概要を古い状態にする"
+    },
+    "resumePending": "再起動により中断されました。自動的に再開します。",
+    "resumedNote": "再起動後に再開しました",
+    "resumeSourceUnavailable": "解析したソースは利用できなくなりました。解析をもう一度開始してください。"
+  },
+  "spaceLock": {
+    "busyHeader": "このスペースは処理中です",
+    "busyBody": "{{since}} から{{operation}}を実行中です。完了するまで変更できません。",
+    "disabledReason": "{{operation}}の実行中は使用できません。",
+    "operation": {
+      "analysis": "分析",
+      "upload_analysis": "アップロードの分析",
+      "refresh": "更新",
+      "overview": "概要の生成",
+      "settings": "設定の変更",
+      "delete": "削除"
     }
+  },
+  "spaceRun": {
+    "stop": "停止",
+    "stopConfirmHeader": "この実行を停止しますか?",
+    "stopConfirmBody": "次の安全な時点で実行を停止します。途中の結果は公開されず、スペースは以前の内容を保持します。",
+    "stopConfirm": "実行を停止",
+    "stopping": "停止しています…",
+    "stopped": "停止済み",
+    "stoppedBody": "前回の実行はユーザーによって停止されました。スペースには以前の内容が表示されています。",
+    "analysisStoppedBody": "分析は完了前にユーザーによって停止されました。このリポジトリをインデックスするには、もう一度開始してください。",
+    "nothingToStop": "実行中の処理はありません。",
+    "errStopFailed": "実行を停止できませんでした: {{message}}"
   }
 }
