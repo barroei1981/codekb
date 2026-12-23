@@ -34,6 +34,7 @@ import OverviewDocsTab from "./space-detail/OverviewDocsTab";
 import ComponentsTab from "./space-detail/ComponentsTab";
 import SemanticSearchTab from "./space-detail/SemanticSearchTab";
 import CodebaseTab from "./space-detail/CodebaseTab";
+import SpaceSettingsPanel from "./space-detail/settings/SpaceSettingsPanel";
 
 export default function SpaceDetail() {
   const { t } = useTranslation();
@@ -330,6 +331,7 @@ export default function SpaceDetail() {
       {runActions}
       {isRefreshing && <RefreshBanner status={status} space={space!} liveRefreshRun={liveRefreshRun} />}
       {isRefreshFailed && <RefreshFailedBanner status={status} liveRefreshRun={liveRefreshRun} />}
+      <SpaceSettingsPanel spaceId={spaceId!} lockedReason={changeLockedReason} />
 
       {/* Last refresh summary */}
       {refreshResult && (
