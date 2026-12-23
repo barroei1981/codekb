@@ -100,25 +100,25 @@
         "space_creation": {
           "by_model": {
             "us.anthropic.claude-opus-4-6-v1": {
-              "input": 30,
-              "output": 15
+              "input": 40,
+              "output": 20
             }
           },
           "generated_at": "<time>",
           "totals": {
-            "input": 30,
-            "output": 15,
-            "total": 45
+            "input": 40,
+            "output": 20,
+            "total": 60
           },
           "workloads": [
             {
               "effort": null,
-              "input": 30,
+              "input": 40,
               "model_id": "us.anthropic.claude-opus-4-6-v1",
-              "output": 15,
+              "output": 20,
               "region": "us-east-1",
               "thinking": null,
-              "total": 45,
+              "total": 60,
               "workload": "summarization"
             }
           ]
@@ -240,15 +240,15 @@
         "<space-id>::parser_test_python<266492eba1bf>.Calculator.add": [],
         "<space-id>::parser_test_python<266492eba1bf>.Calculator.calculate": [
           [
-            "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate",
+            "<space-id>::parser_test_python<266492eba1bf>.Calculator._validate",
             60
           ],
           [
-            "<space-id>::parser_test_typescript<8340152d673a>.Calculator.add",
+            "<space-id>::parser_test_python<266492eba1bf>.Calculator.add",
             63
           ],
           [
-            "<space-id>::parser_test_typescript<8340152d673a>.Calculator.multiply",
+            "<space-id>::parser_test_python<266492eba1bf>.Calculator.multiply",
             64
           ]
         ],
@@ -261,7 +261,7 @@
         ],
         "<space-id>::parser_test_python<266492eba1bf>.Calculator.process_with_nested.filter_valid": [
           [
-            "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate",
+            "<space-id>::parser_test_python<266492eba1bf>.Calculator._validate",
             71
           ]
         ],
@@ -281,7 +281,7 @@
             86
           ],
           [
-            "<space-id>::parser_test_typescript<8340152d673a>.Calculator.calculate",
+            "<space-id>::parser_test_python<266492eba1bf>.Calculator.calculate",
             87
           ]
         ],
@@ -2073,25 +2073,25 @@
         "space_creation": {
           "by_model": {
             "us.anthropic.claude-opus-4-6-v1": {
-              "input": 30,
-              "output": 15
+              "input": 40,
+              "output": 20
             }
           },
           "generated_at": "<time>",
           "totals": {
-            "input": 30,
-            "output": 15,
-            "total": 45
+            "input": 40,
+            "output": 20,
+            "total": 60
           },
           "workloads": [
             {
               "effort": null,
-              "input": 30,
+              "input": 40,
               "model_id": "us.anthropic.claude-opus-4-6-v1",
-              "output": 15,
+              "output": 20,
               "region": "us-east-1",
               "thinking": null,
-              "total": 45,
+              "total": 60,
               "workload": "summarization"
             }
           ]

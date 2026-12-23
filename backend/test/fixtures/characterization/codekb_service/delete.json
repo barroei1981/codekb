@@ -130,25 +130,25 @@
         "space_creation": {
           "by_model": {
             "us.anthropic.claude-opus-4-6-v1": {
-              "input": 30,
-              "output": 15
+              "input": 40,
+              "output": 20
             }
           },
           "generated_at": "<time>",
           "totals": {
-            "input": 30,
-            "output": 15,
-            "total": 45
+            "input": 40,
+            "output": 20,
+            "total": 60
           },
           "workloads": [
             {
               "effort": null,
-              "input": 30,
+              "input": 40,
               "model_id": "us.anthropic.claude-opus-4-6-v1",
-              "output": 15,
+              "output": 20,
               "region": "us-east-1",
               "thinking": null,
-              "total": 45,
+              "total": 60,
               "workload": "summarization"
             }
           ]

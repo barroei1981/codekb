@@ -45,15 +45,15 @@
       },
       {
         "distance": 0.5,
-        "key": "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate",
+        "key": "<space-id>::parser_test_python<266492eba1bf>.Calculator._validate",
         "metadata": {
           "business_relevance_contributions": {},
           "business_relevance_reasons": [],
           "business_relevance_signals": {},
-          "component_id": "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate",
-          "description": "Describes parser_test_typescript<8340152d673a>.Calculator._validate",
-          "file_path": "<tmp>/<space-id>/parser_test_typescript.ts",
-          "line_number": 52,
+          "component_id": "<space-id>::parser_test_python<266492eba1bf>.Calculator._validate",
+          "description": "Describes parser_test_python<266492eba1bf>.Calculator._validate",
+          "file_path": "<tmp>/<space-id>/parser_test_python.py",
+          "line_number": 54,
           "space_id": "<space-id>",
           "type": "method"
         }
