@@ -21,7 +21,7 @@ from ..core.models import (
     DISAMBIG_SEP,
     qualify,
 )
-from ..core.file_utils import FileScanner
+from ..core.file_utils import FileScanner, IgnorePatternSet
 from ..core.tree_sitter_wrapper import TreeSitterWrapper, tree_cache_key
 from ..core.logging_utils import get_logger, ErrorContext, AnalysisError
 from .dart_libraries import DartLibraryQualifier
@@ -151,14 +151,14 @@ class CodeAnalyzer:
     def __init__(
         self,
         component_repository: IComponentRepository,
-        exclude_patterns: List[str] | None = None,
+        exclude_patterns: List[str] | IgnorePatternSet | None = None,
     ):
         """
         Initialize code analyzer.
 
         Args:
             component_repository: Repository for storing discovered components
-            exclude_patterns: Exclusion patterns for the scanner; None uses the config's.
+            exclude_patterns: Exclusion patterns or ignore set for the scanner; None uses the config's.
         """
         self._component_repository = component_repository
         self._file_scanner = FileScanner(exclude_patterns=exclude_patterns)

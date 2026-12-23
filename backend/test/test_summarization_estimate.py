@@ -99,6 +99,34 @@ def test_excluded_directories_are_not_scanned(repository):
     assert report.functions == 3
 
 
+def write_function(path: Path, name: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"def {name}():\n    return 1\n", encoding="utf-8")
+
+
+def test_codekbignore_excludes_what_a_first_analysis_excludes(repository):
+    write_function(repository / "generated" / "client.py", "generated_client")
+    (repository / ".codekbignore").write_text("generated/\n", encoding="utf-8")
+
+    report = estimate_summarization(repository, settings())
+
+    assert report.files_analyzed == 1
+    assert report.functions == 3
+
+
+def test_codekbignore_negation_keeps_a_file_under_an_excluded_directory(repository):
+    write_function(repository / "generated" / "client.py", "generated_client")
+    write_function(repository / "generated" / "keep.py", "generated_keep")
+    (repository / ".codekbignore").write_text(
+        "generated/**\n!generated/keep.py\n", encoding="utf-8"
+    )
+
+    report = estimate_summarization(repository, settings())
+
+    assert report.files_analyzed == 2
+    assert report.functions == 4
+
+
 def test_a_tree_with_no_supported_source_estimates_zero(tmp_path):
     root = tmp_path / "docs"
     root.mkdir()

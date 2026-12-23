@@ -10,9 +10,10 @@ import re
 import shutil
 import uuid
 from pathlib import Path
-from typing import List, Set, Optional, Iterator, Dict, Any, NamedTuple, Pattern
+from typing import List, Set, Optional, Iterator, Dict, Any, Pattern, Union
 from .config import get_config, require_config
 from .logging_utils import get_logger, ErrorContext
+from .path_patterns import IgnorePatternSet, _glob_to_regex
 
 
 logger = get_logger(__name__)
@@ -49,60 +50,6 @@ LEGACY_DEFAULT_EXCLUDE_PATTERNS: List[str] = [
 ]
 
 
-class _ExcludeRule(NamedTuple):
-    """A compiled exclusion pattern.
-
-    Attributes:
-        regex: Anchored regex the target string must fully match.
-        match_basename: When True the regex is tested against a path's basename
-            (a pattern with no ``/``, matching at any depth). When False it is
-            tested against the path relative to the scan root (a path pattern).
-        dir_only: When True the rule only excludes directories (pattern ended
-            with ``/``).
-        source: The original pattern text, for logging/debugging.
-    """
-
-    regex: Pattern[str]
-    match_basename: bool
-    dir_only: bool
-    source: str
-
-
-def _glob_to_regex(glob: str) -> str:
-    """Translate a glob (with gitignore-style ``**``) into a regex body.
-
-    Segment-aware: ``*`` and ``?`` never cross ``/``; ``**`` does. Specifically:
-      ``**/`` -> zero or more leading path segments
-      ``/**`` (trailing) or bare ``**`` -> anything, including ``/``
-      ``*`` -> any run of non-separator characters
-      ``?`` -> a single non-separator character
-    All other characters are matched literally.
-    """
-    out: List[str] = []
-    i, n = 0, len(glob)
-    while i < n:
-        c = glob[i]
-        if c == "*":
-            if i + 1 < n and glob[i + 1] == "*":
-                # '**' — spans directories
-                if i + 2 < n and glob[i + 2] == "/":
-                    out.append("(?:.*/)?")  # '**/' -> optional leading segments
-                    i += 3
-                else:
-                    out.append(".*")  # bare or trailing '**'
-                    i += 2
-            else:
-                out.append("[^/]*")  # single-segment wildcard
-                i += 1
-        elif c == "?":
-            out.append("[^/]")
-            i += 1
-        else:
-            out.append(re.escape(c))
-            i += 1
-    return "".join(out)
-
-
 class FileScanner:
     """
     File system scanner for discovering source code files.
@@ -111,25 +58,26 @@ class FileScanner:
     and file type filtering based on configuration.
     """
 
-    def __init__(self, exclude_patterns: Optional[List[str]] = None):
+    def __init__(self, exclude_patterns: Optional[Union[List[str], IgnorePatternSet]] = None):
         """
         Initialize file scanner.
 
         Args:
-            exclude_patterns: Optional list of exclusion patterns. ``None`` uses
-                the configured patterns; an empty list excludes nothing.
+            exclude_patterns: Optional list of deployment exclusion patterns, or
+                a ready ``IgnorePatternSet``. ``None`` uses the configured
+                patterns; an empty list excludes nothing.
         """
-        self.exclude_patterns = (
-            exclude_patterns
-            if exclude_patterns is not None
-            else get_config("analysis.exclude_patterns", [])
-        )
-        # Precompile patterns once; matching then just runs anchored regexes.
-        self._exclude_rules: List[_ExcludeRule] = [
-            rule
-            for pattern in self.exclude_patterns
-            if (rule := self._compile_exclude(pattern)) is not None
-        ]
+        if isinstance(exclude_patterns, IgnorePatternSet):
+            self._ignore_set = exclude_patterns
+        else:
+            self._ignore_set = IgnorePatternSet(
+                deployment=(
+                    exclude_patterns
+                    if exclude_patterns is not None
+                    else get_config("analysis.exclude_patterns", [])
+                )
+            )
+        self.exclude_patterns = self._ignore_set.deployment
         self.supported_languages = get_config("analysis.supported_languages", {})
         self.max_file_size_mb = require_config("analysis.max_file_size_mb")
         self.max_files_per_directory = require_config("analysis.max_files_per_directory")
@@ -375,7 +323,9 @@ class FileScanner:
                 dirs[:] = [
                     d
                     for d in dirs
-                    if not self._is_excluded(root_path / d, directory_path, is_dir=True)
+                    if not self._ignore_set.prune_directory(
+                        self._relative_posix(root_path / d, directory_path)
+                    )
                 ]
 
                 # Yield files that pass initial filters
@@ -414,45 +364,6 @@ class FileScanner:
 
         return True
 
-    @staticmethod
-    def _compile_exclude(pattern: str) -> Optional["_ExcludeRule"]:
-        """Compile one exclusion pattern into an anchored regex rule.
-
-        Semantics (a practical gitignore subset):
-          * A pattern with no ``/`` matches a path's BASENAME at any depth
-            (e.g. ``node_modules``, ``*.min.js``) — this is the historical
-            behavior and covers every built-in default.
-          * A pattern containing ``/`` matches the path RELATIVE TO THE SCAN
-            ROOT (e.g. ``static/js/*.min.js``, ``src/generated``). A leading
-            ``/`` is an explicit root anchor; otherwise it is anchored to the
-            root too, matching gitignore.
-          * ``**`` spans directories; ``*``/``?`` stay within one segment.
-          * A trailing ``/`` restricts the rule to directories.
-
-        Returns None for an empty/whitespace pattern.
-        """
-        pattern = pattern.strip()
-        if not pattern:
-            return None
-
-        dir_only = pattern.endswith("/")
-        core = pattern.rstrip("/")
-        # Anchoring must be decided BEFORE stripping the leading slash: a slash
-        # anywhere (leading or interior) makes the pattern relative to the scan
-        # root (gitignore rule). Only a pattern with no slash at all is a
-        # basename rule that matches at any depth. Deciding after the strip
-        # would misread "/foo" as the basename "foo".
-        anchored = "/" in core
-        core = core.lstrip("/")  # the leading slash was only an anchor marker
-        if not core:
-            return None
-
-        match_basename = not anchored
-        regex = re.compile(f"^{_glob_to_regex(core)}$")
-        return _ExcludeRule(
-            regex=regex, match_basename=match_basename, dir_only=dir_only, source=pattern
-        )
-
     def _is_excluded_directory(self, dir_path: Path) -> bool:
         """Basename-only exclusion check for a single directory.
 
@@ -464,13 +375,21 @@ class FileScanner:
         evaluated in ``scan_directory`` via ``_is_excluded``.
         """
         name = dir_path.name
-        for rule in self._exclude_rules:
-            if rule.match_basename and rule.regex.match(name):
+        for rule in self._ignore_set.rules:
+            if rule.match_basename and not rule.negate and rule.regex.match(name):
                 return True
         return False
 
+    @staticmethod
+    def _relative_posix(path: Path, root: Path) -> str:
+        try:
+            return path.relative_to(root).as_posix()
+        except ValueError:
+            # Not under root (unexpected); fall back to basename matching only.
+            return path.name
+
     def _is_excluded(self, path: Path, root: Path, is_dir: bool) -> bool:
-        """Check whether a path is excluded by any compiled rule.
+        """Check whether a path is excluded by the ignore rules.
 
         Args:
             path: The file or directory being tested.
@@ -478,20 +397,7 @@ class FileScanner:
             is_dir: True when ``path`` is a directory (directory-only rules
                 are skipped for files).
         """
-        name = path.name
-        try:
-            rel_posix = path.relative_to(root).as_posix()
-        except ValueError:
-            # Not under root (unexpected); fall back to basename matching only.
-            rel_posix = name
-
-        for rule in self._exclude_rules:
-            if rule.dir_only and not is_dir:
-                continue
-            target = name if rule.match_basename else rel_posix
-            if rule.regex.match(target):
-                return True
-        return False
+        return self._ignore_set.decide(self._relative_posix(path, root), is_dir=is_dir)
 
     def is_excluded_path(self, rel_path: str) -> bool:
         """Check a repo-relative file path, including its parent directories.
@@ -499,12 +405,7 @@ class FileScanner:
         For callers that hold paths rather than walking a tree (e.g. the refresh
         diff); ``scan_directory`` prunes excluded directories instead.
         """
-        root = Path()
-        path = Path(rel_path)
-        for parent in reversed(path.parents[:-1]):
-            if self._is_excluded(parent, root, is_dir=True):
-                return True
-        return self._is_excluded(path, root, is_dir=False)
+        return self._ignore_set.decide(Path(rel_path).as_posix(), is_dir=False)
 
 
 def ensure_directory_exists(directory_path: Path) -> None:

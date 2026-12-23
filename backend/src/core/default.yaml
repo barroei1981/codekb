@@ -136,6 +136,7 @@ analysis:
   # implemented: "!" negation (re-including a previously excluded path) and
   # "[abc]" character classes — those patterns are treated literally, so avoid
   # them here.
+  # A repository's own .codekbignore does support "!" (see docs/configuration.md).
   #
   # To skip additional paths in a deployment without editing this file, set
   # CODEKB_EXCLUDE_PATTERNS_EXTRA to a comma- or newline-separated list

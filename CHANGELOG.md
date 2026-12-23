@@ -13,6 +13,11 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- A repository can exclude paths from analysis with a `.codekbignore` file at its
+  root. It uses the syntax of the existing exclusion patterns and adds `!` to
+  re-include a file under an excluded directory. Analysis and refresh both read it,
+  and the space status records the accepted lines and the rejected ones. See
+  [Configuration](docs/configuration.md#per-repository-exclusions-codekbignore).
 - Estimate on the space: `POST /api/spaces` and `POST /api/spaces/upload` accept the `estimate_id` of
   a finished estimate of the caller. The space status then carries `estimate` (`estimate_id`,
   `created_at` and the estimate `result`) beside `token_usage`, and `GET /api/spaces/{id}/status`
@@ -25,7 +30,7 @@ infrastructure together.
   the pipeline pool and answers 202; `GET /api/spaces/estimates/{id}` returns the file count, the
   estimated input and output tokens, the cost at configured prices, the duration and the assumptions
   behind them, and `DELETE` cancels. The estimate parses the source with the exclusions of an
-  analysis and calls no model. New settings: `CODEKB_ESTIMATE_TOKENS_PER_DESCRIPTION`,
+  analysis, `.codekbignore` included, and calls no model. New settings: `CODEKB_ESTIMATE_TOKENS_PER_DESCRIPTION`,
   `CODEKB_ESTIMATE_DESCRIPTIONS_PER_FUNCTION`, `CODEKB_ESTIMATE_CHARS_PER_TOKEN`,
   `CODEKB_ESTIMATE_PRICE_INPUT_USD_PER_MILLION`, `CODEKB_ESTIMATE_PRICE_OUTPUT_USD_PER_MILLION`,
   `CODEKB_ESTIMATE_SECONDS_PER_REQUEST` and `CODEKB_ESTIMATE_TTL_HOURS`. See
