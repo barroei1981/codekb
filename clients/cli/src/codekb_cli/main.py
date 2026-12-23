@@ -3,6 +3,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import sys
 import webbrowser
 from collections.abc import Callable, Sequence
@@ -24,8 +25,13 @@ logger = logging.getLogger("codekb_cli")
 SPACE_ARGUMENT = "space_id"
 SPACES_PAGE_TOOL = "list_spaces"
 IMPACT_TOOL = "impact_of_change"
-# How the tool starts a readable report; it answers its own failures as ordinary text.
+# How the tool starts a readable report.
 IMPACT_TEXT_HEADING = "Change impact."
+# The server's tools answer their own failures as ordinary text; these are its access refusals.
+ACCESS_REFUSAL = re.compile(
+    r"You do not have |You don't have the correct permissions |Could not check your git permissions"
+    r"|This hyperspace has no accessible member spaces\.|Your \S+ credentials have expired\."
+)
 
 
 @dataclass(frozen=True)
@@ -132,9 +138,16 @@ def _build_tool_call(
     return arguments
 
 
+def _is_failure_text(tool: str, text: str, raw_output: bool) -> bool:
+    if tool == IMPACT_TOOL:
+        # Only a report counts, so a failure worded any other way is still one.
+        return not text.startswith("{" if raw_output else IMPACT_TEXT_HEADING)
+    return text.startswith(f"{tool} failed:") or ACCESS_REFUSAL.match(text) is not None
+
+
 async def _call_tool(session: McpToolSession, tool: str, arguments: dict[str, Any]) -> str:
     result = await session.call_tool(tool, arguments)
-    if result.is_error:
+    if result.is_error or _is_failure_text(tool, result.text, bool(arguments.get("raw_output"))):
         raise CliError(EXIT_SERVER, result.text or f"{tool} failed")
     return result.text
 
@@ -177,10 +190,7 @@ async def _impact(session: McpToolSession, arguments: argparse.Namespace, diff: 
     }
     if arguments.max_depth is not None:
         call["max_depth"] = arguments.max_depth
-    text = await _call_tool(session, IMPACT_TOOL, call)
-    if not text.startswith("{" if arguments.json else IMPACT_TEXT_HEADING):
-        raise CliError(EXIT_SERVER, text or "No impact report came back")
-    return render_tool_text(text, arguments.json)
+    return render_tool_text(await _call_tool(session, IMPACT_TOOL, call), arguments.json)
 
 
 async def _run_command(arguments: argparse.Namespace, environment: Environment) -> str | None:
