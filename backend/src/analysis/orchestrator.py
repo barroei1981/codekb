@@ -46,6 +46,8 @@ class AnalysisContext:
     checked_at: float = 0.0
     # The .codekbignore fields a fresh analysis records in status.json.
     ignore_status: Dict[str, Any] = field(default_factory=dict)
+    # Results of insight queries; dropped with the context when the knowledge base changes.
+    insight_cache: Dict[Any, Any] = field(default_factory=dict)
 
 
 class AnalysisOrchestrator:

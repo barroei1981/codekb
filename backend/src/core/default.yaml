@@ -235,6 +235,14 @@ analysis:
     # Override: CODEKB_ANALYSIS_RESUME_ENABLED.
     enabled: true
 
+# Insight queries — change impact over the stored call graph
+insight:
+  # The most affected components one report lists; a longer one says it is truncated.
+  # Override: CODEKB_INSIGHT_MAX_RESULTS.
+  max_results: 2000
+  # Walks of the call graph kept with each cached space context.
+  cache_entries_per_space: 64
+
 # Refresh — continuing an interrupted refresh
 refresh:
   resume:

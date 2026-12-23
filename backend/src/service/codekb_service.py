@@ -44,6 +44,7 @@ from .git_url_policy import (  # noqa: F401  re-exported
 )
 from .hyperspace_overview import HyperspaceOverviews
 from .hyperspaces import QUERYABLE_STATUSES, Hyperspaces  # noqa: F401  re-exported
+from .insight_queries import InsightQueries
 from .outbound_address_policy import (  # noqa: F401  re-exported
     _blocked_address_category, _resolve_host_addresses,
 )
@@ -151,6 +152,7 @@ class CodeKBService:
         self.status_store = SpaceStatusStore(self)
         self.context = SpaceContext(self)
         self.history = SpaceHistory(self.kb_manager)
+        self.insight = InsightQueries(self)
 
     @cached_property
     def space_lock(self) -> SpaceLock:
