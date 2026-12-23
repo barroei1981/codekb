@@ -46,6 +46,7 @@ LANGUAGE_FIXTURES: dict[str, tuple[str, ...]] = {
     "rust": ("parser_test_rust.rs",),
     "scala": ("parser_test_scala.scala",),
     "terraform": ("parser_test_terraform.tf",),
+    "sql": ("parser_test_sql.sql",),
     "typescript": ("parser_test_typescript.ts",),
     "vue": (
         "parser_test_vue_ts.vue",

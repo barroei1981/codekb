@@ -258,7 +258,6 @@ class TestShippedUnsupportedLanguages:
             ("Card.svelte", "svelte"),
             ("Index.razor", "razor"),
             ("Index.cshtml", "razor"),
-            ("schema.sql", "sql"),
         ],
     )
     def test_component_view_and_sql_files_are_counted_as_skipped(

@@ -18,6 +18,7 @@ CodeKB parses supported languages into components:
 | Python | |
 | Ruby | |
 | Rust | |
+| SQL | `.sql`; see [SQL notes](#sql) |
 | Scala | `.scala`, `.sc`; Scala 2 and 3 |
 | Terraform | HCL files |
 | TypeScript | |
@@ -65,3 +66,12 @@ top-level `AWSTemplateFormatVersion` key, or a top-level `Resources` entry whose
 extensions are neither analysed nor counted as skipped. Resources, outputs and
 parameters become components; `Ref`, `Fn::GetAtt`, `Fn::Sub` and `DependsOn`
 inside a template become call edges. No AWS service is called.
+
+## SQL
+
+Tables, views, functions, procedures and triggers become components, and the
+objects that views, routines and triggers read or write become call edges.
+References in a statement outside a definition are not recorded. The grammar
+covers procedural dialects (PL/pgSQL, T-SQL control flow) only in part: such a
+body can be reported as a parse error, keeping the routine and the references
+that were recognised.

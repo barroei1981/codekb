@@ -6,6 +6,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from src.analysis.code_analyzer import CodeAnalyzer
+from src.catalog.component_catalog import ComponentCatalog
 from src.core.language_directive import (
     DEFAULT_LANGUAGE_CODE,
     LanguageDirective,
@@ -280,3 +282,21 @@ def test_run_space_overview_passes_overview_directive():
         svc._run_space_overview("sp")
     res.assert_called_once_with("sp")
     assert captured["language_directive"] is directive
+
+
+def test_mixed_repository_existing_languages_unchanged(tmp_path):
+    """Adding SQL beside Python and TypeScript sources leaves their component ids as they were."""
+    fixtures = Path(__file__).parent / "fixtures"
+    for name in ("parser_test_python.py", "parser_test_typescript.ts"):
+        (tmp_path / name).write_bytes((fixtures / name).read_bytes())
+
+    def ids_of_other_languages() -> list[str]:
+        analyzer = CodeAnalyzer(ComponentCatalog(), exclude_patterns=[])
+        knowledge_base = analyzer.analyze_directory(tmp_path, "space")
+        return sorted(c.id for c in knowledge_base.components if c.language != "sql")
+
+    before = ids_of_other_languages()
+    (tmp_path / "parser_test_sql.sql").write_bytes((fixtures / "parser_test_sql.sql").read_bytes())
+
+    assert before
+    assert ids_of_other_languages() == before
