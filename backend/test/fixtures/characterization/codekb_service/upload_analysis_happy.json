@@ -75,7 +75,7 @@
         "business_relevance_function_method_count": 0,
         "business_relevance_function_method_tiers": {},
         "business_relevance_tiers": {},
-        "call_graph_entries": 16,
+        "call_graph_entries": 21,
         "components_by_language": {
           "python": 24,
           "typescript": 28
@@ -100,25 +100,25 @@
         "space_creation": {
           "by_model": {
             "us.anthropic.claude-opus-4-6-v1": {
-              "input": 40,
-              "output": 20
+              "input": 50,
+              "output": 25
             }
           },
           "generated_at": "<time>",
           "totals": {
-            "input": 40,
-            "output": 20,
-            "total": 60
+            "input": 50,
+            "output": 25,
+            "total": 75
           },
           "workloads": [
             {
               "effort": null,
-              "input": 40,
+              "input": 50,
               "model_id": "us.anthropic.claude-opus-4-6-v1",
-              "output": 20,
+              "output": 25,
               "region": "us-east-1",
               "thinking": null,
-              "total": 60,
+              "total": 75,
               "workload": "summarization"
             }
           ]
@@ -304,10 +304,33 @@
         "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate": [],
         "<space-id>::parser_test_typescript<8340152d673a>.Calculator.add": [],
         "<space-id>::parser_test_typescript<8340152d673a>.Calculator.anonymous#54de": [],
-        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.anonymous#dc76": [],
-        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.calculate": [],
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.anonymous#dc76": [
+          [
+            "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate",
+            68
+          ]
+        ],
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.calculate": [
+          [
+            "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate",
+            57
+          ],
+          [
+            "<space-id>::parser_test_typescript<8340152d673a>.Calculator.add",
+            61
+          ],
+          [
+            "<space-id>::parser_test_typescript<8340152d673a>.Calculator.multiply",
+            62
+          ]
+        ],
         "<space-id>::parser_test_typescript<8340152d673a>.Calculator.constructor": [],
-        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.filterValid": [],
+        "<space-id>::parser_test_typescript<8340152d673a>.Calculator.filterValid": [
+          [
+            "<space-id>::parser_test_typescript<8340152d673a>.Calculator._validate",
+            68
+          ]
+        ],
         "<space-id>::parser_test_typescript<8340152d673a>.Calculator.multiply": [],
         "<space-id>::parser_test_typescript<8340152d673a>.Calculator.processWithNested": [],
         "<space-id>::parser_test_typescript<8340152d673a>.DataProcessor.constructor": [],
@@ -2050,7 +2073,7 @@
         "business_relevance_function_method_count": 0,
         "business_relevance_function_method_tiers": {},
         "business_relevance_tiers": {},
-        "call_graph_entries": 16,
+        "call_graph_entries": 21,
         "components_by_language": {
           "python": 24,
           "typescript": 28
@@ -2075,25 +2098,25 @@
         "space_creation": {
           "by_model": {
             "us.anthropic.claude-opus-4-6-v1": {
-              "input": 40,
-              "output": 20
+              "input": 50,
+              "output": 25
             }
           },
           "generated_at": "<time>",
           "totals": {
-            "input": 40,
-            "output": 20,
-            "total": 60
+            "input": 50,
+            "output": 25,
+            "total": 75
           },
           "workloads": [
             {
               "effort": null,
-              "input": 40,
+              "input": 50,
               "model_id": "us.anthropic.claude-opus-4-6-v1",
-              "output": 20,
+              "output": 25,
               "region": "us-east-1",
               "thinking": null,
-              "total": 60,
+              "total": 75,
               "workload": "summarization"
             }
           ]

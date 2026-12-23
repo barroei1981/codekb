@@ -13,11 +13,11 @@
       "id": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#54de"
     },
     {
-      "depth": 0,
+      "depth": 1,
       "id": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#dc76"
     },
     {
-      "depth": 0,
+      "depth": 1,
       "id": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate"
     },
     {
@@ -25,7 +25,7 @@
       "id": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.constructor"
     },
     {
-      "depth": 0,
+      "depth": 1,
       "id": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.filterValid"
     },
     {
@@ -41,7 +41,7 @@
       "id": "flow-characterization::parser_test_typescript<8ff2182174ad>.DataProcessor.constructor"
     },
     {
-      "depth": 1,
+      "depth": 2,
       "id": "flow-characterization::parser_test_typescript<8ff2182174ad>.DataProcessor.process"
     },
     {
@@ -73,10 +73,33 @@
     "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator._validate": [],
     "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.add": [],
     "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#54de": [],
-    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#dc76": [],
-    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate": [],
+    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#dc76": [
+      [
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator._validate",
+        68
+      ]
+    ],
+    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate": [
+      [
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator._validate",
+        57
+      ],
+      [
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.add",
+        61
+      ],
+      [
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.multiply",
+        62
+      ]
+    ],
     "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.constructor": [],
-    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.filterValid": [],
+    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.filterValid": [
+      [
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator._validate",
+        68
+      ]
+    ],
     "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.multiply": [],
     "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.processWithNested": [],
     "flow-characterization::parser_test_typescript<8ff2182174ad>.DataProcessor.constructor": [],
@@ -115,16 +138,13 @@
   "circular": [],
   "components_by_depth": [
     {
-      "count": 15,
+      "count": 12,
       "depth": 0,
       "ids": [
         "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator._validate",
         "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.add",
         "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#54de",
-        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#dc76",
-        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate",
         "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.constructor",
-        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.filterValid",
         "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.multiply",
         "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.processWithNested",
         "flow-characterization::parser_test_typescript<8ff2182174ad>.DataProcessor.constructor",
@@ -136,23 +156,93 @@
       ]
     },
     {
-      "count": 2,
+      "count": 4,
       "depth": 1,
       "ids": [
-        "flow-characterization::parser_test_typescript<8ff2182174ad>.DataProcessor.process",
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#dc76",
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate",
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.filterValid",
         "flow-characterization::parser_test_typescript<8ff2182174ad>.mainFunction"
+      ]
+    },
+    {
+      "count": 1,
+      "depth": 2,
+      "ids": [
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.DataProcessor.process"
       ]
     }
   ],
   "dart_inferred_named_param_types": [],
   "dependencies": {
-    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate": {
+    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator._validate": {
       "circular_dependencies": [],
-      "component": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate",
+      "component": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator._validate",
+      "coupling_strength": "medium",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate",
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.filterValid",
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#dc76"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.add": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.add",
       "coupling_strength": "low",
       "dependency_depth": 0,
       "dependents": [
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#dc76": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#dc76",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator._validate"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate",
+      "coupling_strength": "medium",
+      "dependency_depth": 1,
+      "dependents": [
         "flow-characterization::parser_test_typescript<8ff2182174ad>.DataProcessor.process"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator._validate",
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.add",
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.multiply"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.filterValid": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.filterValid",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator._validate"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.multiply": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.multiply",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate"
       ],
       "direct_dependencies": [],
       "transitive_dependencies": []
@@ -161,14 +251,18 @@
       "circular_dependencies": [],
       "component": "flow-characterization::parser_test_typescript<8ff2182174ad>.DataProcessor.process",
       "coupling_strength": "medium",
-      "dependency_depth": 1,
+      "dependency_depth": 2,
       "dependents": [],
       "direct_dependencies": [
         "flow-characterization::parser_test_typescript<8ff2182174ad>._privateHelper",
         "flow-characterization::parser_test_typescript<8ff2182174ad>.validateInput",
         "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate"
       ],
-      "transitive_dependencies": []
+      "transitive_dependencies": [
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator._validate",
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.add",
+        "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.multiply"
+      ]
     },
     "flow-characterization::parser_test_typescript<8ff2182174ad>._privateHelper": {
       "circular_dependencies": [],
@@ -227,10 +321,11 @@
       "transitive_dependencies": []
     }
   },
-  "edges": 5,
+  "edges": 10,
   "entry_points": [
     "flow-characterization::parser_test_typescript<8ff2182174ad>.DataProcessor.process",
-    "flow-characterization::parser_test_typescript<8ff2182174ad>.mainFunction"
+    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#dc76",
+    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate"
   ],
   "fixtures": [
     "parser_test_typescript.ts"
@@ -273,6 +368,58 @@
     }
   },
   "flows": {
+    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#dc76": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#dc76",
+          "component": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator._validate",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#dc76:68",
+          "line_number": 68,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#dc76",
+      "total_depth": 1
+    },
+    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate",
+          "component": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator._validate",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate:57",
+          "line_number": 57,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate",
+          "component": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.add",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate:61",
+          "line_number": 61,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate",
+          "component": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.multiply",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate:62",
+          "line_number": 62,
+          "sequence_number": 3
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate",
+      "total_depth": 3
+    },
     "flow-characterization::parser_test_typescript<8ff2182174ad>.DataProcessor.process": {
       "circular_calls": [],
       "flow_steps": [
@@ -302,52 +449,67 @@
           "file_location": "flow-characterization::parser_test_typescript<8ff2182174ad>.DataProcessor.process:86",
           "line_number": 86,
           "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate",
+          "component": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator._validate",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate:57",
+          "line_number": 57,
+          "sequence_number": 4
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate",
+          "component": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.add",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate:61",
+          "line_number": 61,
+          "sequence_number": 5
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate",
+          "component": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.multiply",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate:62",
+          "line_number": 62,
+          "sequence_number": 6
         }
       ],
       "incomplete": false,
       "start_component": "flow-characterization::parser_test_typescript<8ff2182174ad>.DataProcessor.process",
-      "total_depth": 3
-    },
-    "flow-characterization::parser_test_typescript<8ff2182174ad>.mainFunction": {
-      "circular_calls": [],
-      "flow_steps": [
-        {
-          "call_type": "direct",
-          "caller": "flow-characterization::parser_test_typescript<8ff2182174ad>.mainFunction",
-          "component": "flow-characterization::parser_test_typescript<8ff2182174ad>.helperFunction",
-          "conditional_info": null,
-          "file_location": "flow-characterization::parser_test_typescript<8ff2182174ad>.mainFunction:22",
-          "line_number": 22,
-          "sequence_number": 1
-        },
-        {
-          "call_type": "direct",
-          "caller": "flow-characterization::parser_test_typescript<8ff2182174ad>.mainFunction",
-          "component": "flow-characterization::parser_test_typescript<8ff2182174ad>.anotherHelper",
-          "conditional_info": null,
-          "file_location": "flow-characterization::parser_test_typescript<8ff2182174ad>.mainFunction:23",
-          "line_number": 23,
-          "sequence_number": 2
-        }
-      ],
-      "incomplete": false,
-      "start_component": "flow-characterization::parser_test_typescript<8ff2182174ad>.mainFunction",
-      "total_depth": 2
+      "total_depth": 6
     }
   },
   "inferred_param_types": {
+    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator._validate": {},
+    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.add": {},
     "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate": {},
+    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.multiply": {},
     "flow-characterization::parser_test_typescript<8ff2182174ad>._privateHelper": {},
     "flow-characterization::parser_test_typescript<8ff2182174ad>.anotherHelper": {},
     "flow-characterization::parser_test_typescript<8ff2182174ad>.helperFunction": {},
     "flow-characterization::parser_test_typescript<8ff2182174ad>.validateInput": {}
   },
   "language": "typescript",
-  "max_depth": 1,
+  "max_depth": 2,
   "parsed_trees_kept_after_build": 0,
   "reverse_call_graph": {
+    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator._validate": [
+      "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate",
+      "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.filterValid",
+      "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.anonymous#dc76"
+    ],
+    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.add": [
+      "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate"
+    ],
     "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate": [
       "flow-characterization::parser_test_typescript<8ff2182174ad>.DataProcessor.process"
+    ],
+    "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.multiply": [
+      "flow-characterization::parser_test_typescript<8ff2182174ad>.Calculator.calculate"
     ],
     "flow-characterization::parser_test_typescript<8ff2182174ad>._privateHelper": [
       "flow-characterization::parser_test_typescript<8ff2182174ad>.DataProcessor.process"

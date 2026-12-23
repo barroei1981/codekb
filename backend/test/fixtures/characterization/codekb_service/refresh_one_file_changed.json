@@ -36,7 +36,7 @@
         "region": "us-east-1"
       },
       "branch": "main",
-      "call_edges": 16,
+      "call_edges": 21,
       "changed_callables": 1,
       "changed_components": 1,
       "component_count": 53,
@@ -330,7 +330,7 @@
         "business_relevance_function_method_count": 0,
         "business_relevance_function_method_tiers": {},
         "business_relevance_tiers": {},
-        "call_graph_entries": 16,
+        "call_graph_entries": 21,
         "components_by_language": {
           "python": 25,
           "typescript": 28
@@ -528,7 +528,7 @@
         "region": "us-east-1"
       },
       "branch": "main",
-      "call_edges": 16,
+      "call_edges": 21,
       "changed_callables": 1,
       "changed_components": 1,
       "component_count": 53,
@@ -821,7 +821,7 @@
         "business_relevance_function_method_count": 0,
         "business_relevance_function_method_tiers": {},
         "business_relevance_tiers": {},
-        "call_graph_entries": 16,
+        "call_graph_entries": 21,
         "components_by_language": {
           "python": 25,
           "typescript": 28

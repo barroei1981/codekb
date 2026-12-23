@@ -94,7 +94,7 @@
         "business_relevance_function_method_count": 0,
         "business_relevance_function_method_tiers": {},
         "business_relevance_tiers": {},
-        "call_graph_entries": 16,
+        "call_graph_entries": 21,
         "components_by_language": {
           "python": 24,
           "typescript": 28
@@ -122,7 +122,7 @@
       "business_relevance_function_method_count": 0,
       "business_relevance_function_method_tiers": {},
       "business_relevance_tiers": {},
-      "call_graph_entries": 16,
+      "call_graph_entries": 21,
       "components_by_language": {
         "python": 24,
         "typescript": 28

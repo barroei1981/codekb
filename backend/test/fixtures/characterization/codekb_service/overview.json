@@ -135,7 +135,7 @@
         "business_relevance_function_method_count": 0,
         "business_relevance_function_method_tiers": {},
         "business_relevance_tiers": {},
-        "call_graph_entries": 16,
+        "call_graph_entries": 21,
         "components_by_language": {
           "python": 24,
           "typescript": 28
@@ -160,25 +160,25 @@
         "space_creation": {
           "by_model": {
             "us.anthropic.claude-opus-4-6-v1": {
-              "input": 40,
-              "output": 20
+              "input": 50,
+              "output": 25
             }
           },
           "generated_at": "<time>",
           "totals": {
-            "input": 40,
-            "output": 20,
-            "total": 60
+            "input": 50,
+            "output": 25,
+            "total": 75
           },
           "workloads": [
             {
               "effort": null,
-              "input": 40,
+              "input": 50,
               "model_id": "us.anthropic.claude-opus-4-6-v1",
-              "output": 20,
+              "output": 25,
               "region": "us-east-1",
               "thinking": null,
-              "total": 60,
+              "total": 75,
               "workload": "summarization"
             }
           ]

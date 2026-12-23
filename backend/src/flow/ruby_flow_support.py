@@ -150,10 +150,19 @@ def extract_ruby_instance_attribute_types(
 
     Returns a list of ``(ivar_name, class_name)`` pairs, sigil included.
     """
+    return _instance_attribute_assignments(root_node, get_node_text_fn, None)
+
+
+def _instance_attribute_assignments(
+    root_node: Any, get_node_text_fn: NodeTextFn, lines: Optional[range]
+) -> List[Tuple[str, str]]:
+    """The same pairs, from the assignments that start on the given lines only."""
     results: List[Tuple[str, str]] = []
 
     def visit(node: Any) -> None:
-        if node.type in ("assignment", "operator_assignment"):
+        if node.type in ("assignment", "operator_assignment") and (
+            lines is None or node.start_point[0] in lines
+        ):
             left = node.child_by_field_name("left")
             if left is not None and left.type == "instance_variable":
                 ivar = get_node_text_fn(left)
@@ -172,12 +181,14 @@ def extract_ruby_instance_assignments(
     component_lookup: Dict[str, str],
     methods_by_class_suffix: Dict[str, List[Component]],
     get_node_text_fn: NodeTextFn,
+    lines: Optional[range] = None,
 ) -> None:
     """Register ``@ivar.method`` lookup keys from ``@ivar = Foo.new``.
 
     The Ruby analogue of ``python_flow_support.extract_instance_assignments``, which does
     the same for Python's ``self.attr = ClassName()``.
     """
-    for ivar, class_name in extract_ruby_instance_attribute_types(root_node, get_node_text_fn):
+    assignments = _instance_attribute_assignments(root_node, get_node_text_fn, lines)
+    for ivar, class_name in assignments:
         for target_comp in methods_by_class_suffix.get(class_name, ()):
             component_lookup[f"{ivar}.{target_comp.get_simple_name()}"] = target_comp.id

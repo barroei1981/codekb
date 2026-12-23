@@ -94,6 +94,7 @@ from .component_lookup import (
     resolve_extension_call,
 )
 from .flow_language import split_by_language_family
+from .type_members import TypeMembers
 from .type_inference import get_parameter_names, resolve_call_with_types
 
 
@@ -135,6 +136,8 @@ class FlowAnalyzer(IFlowAnalyzer):
             defaultdict(list)
         )
         self._depth_cache: Optional[Dict[str, Any]] = None  # Cache for call graph depths
+        # Set per language family by build_component_lookup.
+        self._type_members = TypeMembers(lambda component: "")
 
     def build_call_graph(
         self, components: List[Component], tree_cache: Optional[Dict[str, Any]] = None
