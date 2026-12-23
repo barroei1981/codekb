@@ -13,6 +13,11 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- Audit query API: `GET /api/audit` returns audit entries newest first for the administrators who
+  hold `audit:read` (`CODEKB_ADMIN_SUBJECTS`, `CODEKB_ADMIN_GROUPS`), filtered by `space`, `user`,
+  `action` and a time range (the last seven days by default, at most `CODEKB_AUDIT_QUERY_MAX_DAYS`,
+  31 by default) and paged with `next_cursor`. Anyone else gets `403`. Each query writes an
+  `audit.read` entry with its filters.
 - Deployment instructions and a vocabulary for Agent Hopper: `CODEKB_AGENT_CUSTOM_INSTRUCTIONS` adds
   text to the system prompts and `CODEKB_AGENT_VOCABULARY` lists terms with their meanings as a
   glossary. Both are empty by default, which leaves the prompts unchanged, and startup fails on

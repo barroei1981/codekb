@@ -317,6 +317,12 @@ endpoint or code path that updates or deletes an entry, and the permissions of t
 application role on the bucket are unchanged. If an entry cannot be written before a
 change, the change is refused with `503`.
 
+Administrators named in `CODEKB_ADMIN_SUBJECTS` or `CODEKB_ADMIN_GROUPS` read the log with
+`GET /api/audit`, newest first, filtered by space, user, action and time (the last seven days
+unless `from` and `to` are given; at most `CODEKB_AUDIT_QUERY_MAX_DAYS` days), and paged with
+`next_cursor`. Anyone else gets `403`. Each query writes an `audit.read` entry that records
+its filters, and is refused with `503` if that entry cannot be written.
+
 Versioning keeps the previous versions of deleted objects for the bucket's noncurrent
 version retention (90 days by default), so an entry deleted outside the product stays
 readable as a noncurrent version until then.

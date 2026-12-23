@@ -133,6 +133,10 @@ class AuditLog:
         self._store = store
         self._clock = clock
 
+    @property
+    def store(self) -> AuditStore:
+        return self._store
+
     @classmethod
     def from_config(cls, kb_manager: KnowledgeBaseManager) -> AuditLog:
         conditional_store = ConditionalObjectStore(
@@ -151,7 +155,9 @@ class AuditLog:
     ) -> None:
         """Write an entry. Raises AuditUnavailableError when it cannot be stored."""
         try:
-            self._write(actor, action, object_type, object_id, outcome, detail, current_request_id())
+            self._write(
+                actor, action, object_type, object_id, outcome, detail, current_request_id()
+            )
         except ConditionalStoreError as error:
             logger.error(
                 "audit entry not written",

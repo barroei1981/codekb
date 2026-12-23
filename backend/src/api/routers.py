@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from .routes import (
     agent,
     analysis,
+    audit,
     git_credentials,
     hyperspaces,
     metrics,
@@ -27,6 +28,7 @@ def register_routers(app: FastAPI) -> None:
     app.include_router(search.router, prefix="/api/search", tags=["search"])
     app.include_router(agent.router, prefix="/api/agent", tags=["agent"])
     app.include_router(hyperspaces.router, prefix="/api/hyperspaces", tags=["hyperspaces"])
+    app.include_router(audit.router, prefix="/api/audit", tags=["audit"])
     app.include_router(config_routes.router, prefix="/api/config", tags=["config"])
     app.include_router(
         git_credentials.router, prefix="/api/user-profile/gitcreds", tags=["gitcreds"]

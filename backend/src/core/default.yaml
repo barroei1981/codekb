@@ -304,6 +304,12 @@ authz:
   admin_subjects: []
   admin_groups: []
 
+# The audit log, read through GET /api/audit by holders of the audit:read permission.
+audit:
+  # Longest time range one query may ask for, in days, and the most days one request scans.
+  # Env: CODEKB_AUDIT_QUERY_MAX_DAYS.
+  query_max_days: 31
+
 # Agent Hopper prompt additions set by the operator of the deployment. Both are empty
 # by default, which leaves the prompts as they are. The text is sent to the model with
 # every chat and is trusted: it sits outside the spotlighted repository content.
