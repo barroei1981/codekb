@@ -369,3 +369,48 @@ def test_the_service_facade_exposes_the_sessions_on_the_kb_bucket(mock_s3, subje
     assert service.chats is service.chats
     assert service.chats.get_chat(subject, chat_id)["chat_id"] == chat_id
     ChatStore(ConditionalObjectStore(mock_s3, BUCKET)).delete(subject, chat_id)
+
+
+def usage_of(model_id: str, input_tokens: int, output_tokens: int, **extra) -> dict:
+    by_model = {model_id: {"input": input_tokens, "output": output_tokens}}
+    totals = {"input": input_tokens, "output": output_tokens, "total": input_tokens + output_tokens}
+    return {"by_model": by_model, "totals": totals, **extra}
+
+
+def answer_with(sessions, subject, chat_id, token_usage, *, stopped=False) -> str:
+    return sessions.save_answer(
+        subject, chat_id, turn(), "It parses.", stopped=stopped, token_usage=token_usage
+    )
+
+
+def test_a_chat_adds_up_the_usage_of_its_answers_per_model(sessions, subject):
+    chat_id = answer_with(sessions, subject, None, usage_of("model-one", 10, 2))
+    stopped = usage_of("model-two", 100, 20, estimated={"input": 90, "output": 5})
+    answer_with(sessions, subject, chat_id, stopped, stopped=True)
+    answer_with(sessions, subject, chat_id, None)
+    last = usage_of("model-one", 7, 3)
+    answer_with(sessions, subject, chat_id, last)
+
+    chat = sessions.get_chat(subject, chat_id)
+
+    assert chat["token_usage"] == last
+    assert chat["usage_total"] == {
+        "by_model": {
+            "model-one": {"input": 17, "output": 5},
+            "model-two": {"input": 100, "output": 20},
+        },
+        "totals": {"input": 117, "output": 25, "total": 142},
+        "estimated": {"input": 90, "output": 5},
+    }
+
+
+def test_a_chat_saved_before_totals_starts_from_its_last_answer(sessions, subject, chat_store):
+    chat_id = answer_with(sessions, subject, None, usage_of("model-one", 10, 2))
+    stored = chat_store.get(subject, chat_id)
+    del stored["usage_total"]
+    chat_store.put(subject, stored)
+
+    answer_with(sessions, subject, chat_id, usage_of("model-one", 1, 1))
+
+    totals = sessions.get_chat(subject, chat_id)["usage_total"]["totals"]
+    assert totals == {"input": 11, "output": 3, "total": 14}
