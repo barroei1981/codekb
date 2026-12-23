@@ -404,6 +404,15 @@ no new commit, and a run that fails, add none.
 | --- | --- | --- |
 | `history.max_points` | `1000` | The trend should return fewer points. The newest are kept |
 
+## Change impact
+
+Settings of the [impact report](mcp.md#reading-an-impact-report).
+
+| Setting | Default | Change it when |
+| --- | --- | --- |
+| `insight.max_results` (`CODEKB_INSIGHT_MAX_RESULTS`) | `2000` | Reports should list fewer or more affected components. A longer one is marked truncated |
+| `insight.cache_entries_per_space` | `64` | Memory of repeated reports matters |
+
 ## Logs
 
 CodeKB writes OpenTelemetry log records. `OTEL_LOGS_EXPORTER` is required and must

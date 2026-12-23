@@ -59,6 +59,7 @@ assistant.
 | `show_dependencies` | Shows outgoing dependencies. Set `raw_output=true` to include incoming dependents for impact analysis. For JCL and COBOL it also lists the member references (programs, procedures, includes, copybooks), unresolved and ambiguous ones first |
 | `trace_flow` | Traces the calls made from a function |
 | `get_call_graph_with_source` | Returns a call graph with the source of every function in it |
+| `impact_of_change` | Lists the direct and indirect callers of components, files or a unified diff, with how each is reached and the entry points they belong to. Every link is inferred from names, none is proven; the answer lists what was not examined |
 | `get_stats` | Summarizes an analyzed codebase |
 | `load_knowledge_base` | Checks a saved knowledge base and reports its summary |
 | `list_spaces`, `get_space_details` | Lists spaces, or describes one |
@@ -70,5 +71,21 @@ assistant.
 2. Start with `get_component_from_description` and describe the behavior you want
    to find.
 3. Pass the returned space-qualified component ID to `show_component`.
-4. For change impact, call `show_dependencies` with `raw_output=true` so incoming
-   dependents are included.
+4. For change impact, call `impact_of_change` with the component IDs, or with the
+   space ID and the diff.
+
+## Reading an impact report
+
+`impact_of_change` and `POST /api/spaces/{id}/impact` (also
+`POST /api/hyperspaces/{id}/impact`) work from the call graph, which is inferred from
+names in the source:
+
+- A link is never proven. One marked `name_ambiguous` rests on a name that another
+  component also has, and may belong to that one.
+- Reflection, dynamic dispatch, events, configuration, network calls and calls between
+  spaces are not followed. An empty list does not mean that nothing is affected.
+- `not_examined` names the files and changed lines that matched nothing, member spaces
+  that could not be loaded, unresolved references, parse errors and whether the depth
+  limit cut the walk. `omitted_spaces` counts the members you cannot read.
+- A diff is matched on its old and new line numbers, since the indexed revision is not
+  recorded. `matched_by` says which one found a target.
