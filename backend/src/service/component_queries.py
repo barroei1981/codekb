@@ -405,7 +405,12 @@ class ComponentQueries:
         comp = ctx.catalog.find_component(component_key)
         if not comp:
             return f"Component '{component_key}' not found in catalog."
-        if comp.type not in (ComponentType.FUNCTION, ComponentType.METHOD):
+        if comp.type not in (
+            ComponentType.FUNCTION,
+            ComponentType.METHOD,
+            ComponentType.DOCUMENT,
+            ComponentType.API_SPEC,
+        ):
             return (
                 f"Skipped '{component_key}': type '{comp.type.value}' is not a function or method."
             )

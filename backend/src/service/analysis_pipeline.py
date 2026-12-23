@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timezone
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
 
@@ -14,6 +15,7 @@ from ..core.config import require_config
 from ..core.language_patterns import recorded_pattern_fields
 from ..core.file_utils import discard_directory
 from ..core.logging_utils import get_logger
+from ..vector.document_summarizer import summarize_documents
 from ..vector.summarizer_stop import STOPPED_REASON, end_summary_on_stop
 from .analysis_resume import (
     AnalysisCheckpointRecorder,
@@ -373,6 +375,13 @@ class AnalysisPipeline:
                     summarizer.summarize_all(
                         **restore_earlier_summaries(summarizer, space_id, resume)
                     )
+                )
+                summarize_documents(
+                    summarizer,
+                    ctx.knowledge_base.components,
+                    source_dir,
+                    partial(self._facade.index_component_description, space_id),
+                    summary_stats,
                 )
             finally:
                 if spent_usage is not None:
