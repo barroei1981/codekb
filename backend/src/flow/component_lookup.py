@@ -20,6 +20,7 @@ from .flow_language import flow_language
 from .java_flow_support import extract_java_field_assignments
 from .python_flow_support import extract_instance_assignments
 from .ruby_flow_support import extract_ruby_instance_assignments
+from .sql_flow_support import add_sql_object_name
 from .typescript_flow_support import extract_typescript_field_assignments
 
 if TYPE_CHECKING:
@@ -60,6 +61,7 @@ def build_component_lookup(analyzer: "FlowAnalyzer", components: List[Component]
         simple_name = comp.get_simple_name()
         component_lookup[comp.id] = comp.id
         component_lookup[f"{comp.type.value}:{simple_name}"] = comp.id
+        add_sql_object_name(component_lookup, comp)
         add_template_name(
             component_lookup, comp, analyzer._tree_sitter_wrapper.language_parsers
         )

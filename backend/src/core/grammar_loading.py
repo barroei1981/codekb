@@ -43,6 +43,7 @@ GRAMMARS: dict[str, GrammarSpec] = {
         GrammarSpec("dart", "tree_sitter_dart"),
         GrammarSpec("scala", "tree_sitter_scala"),
         GrammarSpec("groovy", "tree_sitter_groovy"),
+        GrammarSpec("sql", "tree_sitter_sql"),
         # A .vue file is read by the TypeScript grammar with everything but script blanked.
         GrammarSpec("vue", "tree_sitter_typescript", "language_typescript"),
     )

@@ -1,0 +1,376 @@
+{
+  "call_depths": [
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_sql<181751a72902>.format_money"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_sql<181751a72902>.log_change"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_sql<181751a72902>.order_view"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_sql<181751a72902>.orders_touched"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_sql<181751a72902>.totals"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_sql<181751a72902>.touch_orders"
+    }
+  ],
+  "call_graph": {
+    "flow-characterization::parser_test_sql<181751a72902>.format_money": [
+      [
+        "flow-characterization::parser_test_sql<181751a72902>.currencies",
+        15
+      ]
+    ],
+    "flow-characterization::parser_test_sql<181751a72902>.log_change": [],
+    "flow-characterization::parser_test_sql<181751a72902>.order_view": [
+      [
+        "flow-characterization::parser_test_sql<181751a72902>.format_money",
+        10
+      ],
+      [
+        "flow-characterization::parser_test_sql<181751a72902>.sales.orders",
+        10
+      ],
+      [
+        "flow-characterization::parser_test_sql<181751a72902>.customers",
+        10
+      ]
+    ],
+    "flow-characterization::parser_test_sql<181751a72902>.orders_touched": [
+      [
+        "flow-characterization::parser_test_sql<181751a72902>.sales.orders",
+        24
+      ],
+      [
+        "flow-characterization::parser_test_sql<181751a72902>.log_change",
+        24
+      ]
+    ],
+    "flow-characterization::parser_test_sql<181751a72902>.totals": [
+      [
+        "flow-characterization::parser_test_sql<181751a72902>.sales.orders",
+        12
+      ]
+    ],
+    "flow-characterization::parser_test_sql<181751a72902>.touch_orders": [
+      [
+        "flow-characterization::parser_test_sql<181751a72902>.sales.orders",
+        19
+      ],
+      [
+        "flow-characterization::parser_test_sql<181751a72902>.carts",
+        21
+      ]
+    ]
+  },
+  "call_graph_built": true,
+  "callable_components": 6,
+  "circular": [],
+  "components_by_depth": [
+    {
+      "count": 4,
+      "depth": 0,
+      "ids": [
+        "flow-characterization::parser_test_sql<181751a72902>.format_money",
+        "flow-characterization::parser_test_sql<181751a72902>.log_change",
+        "flow-characterization::parser_test_sql<181751a72902>.totals",
+        "flow-characterization::parser_test_sql<181751a72902>.touch_orders"
+      ]
+    },
+    {
+      "count": 2,
+      "depth": 1,
+      "ids": [
+        "flow-characterization::parser_test_sql<181751a72902>.order_view",
+        "flow-characterization::parser_test_sql<181751a72902>.orders_touched"
+      ]
+    }
+  ],
+  "dart_inferred_named_param_types": [],
+  "dependencies": {
+    "flow-characterization::parser_test_sql<181751a72902>.carts": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_sql<181751a72902>.carts",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_sql<181751a72902>.currencies": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_sql<181751a72902>.currencies",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_sql<181751a72902>.customers": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_sql<181751a72902>.customers",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_sql<181751a72902>.format_money": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_sql<181751a72902>.format_money",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [
+        "flow-characterization::parser_test_sql<181751a72902>.order_view"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_sql<181751a72902>.currencies"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_sql<181751a72902>.log_change": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_sql<181751a72902>.log_change",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_sql<181751a72902>.orders_touched"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_sql<181751a72902>.order_view": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_sql<181751a72902>.order_view",
+      "coupling_strength": "medium",
+      "dependency_depth": 2,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_sql<181751a72902>.format_money",
+        "flow-characterization::parser_test_sql<181751a72902>.sales.orders",
+        "flow-characterization::parser_test_sql<181751a72902>.customers"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::parser_test_sql<181751a72902>.currencies"
+      ]
+    },
+    "flow-characterization::parser_test_sql<181751a72902>.orders_touched": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_sql<181751a72902>.orders_touched",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_sql<181751a72902>.sales.orders",
+        "flow-characterization::parser_test_sql<181751a72902>.log_change"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_sql<181751a72902>.sales.orders": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_sql<181751a72902>.sales.orders",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_sql<181751a72902>.totals": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_sql<181751a72902>.totals",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_sql<181751a72902>.sales.orders"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_sql<181751a72902>.touch_orders": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_sql<181751a72902>.touch_orders",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_sql<181751a72902>.sales.orders",
+        "flow-characterization::parser_test_sql<181751a72902>.carts"
+      ],
+      "transitive_dependencies": []
+    }
+  },
+  "edges": 9,
+  "entry_points": [
+    "flow-characterization::parser_test_sql<181751a72902>.order_view",
+    "flow-characterization::parser_test_sql<181751a72902>.orders_touched",
+    "flow-characterization::parser_test_sql<181751a72902>.format_money"
+  ],
+  "fixtures": [
+    "parser_test_sql.sql"
+  ],
+  "flow_cut_at_depth_one": {
+    "flow-characterization::parser_test_sql<181751a72902>.order_view": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_sql<181751a72902>.order_view",
+          "component": "flow-characterization::parser_test_sql<181751a72902>.format_money",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_sql<181751a72902>.order_view:10",
+          "line_number": 10,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_sql<181751a72902>.order_view",
+          "component": "flow-characterization::parser_test_sql<181751a72902>.sales.orders",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_sql<181751a72902>.order_view:10",
+          "line_number": 10,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_sql<181751a72902>.order_view",
+          "component": "flow-characterization::parser_test_sql<181751a72902>.customers",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_sql<181751a72902>.order_view:10",
+          "line_number": 10,
+          "sequence_number": 3
+        }
+      ],
+      "incomplete": true,
+      "start_component": "flow-characterization::parser_test_sql<181751a72902>.order_view",
+      "total_depth": 3
+    }
+  },
+  "flows": {
+    "flow-characterization::parser_test_sql<181751a72902>.format_money": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_sql<181751a72902>.format_money",
+          "component": "flow-characterization::parser_test_sql<181751a72902>.currencies",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_sql<181751a72902>.format_money:15",
+          "line_number": 15,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_sql<181751a72902>.format_money",
+      "total_depth": 1
+    },
+    "flow-characterization::parser_test_sql<181751a72902>.order_view": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_sql<181751a72902>.order_view",
+          "component": "flow-characterization::parser_test_sql<181751a72902>.format_money",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_sql<181751a72902>.order_view:10",
+          "line_number": 10,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_sql<181751a72902>.format_money",
+          "component": "flow-characterization::parser_test_sql<181751a72902>.currencies",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_sql<181751a72902>.format_money:15",
+          "line_number": 15,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_sql<181751a72902>.order_view",
+          "component": "flow-characterization::parser_test_sql<181751a72902>.sales.orders",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_sql<181751a72902>.order_view:10",
+          "line_number": 10,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_sql<181751a72902>.order_view",
+          "component": "flow-characterization::parser_test_sql<181751a72902>.customers",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_sql<181751a72902>.order_view:10",
+          "line_number": 10,
+          "sequence_number": 4
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_sql<181751a72902>.order_view",
+      "total_depth": 4
+    },
+    "flow-characterization::parser_test_sql<181751a72902>.orders_touched": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_sql<181751a72902>.orders_touched",
+          "component": "flow-characterization::parser_test_sql<181751a72902>.sales.orders",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_sql<181751a72902>.orders_touched:24",
+          "line_number": 24,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_sql<181751a72902>.orders_touched",
+          "component": "flow-characterization::parser_test_sql<181751a72902>.log_change",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_sql<181751a72902>.orders_touched:24",
+          "line_number": 24,
+          "sequence_number": 2
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_sql<181751a72902>.orders_touched",
+      "total_depth": 2
+    }
+  },
+  "inferred_param_types": {},
+  "language": "sql",
+  "max_depth": 1,
+  "parsed_trees_kept_after_build": 0,
+  "reverse_call_graph": {
+    "flow-characterization::parser_test_sql<181751a72902>.carts": [
+      "flow-characterization::parser_test_sql<181751a72902>.touch_orders"
+    ],
+    "flow-characterization::parser_test_sql<181751a72902>.currencies": [
+      "flow-characterization::parser_test_sql<181751a72902>.format_money"
+    ],
+    "flow-characterization::parser_test_sql<181751a72902>.customers": [
+      "flow-characterization::parser_test_sql<181751a72902>.order_view"
+    ],
+    "flow-characterization::parser_test_sql<181751a72902>.format_money": [
+      "flow-characterization::parser_test_sql<181751a72902>.order_view"
+    ],
+    "flow-characterization::parser_test_sql<181751a72902>.log_change": [
+      "flow-characterization::parser_test_sql<181751a72902>.orders_touched"
+    ],
+    "flow-characterization::parser_test_sql<181751a72902>.sales.orders": [
+      "flow-characterization::parser_test_sql<181751a72902>.order_view",
+      "flow-characterization::parser_test_sql<181751a72902>.totals",
+      "flow-characterization::parser_test_sql<181751a72902>.touch_orders",
+      "flow-characterization::parser_test_sql<181751a72902>.orders_touched"
+    ]
+  },
+  "schema_version": 1
+}

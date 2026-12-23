@@ -19,6 +19,7 @@
         "ruby",
         "rust",
         "scala",
+        "sql",
         "terraform",
         "typescript",
         "vue"
@@ -89,6 +90,7 @@
           "ruby",
           "rust",
           "scala",
+          "sql",
           "terraform",
           "typescript",
           "vue"
@@ -108,6 +110,7 @@
           "ruby": 0,
           "rust": 0,
           "scala": 0,
+          "sql": 0,
           "terraform": 0,
           "vue": 0
         },
@@ -128,6 +131,7 @@
           "ruby",
           "rust",
           "scala",
+          "sql",
           "terraform",
           "vue"
         ]
@@ -483,6 +487,7 @@
         "ruby",
         "rust",
         "scala",
+        "sql",
         "terraform",
         "typescript",
         "vue"
@@ -553,6 +558,7 @@
           "ruby",
           "rust",
           "scala",
+          "sql",
           "terraform",
           "typescript",
           "vue"
@@ -572,6 +578,7 @@
           "ruby": 0,
           "rust": 0,
           "scala": 0,
+          "sql": 0,
           "terraform": 0,
           "vue": 0
         },
@@ -592,6 +599,7 @@
           "ruby",
           "rust",
           "scala",
+          "sql",
           "terraform",
           "vue"
         ]

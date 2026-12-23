@@ -43,6 +43,9 @@ analysis:
     groovy:
       extensions: [".groovy", ".gradle"]
       parser: "tree-sitter-groovy"
+    sql:
+      extensions: [".sql"]
+      parser: "tree-sitter-sql"
     vue:
       extensions: [".vue"]
       parser: "tree-sitter-typescript"
@@ -122,8 +125,6 @@ analysis:
       extensions: [".svelte"]
     razor:
       extensions: [".razor", ".cshtml"]
-    sql:
-      extensions: [".sql"]
 
   # Directories/patterns excluded from analysis.
   #

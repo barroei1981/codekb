@@ -221,6 +221,7 @@
           "ruby",
           "rust",
           "scala",
+          "sql",
           "terraform",
           "typescript",
           "vue"

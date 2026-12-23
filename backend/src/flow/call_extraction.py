@@ -7,6 +7,7 @@ from ..core.models import Component
 from ..parsers.base_parser import TextReferences
 from .cloudformation_flow_support import resolve_reference
 from .flow_language import flow_language
+from .sql_flow_support import resolve_object
 from .type_inference import (
     extract_argument_types_at_call,
     extract_local_variable_types,
@@ -148,8 +149,12 @@ def process_call_node(
         return
 
     # Resolve call target
-    target_id = resolve_call_with_types(analyzer, call_name, local_var_types, component_lookup)
-    if not target_id:
+    if language == "sql":
+        # A SQL name means a SQL object, never a same-named symbol of another language.
+        target_id = resolve_object(call_name, component_lookup)
+    else:
+        target_id = resolve_call_with_types(analyzer, call_name, local_var_types, component_lookup)
+    if not target_id and language != "sql":
         target_id = analyzer._resolve_call_with_scope(call_name, component_id, component_lookup)
     # Last resort for C#: an extension method called in instance form resolves
     # neither by receiver type nor by its dotted name. Match it by name and
