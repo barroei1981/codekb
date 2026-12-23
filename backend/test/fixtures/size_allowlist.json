@@ -20,7 +20,7 @@
     "backend/src/core/config.py": 725,
     "backend/src/flow/dart_flow_support.py": 879,
     "backend/src/agent/codekb_agent.py": 703,
-    "backend/src/gitcreds/providers.py": 766,
+    "backend/src/gitcreds/providers.py": 704,
     "backend/src/parsers/csharp_parser.py": 741,
     "backend/src/service/source_provider.py": 692,
     "backend/src/core/tree_sitter_wrapper.py": 680,
