@@ -348,7 +348,7 @@ class SourceCodeProvider:
             SourceNotAvailableError: If the archive cannot be fetched from S3.
         """
         for attempt in (1, 2):
-            root = self.source_root(space_id)
+            root = self.source_root(space_id).resolve()  # the cache root may be behind a symlink
             target = self.resolve_within(root, rel_path)
             try:
                 if not target.is_dir():

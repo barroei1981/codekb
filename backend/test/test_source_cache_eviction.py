@@ -508,6 +508,18 @@ class TestReadsSurviveEviction:
         assert ("pkg/b.py", False) in entries
         assert ("pkg/c.py", False) in entries
 
+    def test_list_dir_works_when_the_cache_root_is_reached_through_a_symlink(self, tmp_path):
+        # macOS reaches the default cache root /tmp/codekb through the symlink /tmp.
+        real_root = tmp_path / "real"
+        real_root.mkdir()
+        linked_root = tmp_path / "linked"
+        linked_root.symlink_to(real_root, target_is_directory=True)
+        archive = _tarball({"a.py": "1\n", "pkg/b.py": "2\n"})
+        provider = _provider(linked_root, archive=archive)
+
+        assert provider.list_dir("space-a") == [("a.py", False), ("pkg", True)]
+        assert provider.list_dir("space-a", "pkg") == [("pkg/b.py", False)]
+
     def test_hidden_entries_are_omitted(self, tmp_path):
         archive = _tarball({"a.py": "1\n", ".secret": "x\n"})
         provider = _provider(tmp_path, archive=archive)

@@ -240,6 +240,10 @@ infrastructure together.
 - Upgraded `fastapi` to 0.168.3 to address
   [GHSA-f56c-v883-vx8r](https://github.com/fastapi/fastapi/security/advisories/GHSA-f56c-v883-vx8r),
   a denial of service through quadratic processing of request parameters.
+- Listing a source directory failed with a `ValueError` when the source cache root
+  was reached through a symlink, such as `/tmp` on macOS, so the agent's directory
+  listing did not work in a local run on macOS. Entries are now listed relative to
+  the resolved root.
 
 ## [1.2.1] - 2026-12-13
 
