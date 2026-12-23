@@ -1,9 +1,11 @@
 """Call extraction from syntax trees for the flow analyzer."""
 
-from typing import TYPE_CHECKING, Any, Dict, List, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, NamedTuple, Tuple
 
 from ..core.logging_utils import get_logger
-from ..core.models import Component
+from ..core.models import Component, ParseResult
+from ..parsers.base_parser import SourceReference
+from .cloudformation_flow_support import resolve_reference
 from .type_inference import (
     extract_argument_types_at_call,
     extract_local_variable_types,
@@ -17,6 +19,38 @@ if TYPE_CHECKING:
 logger = get_logger(__name__)
 
 
+class TextReferences(NamedTuple):
+    """What the flow analyzer keeps for a file that was parsed without a syntax tree."""
+
+    references: Tuple[SourceReference, ...]
+
+
+def parsed_source(parse_result: ParseResult) -> Any:
+    """The tree of a parsed file, or its references when its language has no grammar."""
+    if "references" in parse_result.metadata:
+        return TextReferences(tuple(parse_result.metadata["references"]))
+    return parse_result.syntax_tree
+
+
+def calls_from_references(
+    analyzer: "FlowAnalyzer",
+    references: TextReferences,
+    component_lookup: Dict[str, str],
+    component_id: str,
+) -> List[Tuple[str, int]]:
+    """The edges of one component from the references its parser recorded."""
+    file_path = analyzer._file_and_parent_by_id[component_id][0]
+    name = component_id.rsplit(".", 1)[-1]
+    calls_with_lines = []
+    for reference in references.references:
+        if reference.source_id != name:
+            continue
+        target_id = resolve_reference(reference.target, file_path, component_lookup)
+        if target_id and target_id != component_id:
+            calls_with_lines.append((target_id, reference.line))
+    return sorted(calls_with_lines, key=lambda call: call[1])
+
+
 def extract_calls_from_ast(
     analyzer: "FlowAnalyzer",
     root_node: Any,
@@ -28,6 +62,9 @@ def extract_calls_from_ast(
     all_components: List[Component],
 ) -> List[Tuple[str, int]]:
     """Extract function calls with line numbers from AST nodes within line range."""
+    if isinstance(root_node, TextReferences):
+        return calls_from_references(analyzer, root_node, component_lookup, component_id)
+
     calls_with_lines = []
 
     # Get language-specific parser

@@ -7,7 +7,8 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple
 from ..core.logging_utils import get_logger
 from ..core.models import Component, ComponentType
 from ..core.tree_sitter_wrapper import tree_cache_key
-from .call_extraction import extract_calls_from_ast
+from .call_extraction import extract_calls_from_ast, parsed_source
+from .cloudformation_flow_support import add_template_name
 from .csharp_flow_support import (
     CSharpTypeDeclarations,
     ExtensionMethodIndex,
@@ -57,6 +58,9 @@ def build_component_lookup(analyzer: "FlowAnalyzer", components: List[Component]
         simple_name = comp.get_simple_name()
         component_lookup[comp.id] = comp.id
         component_lookup[f"{comp.type.value}:{simple_name}"] = comp.id
+        add_template_name(
+            component_lookup, comp, analyzer._tree_sitter_wrapper.language_parsers
+        )
         analyzer._file_and_parent_by_id[comp.id] = (
             comp.file_path,
             comp.parent_component,
@@ -161,7 +165,7 @@ def process_file_components(
     if cache_key not in analyzer._file_cache:
         try:
             parse_result = analyzer._tree_sitter_wrapper.parse_file(file_path, language)
-            analyzer._file_cache[cache_key] = parse_result.syntax_tree
+            analyzer._file_cache[cache_key] = parsed_source(parse_result)
         except Exception as e:
             logger.warning(f"Failed to parse {file_path}: {e}")
             return

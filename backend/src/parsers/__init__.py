@@ -4,7 +4,7 @@ Language-specific parsers for the Code Knowledge Base.
 This module provides language-specific parsing logic separated by concerns.
 """
 
-from .base_parser import BaseLanguageParser
+from .base_parser import BaseLanguageParser, TextLanguageParser
 from .python_parser import PythonParser
 from .typescript_parser import TypeScriptParser
 from .javascript_parser import JavaScriptParser
@@ -22,6 +22,7 @@ from .parser_factory import ParserFactory
 
 __all__ = [
     "BaseLanguageParser",
+    "TextLanguageParser",
     "PythonParser",
     "TypeScriptParser",
     "JavaParser",

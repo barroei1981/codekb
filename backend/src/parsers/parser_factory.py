@@ -4,7 +4,7 @@ Parser factory for creating language-specific parsers.
 
 import logging
 from typing import Dict, Type
-from .base_parser import BaseLanguageParser
+from .base_parser import BaseLanguageParser, TextLanguageParser
 from .python_parser import PythonParser
 from .typescript_parser import TypeScriptParser
 from .javascript_parser import JavaScriptParser
@@ -60,6 +60,11 @@ class ParserFactory:
         """Register a new parser for a language."""
         cls._parsers[language] = parser_class
         logger.info(f"Registered parser for language: {language}")
+
+    @classmethod
+    def is_text_language(cls, language: str) -> bool:
+        """True when the language's parser reads text and needs no grammar."""
+        return language in cls._parsers and issubclass(cls._parsers[language], TextLanguageParser)
 
     @classmethod
     def get_supported_languages(cls) -> list[str]:
