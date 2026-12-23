@@ -11,6 +11,8 @@ from .llm_settings import (
 # Mapping of environment variables to config dot-paths
 ENV_OVERRIDES: Dict[str, str] = {
     "CODEKB_EXCLUDE_PATTERNS_EXTRA": "analysis.exclude_patterns",
+    "CODEKB_DOCUMENT_INCLUDE_GLOBS": "analysis.documents.include_globs",
+    "CODEKB_DOCUMENT_SUMMARIZE": "analysis.documents.summarize",
     "CODEKB_ANALYSIS_LANGUAGE_PATH_PATTERNS": "analysis.language_path_patterns",
     "CODEKB_ANALYSIS_RESUME_ENABLED": "analysis.resume.enabled",
     "CODEKB_REFRESH_RESUME_ENABLED": "refresh.resume.enabled",
@@ -247,6 +249,7 @@ BOOL_ENV_VARS: set = {
     "CODEKB_REQUIRE_AUTHORIZATION",
     "CODEKB_ANALYSIS_RESUME_ENABLED",
     "CODEKB_REFRESH_RESUME_ENABLED",
+    "CODEKB_DOCUMENT_SUMMARIZE",
     "CODEKB_SCHEDULER_ENABLED",
     "CODEKB_OAUTH_CIMD_ENABLED",
     "CODEKB_CHATS_ENABLED",
@@ -259,6 +262,7 @@ BOOL_ENV_VARS: set = {
 # stripped, empties dropped, duplicates ignored (first-seen order preserved).
 LIST_EXTEND_ENV_VARS: set = {
     "CODEKB_EXCLUDE_PATTERNS_EXTRA",
+    "CODEKB_DOCUMENT_INCLUDE_GLOBS",
     "CODEKB_LLM_ALLOWED_MODELS",
     "CODEKB_ADMIN_SUBJECTS",
     "CODEKB_ADMIN_GROUPS",

@@ -61,6 +61,15 @@ analysis:
       extensions: [".yaml", ".yml", ".json", ".template"]
       parser: "pyyaml"
       detect_by_content: true
+    # OpenAPI and Swagger documents, recognised by content like the templates above.
+    openapi:
+      extensions: [".yaml", ".yml", ".json"]
+      parser: "pyyaml"
+      detect_by_content: true
+    # Design documents and ADRs: only the files analysis.documents.include_globs matches.
+    markdown:
+      extensions: [".md"]
+      parser: "text"
     go:
       extensions: [".go"]
       parser: "tree-sitter-go"
@@ -223,6 +232,23 @@ analysis:
 
   # Maximum syntax-tree depth allowed
   max_ast_depth: 500
+
+  # Design documents, ADRs and API specifications.
+  documents:
+    # Which Markdown files are indexed as documents, in the syntax of exclude_patterns.
+    # CODEKB_DOCUMENT_INCLUDE_GLOBS adds to this list.
+    include_globs:
+      - "docs/**/*.md"
+      - "doc/**/*.md"
+      - "**/adr/**/*.md"
+      - "**/adrs/**/*.md"
+      - "**/decisions/**/*.md"
+      - "**/design/**/*.md"
+      - "ARCHITECTURE.md"
+      - "DESIGN.md"
+    # Whether each section and operation is described by the summarization model and
+    # indexed for search. Override: CODEKB_DOCUMENT_SUMMARIZE.
+    summarize: true
 
   # Levels in a call graph with source. Used by each summarization prompt (creation
   # and refresh), refresh's stale-caller walk, and the MCP get_call_graph_with_source default.

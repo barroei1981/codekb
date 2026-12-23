@@ -404,6 +404,20 @@ no new commit, and a run that fails, add none.
 | --- | --- | --- |
 | `history.max_points` | `1000` | The trend should return fewer points. The newest are kept |
 
+## Documents and API specifications
+
+Design documents and ADRs in Markdown, and OpenAPI 3 or Swagger 2 documents, are indexed as
+components of the types `document` and `api_spec`: one per file and per level 1 or 2 section,
+and one per specification and per operation.
+
+| Setting | Default | Change it when |
+| --- | --- | --- |
+| `analysis.documents.include_globs` (`CODEKB_DOCUMENT_INCLUDE_GLOBS`, comma-separated, added to the list) | `docs/**`, `doc/**`, `adr`, `adrs`, `decisions` and `design` folders, `ARCHITECTURE.md`, `DESIGN.md` | Documents live elsewhere. Other Markdown files are not indexed |
+| `analysis.documents.summarize` (`CODEKB_DOCUMENT_SUMMARIZE`) | `true` | `false` indexes the components without descriptions, so no model call is made and search does not find them |
+
+Each section and operation is described by the summarization model, with the guardrail, when
+the space is summarized. This adds model cost that the creation estimate does not include.
+
 ## Change impact
 
 Settings of the [impact report](mcp.md#reading-an-impact-report).

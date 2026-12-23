@@ -16,6 +16,8 @@ CodeKB parses supported languages into components:
 | JavaScript | |
 | JCL | `.jcl`, `.proc`, `.prc`; see [JCL notes](#jcl) |
 | Kotlin | |
+| Markdown | design documents and ADRs only; see [Documents and API specifications](configuration.md#documents-and-api-specifications) |
+| OpenAPI | OpenAPI 3 and Swagger 2, YAML or JSON |
 | Objective-C | `.m`; `.mm` is not supported and `.h` headers are read as C or C++ |
 | PHP | |
 | Python | |

@@ -129,6 +129,10 @@ class FileScanner:
 
         self._language_patterns: Sequence[LanguagePathPattern] = ()
         self._pattern_root: Optional[Path] = None
+        self._scan_root: Optional[Path] = None
+        self._document_files = IgnorePatternSet(
+            deployment=get_config("analysis.documents.include_globs", [])
+        )
 
     def set_language_patterns(
         self, patterns: Sequence[LanguagePathPattern], source_root: Path
@@ -164,6 +168,7 @@ class FileScanner:
             FileNotFoundError: If directory doesn't exist
             PermissionError: If directory is not accessible
         """
+        self._scan_root = directory_path
         with ErrorContext(logger, f"scan directory {directory_path}"):
             if not directory_path.exists():
                 raise FileNotFoundError(f"Directory not found: {directory_path}")
@@ -270,9 +275,19 @@ class FileScanner:
             if file_extension in config.get("extensions", []):
                 if config.get("detect_by_content") and not holds_language(language, file_path):
                     continue
+                if language == "markdown" and not self._is_document_file(file_path):
+                    continue
                 return language
 
         return None
+
+    def _is_document_file(self, file_path: Path) -> bool:
+        """Markdown is analysed only where design documents are kept; the rest is not code."""
+        root = self._pattern_root or self._scan_root
+        if root is None:
+            return False
+        relative_path = self._relative_posix(file_path, root)
+        return self._document_files.decide(relative_path, is_dir=False)
 
     def is_supported_file(self, file_path: Path) -> bool:
         """
