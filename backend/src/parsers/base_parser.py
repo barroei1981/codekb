@@ -3,7 +3,7 @@ Base parser interface for language-specific parsing logic.
 """
 
 from abc import ABC, abstractmethod
-from typing import List, NamedTuple, Optional, Any, Tuple
+from typing import Dict, List, NamedTuple, Optional, Any, Tuple
 from pathlib import Path
 
 from ..core.models import (
@@ -20,13 +20,24 @@ from ..core.models import (
 )
 
 
+# Reference kinds that name another member of the space; the member resolver links these,
+# not the name lookup the other references go through.
+MEMBER_REFERENCE_KINDS = frozenset({"exec_pgm", "exec_proc", "include", "copy"})
+
+
 class SourceReference(NamedTuple):
-    """One reference a text parser found; ``source_id`` is the referring component's name."""
+    """One reference a text parser found; ``source_id`` is the referring component's name.
+
+    A member reference also carries ``source``, the referring component itself, whose id
+    is final only once the whole file has been added to the catalog.
+    """
 
     source_id: str
     target: str
     line: int
     kind: str
+    detail: Optional[Dict[str, Any]] = None
+    source: Optional[Component] = None
 
 
 class TextParseOutput(NamedTuple):

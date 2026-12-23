@@ -333,6 +333,7 @@ class TreeSitterWrapper:
         except Exception as e:
             parse_errors = [f"Component extraction failed: {e}"]
             logger.error(f"Component extraction error in {file_path}: {e}")
+        diagnostics = language_parser.drain_parse_diagnostics()
         return ParseResult(
             file_path=file_path,
             language=language,
@@ -344,6 +345,7 @@ class TreeSitterWrapper:
                 "source_size": len(source_code),
                 "node_count": 0,
             },
+            diagnostics=diagnostics,
         )
 
     def _tree_exceeds_depth(self, node: Any, limit: int) -> bool:

@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Tuple
 
 from ..core.logging_utils import get_logger
 from ..core.models import Component
-from ..parsers.base_parser import TextReferences
+from ..parsers.base_parser import MEMBER_REFERENCE_KINDS, TextReferences
 from .cloudformation_flow_support import resolve_reference
 from .cobol_flow_support import resolve_perform
 from .flow_language import flow_language
@@ -33,7 +33,7 @@ def calls_from_references(
     name = component_id.rsplit(".", 1)[-1]
     calls_with_lines = []
     for reference in references.references:
-        if reference.source_id != name:
+        if reference.source_id != name or reference.kind in MEMBER_REFERENCE_KINDS:
             continue
         target_id = resolve_reference(reference.target, file_path, component_lookup)
         if target_id and target_id != component_id:
