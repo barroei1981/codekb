@@ -10,11 +10,13 @@ middleware the full app registers in tests.
 from contextlib import ExitStack
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 import src.api.auth as auth_mod
 from src.api.app import authz_exception_handler
-from src.api.routes import spaces
+from src.api.routes import analysis, spaces
 from src.authz.cache import get_cache
-from src.authz.errors import AuthzError
+from src.authz.errors import AuthorizationUnavailable, AuthzError, CredentialExpired
 
 PRIVATE = {
     "space_id": "s1",
@@ -45,6 +47,7 @@ def _client():
 
     app = FastAPI()
     app.include_router(spaces.router, prefix="/api/spaces")
+    app.include_router(analysis.router, prefix="/api/spaces")
     app.add_exception_handler(AuthzError, authz_exception_handler)
     return TestClient(app, raise_server_exceptions=False)
 
@@ -123,3 +126,30 @@ def test_read_route_allows_when_caller_has_access_200():
         resp = _client().get("/api/spaces/s1")
     assert resp.status_code == 200
     assert resp.json()["space_id"] == "s1"
+
+
+def _status_can_change(record, listed):
+    with _env(record, listed=listed) as _:
+        from src.service.codekb_service import CodeKBService
+
+        CodeKBService.instance().get_analysis_status.return_value = {
+            "space_id": record["space_id"],
+            "status": "READY",
+        }
+        response = _client().get(f"/api/spaces/{record['space_id']}/status")
+    assert response.status_code == 200, response.text
+    return response.json()["can_change"]
+
+
+def test_status_can_change_true_for_writer():
+    assert _status_can_change(PRIVATE, {"github.com/o/r": {"maintain": True}}) is True
+
+
+def test_status_can_change_false_for_reader():
+    assert _status_can_change(PUBLIC, {}) is False
+
+
+@pytest.mark.parametrize("failure", [CredentialExpired("github"), AuthorizationUnavailable()])
+def test_status_stays_readable_when_write_access_cannot_be_checked(failure):
+    with patch("src.authz.repo_access.can_write", side_effect=failure):
+        assert _status_can_change(PUBLIC, {}) is False

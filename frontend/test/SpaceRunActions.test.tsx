@@ -201,3 +201,48 @@ describe('a first analysis interrupted by a restart', () => {
     expect(screen.getByText(t('spaceDetail.resumedNote'))).toBeInTheDocument();
   });
 });
+
+describe('the status as the server sends it', () => {
+  // The response model writes every run field, null where nothing applies.
+  const served = (status: AnalysisStatus, fields: Partial<AnalysisStatus> = {}): AnalysisStatus => ({
+    ...status,
+    lock: null,
+    stop_reason: null,
+    failure_reason: null,
+    resume_pending: null,
+    resumed: null,
+    can_change: true,
+    ...fields,
+  });
+  const since = { since: SINCE };
+
+  it('offers the stop to a writer and hides it from a reader', async () => {
+    await renderPage(served(analyzingStatus, { lock: { operation: 'analysis', ...since } }));
+    expect(stopButton()).toBeInTheDocument();
+    expect(screen.queryByText(t('spaceDetail.resumedNote'))).not.toBeInTheDocument();
+
+    apiMock.getStatus.mockResolvedValue(
+      served(analyzingStatus, { lock: { operation: 'analysis', ...since }, can_change: false })
+    );
+    await advance(POLL_INTERVAL_MS);
+
+    expect(screen.getByText(t('spaceLock.busyHeader'))).toBeInTheDocument();
+    expect(stopButton()).not.toBeInTheDocument();
+  });
+
+  it('shows a pending resume, then the resumed run', async () => {
+    await renderPage(served(failedStatus, { resume_pending: true, failure_reason: 'shutdown' }));
+    expect(screen.getByText(t('spaceDetail.resumePending'))).toBeInTheDocument();
+
+    apiMock.getStatus.mockResolvedValue(served(analyzingStatus, { resumed: true }));
+    await advance(POLL_INTERVAL_MS);
+
+    expect(screen.getByText(t('spaceDetail.resumedNote'))).toBeInTheDocument();
+  });
+
+  it('shows the stopped text of a stopped first analysis', async () => {
+    await renderPage(served(failedStatus, { stop_reason: 'stopped', failure_reason: 'stopped' }));
+    expect(screen.getByText(t('spaceRun.analysisStoppedBody'))).toBeInTheDocument();
+    expect(screen.queryByText(failedStatus.error!)).not.toBeInTheDocument();
+  });
+});

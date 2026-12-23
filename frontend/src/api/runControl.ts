@@ -10,11 +10,11 @@ export interface SpaceLockView {
 export interface RunStatusFields {
   lock?: SpaceLockView | null;
   /** Display hint only; the server decides on every change. */
-  can_change?: boolean;
-  stop_reason?: string;
-  failure_reason?: string;
-  resume_pending?: boolean;
-  resumed?: boolean;
+  can_change?: boolean | null;
+  stop_reason?: string | null;
+  failure_reason?: string | null;
+  resume_pending?: boolean | null;
+  resumed?: boolean | null;
 }
 
 export interface StopResponse {

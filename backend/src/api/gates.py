@@ -95,7 +95,7 @@ def can_write_space(space_id: str, request: Request) -> bool:
         return False
     try:
         repo_access.can_write(current_auth_context(request), record)
-    except (ReadDenied, WriteDenied):
+    except AuthzError:
         return False
     return True
 
