@@ -14,6 +14,7 @@ import pytest
 
 from src.service.errors import HyperspaceNotFoundError, ServiceError, SpaceNotFoundError
 from test import codekb_service_characterization_support as support
+from test.config_reload_support import set_env_and_reload_config
 from test.codekb_service_characterization_support import (
     GIT_HOST,
     GIT_URL,
@@ -134,7 +135,7 @@ def describe_error(expected: type[Exception], call, *arguments, **keywords) -> d
 
 
 def test_error_cases(service, mock_s3, tmp_path, monkeypatch):
-    monkeypatch.setenv("CODEKB_ALLOWED_GIT_HOSTS", GIT_HOST)
+    set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", GIT_HOST)
     upload, _, upload_status = upload_zip_space(service, mock_s3, tmp_path, summarize=False)
     pending = service.generate_upload_url("char-pending")
     disallowed_host = "https://disallowed.example.test/org/repo.git"

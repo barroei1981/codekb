@@ -25,6 +25,7 @@ from unittest.mock import patch
 
 import pytest
 
+from test.config_reload_support import set_env_and_reload_config
 from src.analysis.refresh_orchestrator import RefreshOrchestrator
 from src.core.file_utils import discard_directory
 from src.core.models import RefreshResult
@@ -147,7 +148,7 @@ class RemoteRepository:
 def serve_git_url_from_local_repository(tmp_path: Path, monkeypatch) -> RemoteRepository:
     """Serve ``GIT_URL`` from a local repository without touching the network."""
     repository = RemoteRepository(tmp_path / "remote")
-    monkeypatch.setenv("CODEKB_ALLOWED_GIT_HOSTS", GIT_HOST)
+    set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", GIT_HOST)
     real_getaddrinfo = socket.getaddrinfo
 
     def resolve_to_public_address(host, *args, **kwargs):

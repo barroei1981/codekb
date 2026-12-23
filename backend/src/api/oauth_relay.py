@@ -7,7 +7,6 @@ proxies authorize and token requests to Cognito, injecting the pre-registered MC
 
 import asyncio
 import logging
-import os
 import re
 from functools import cache
 from urllib.parse import parse_qs, urlencode
@@ -17,6 +16,7 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 
+from ..core.config import get_config
 from ..persistence.conditional_store import ConditionalStoreError
 from ..persistence.oauth_relay_store import OAuthRelayStore, relay_ref
 from ..service.codekb_service import CodeKBService
@@ -64,7 +64,7 @@ def _is_redirect_allowed(redirect_uri: str) -> bool:
 
 def _trusted_request_hosts() -> frozenset[str]:
     """Loopback hosts plus any configured via CODEKB_TRUSTED_HOSTS."""
-    extra = os.environ.get("CODEKB_TRUSTED_HOSTS", "")
+    extra = get_config("security.trusted_hosts", "")
     hosts = {h.strip().lower() for h in re.split(r"[,\s]+", extra) if h.strip()}
     return frozenset(_LOOPBACK_HOSTS | hosts)
 

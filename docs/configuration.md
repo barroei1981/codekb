@@ -29,7 +29,7 @@ the resources.
 | `CODEKB_S3_BUCKET`, `CODEKB_S3_REGION` | Knowledge-base bucket and its region |
 | `CODEKB_S3_VECTORS_BUCKET`, `CODEKB_S3_VECTORS_INDEX`, `CODEKB_S3_VECTORS_REGION` | Vector bucket, index and region |
 | `CODEKB_BEDROCK_MODEL_ID`, `CODEKB_BEDROCK_REGION` | Default model and the region to call Bedrock in. See [Models](#models) |
-| `CODEKB_ALLOWED_GIT_HOSTS` | Hosts CodeKB may clone from, e.g. `github.com`. Empty disables Git URLs |
+| `CODEKB_ALLOWED_GIT_HOSTS` | Hosts CodeKB may clone from, e.g. `github.com`. Empty disables Git URLs. Config key `git.allowed_hosts` |
 | `OTEL_LOGS_EXPORTER` | `none` or `otlp`. See [Logs](#logs) |
 
 Set these from the output of `setup_aws.sh`:
@@ -82,6 +82,9 @@ For sign-in settings, see [Deploying to AWS → Sign-in](deployment.md#sign-in).
 | `CODEKB_SUMMARIZATION_FAIL_AFTER_STALE_S` | `43200` | Seconds without progress before the next detailed status check marks an interrupted job failed |
 | `CODEKB_BEDROCK_READ_TIMEOUT` | `3600` in `.env.example`, `1800` if unset | Seconds to wait for one Bedrock response |
 | `CODEKB_ROOT_PATH` | unset | CodeKB is served under a path prefix. See [Deploying to AWS → Network](deployment.md#network) |
+| `CODEKB_TRUSTED_HOSTS` | unset | Extra host names the app accepts besides loopback, comma or space separated (`security.trusted_hosts`) |
+| `CODEKB_BIND_HOST`, `CODEKB_BIND_PORT` | `127.0.0.1`, `8000` | Address of the `codekb-api` development entry point only; the container starts uvicorn itself (`server.bind_host`, `server.bind_port`) |
+| `CODEKB_PUBLIC_DOMAIN`, `CODEKB_COGNITO_APP_CLIENT_IDS`, `CODEKB_COGNITO_IDP_NAME` | unset | Sign-in settings. See [Deploying to AWS → Sign-in](deployment.md#sign-in) |
 | `CODEKB_LOG_LEVEL` | `WARNING` in `.env.example`, `INFO` if unset | `DEBUG` adds truncated payload dumps; see [Logs](#logs) |
 | `CODEKB_THIRD_PARTY_LOG_LEVEL` | `WARNING` | Level for the AWS SDK, HTTP client and Strands loggers. `DEBUG` logs every AWS request and response |
 

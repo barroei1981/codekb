@@ -19,6 +19,7 @@ from cryptography.x509.oid import NameOID
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from test.config_reload_support import set_env_and_reload_config
 from src.api import client_metadata
 from src.api.client_metadata import (
     ClientMetadata,
@@ -192,7 +193,7 @@ def test_a_host_with_one_private_address_among_public_ones_is_refused(monkeypatc
 
 def test_private_addresses_stay_refused_when_the_git_opt_in_is_set(monkeypatch, origin):
     monkeypatch.setenv("CODEKB_ALLOW_PRIVATE_GIT_ADDRESSES", "true")
-    monkeypatch.setenv("CODEKB_ALLOWED_GIT_HOSTS", "10.0.0.5 client.example.com")
+    set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", "10.0.0.5 client.example.com")
     monkeypatch.setattr(
         "src.service.outbound_address_policy._resolve_host_addresses",
         lambda hostname: [ipaddress.ip_address("10.0.0.5")],

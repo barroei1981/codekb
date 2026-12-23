@@ -15,6 +15,7 @@ from datetime import datetime, timedelta, timezone
 import boto3
 import pytest
 
+from test.config_reload_support import set_env_and_reload_config
 import src.service.estimates as estimates_module
 from src.analysis.git_ops import redact_git_url
 from src.core.config import ConfigurationManager
@@ -477,7 +478,7 @@ def test_an_estimate_runs_in_the_pipeline_pool_under_the_estimate_kind(
 def test_a_url_outside_the_allowed_hosts_is_refused_before_anything_is_stored(
     service, estimates, monkeypatch
 ):
-    monkeypatch.setenv("CODEKB_ALLOWED_GIT_HOSTS", "git.example.test")
+    set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", "git.example.test")
 
     with pytest.raises(ServiceError):
         estimates.start_git("https://elsewhere.example.org/team/repo.git", "main", OWNER, None)

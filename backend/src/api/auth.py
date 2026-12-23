@@ -12,7 +12,6 @@ deployment's own proxy puts in a configured header (see proxy_identity.py).
 import base64
 import json
 import logging
-import os
 import time
 from dataclasses import dataclass
 from typing import NamedTuple, Optional
@@ -60,19 +59,17 @@ if _AUTHN_MODE == "proxy_jwt":
 
 # ── Cognito JWKS setup ───────────────────────────────────────────────────
 
-_COGNITO_USER_POOL_ID = os.environ.get("CODEKB_COGNITO_USER_POOL_ID")
-_COGNITO_REGION = os.environ.get(
-    "CODEKB_COGNITO_REGION", os.environ.get("CODEKB_S3_REGION", "us-east-1")
-)
-_COGNITO_DOMAIN_URL = os.environ.get("CODEKB_COGNITO_DOMAIN_URL")
-_COGNITO_MCP_CLIENT_ID = os.environ.get("CODEKB_COGNITO_MCP_CLIENT_ID")
+_COGNITO_USER_POOL_ID = get_config("authn.cognito.user_pool_id")
+_COGNITO_REGION = get_config("authn.cognito.region")
+if _COGNITO_REGION is None:
+    _COGNITO_REGION = get_config("storage.s3.region")
+_COGNITO_DOMAIN_URL = get_config("authn.cognito.domain_url")
+_COGNITO_MCP_CLIENT_ID = get_config("authn.cognito.mcp_client_id")
 _COGNITO_APP_CLIENT_IDS = [
-    cid.strip()
-    for cid in os.environ.get("CODEKB_COGNITO_APP_CLIENT_IDS", "").split(",")
-    if cid.strip()
+    cid.strip() for cid in get_config("authn.cognito.app_client_ids").split(",") if cid.strip()
 ]
-_PUBLIC_DOMAIN = os.environ.get("CODEKB_PUBLIC_DOMAIN")
-_COGNITO_IDP_NAME = os.environ.get("CODEKB_COGNITO_IDP_NAME") or None
+_PUBLIC_DOMAIN = get_config("authn.public_domain")
+_COGNITO_IDP_NAME = get_config("authn.cognito.idp_name")
 
 # Expected issuer URL for this user pool
 _COGNITO_ISSUER = (

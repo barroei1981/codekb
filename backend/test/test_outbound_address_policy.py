@@ -4,6 +4,7 @@ import ipaddress
 
 import pytest
 
+from test.config_reload_support import set_env_and_reload_config
 from src.service.errors import ServiceError
 from src.service.outbound_address_policy import OutboundAddressError, resolve_public_addresses
 
@@ -61,7 +62,7 @@ def test_one_blocked_address_among_public_ones_refuses_the_name(monkeypatch):
 
 def test_private_addresses_stay_refused_when_the_git_opt_in_is_set(monkeypatch):
     monkeypatch.setenv("CODEKB_ALLOW_PRIVATE_GIT_ADDRESSES", "true")
-    monkeypatch.setenv("CODEKB_ALLOWED_GIT_HOSTS", "10.0.0.5 example.com")
+    set_env_and_reload_config(monkeypatch, "CODEKB_ALLOWED_GIT_HOSTS", "10.0.0.5 example.com")
     _resolves_to(monkeypatch, "10.0.0.5")
 
     with pytest.raises(OutboundAddressError):
