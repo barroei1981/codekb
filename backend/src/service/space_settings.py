@@ -1,4 +1,4 @@
-"""Space settings kept as top-level fields of status.json: today the space-level ignore patterns."""
+"""Space settings kept as top-level fields of status.json: patterns and the model choice."""
 
 from __future__ import annotations
 
@@ -7,6 +7,13 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from ..core.file_utils import LEGACY_DEFAULT_EXCLUDE_PATTERNS
+from ..core.language_patterns import (
+    SPACE_STATUS_FIELD,
+    LanguagePatternError,
+    known_languages,
+    validate_language_patterns,
+)
+from ..core.language_patterns import STATUS_FIELD as DEPLOYMENT_PATTERNS_FIELD
 from ..core.llm_settings import ModelNotAllowed, Workload, allowed_models, resolve
 from ..core.path_patterns import PatternError, parse_ignore_lines
 from .errors import ServiceError, SpaceNotFoundError
@@ -53,6 +60,24 @@ def validate_model_choice(model_id: str | None) -> None:
         raise ModelNotAllowed(model_id)
 
 
+class InvalidLanguagePatterns(ServiceError):
+    """Raised when entries of a space's language patterns are rejected; nothing was saved."""
+
+    def __init__(self, errors: list[LanguagePatternError]) -> None:
+        super().__init__(
+            "Some language patterns are invalid; nothing was saved.", status_code=422
+        )
+        self.errors = errors
+
+
+def validate_space_language_patterns(entries: list[dict[str, str]]) -> list[dict[str, str]]:
+    """The entries as stored. Raises InvalidLanguagePatterns naming each rejected one."""
+    errors = validate_language_patterns(entries, known_languages())
+    if errors:
+        raise InvalidLanguagePatterns(errors)
+    return [{**entry, "pattern": entry["pattern"].strip()} for entry in entries]
+
+
 class SpaceSettings:
     """Reads and changes the settings a space keeps in its status."""
 
@@ -81,6 +106,28 @@ class SpaceSettings:
                 space_id, lambda current: {**current, "space_ignore_patterns": patterns}
             )
         logger.info("space ignore patterns saved: space=%s count=%d", space_id, len(patterns))
+
+    def language_patterns_view(self, space_id: str, *, editable: bool) -> dict[str, Any]:
+        """The language path patterns of a space by source. Raises SpaceNotFoundError."""
+        status = self._facade._read_status(space_id)
+        if status is None:
+            raise SpaceNotFoundError(space_id)
+        return {
+            "deployment": list(status.get(DEPLOYMENT_PATTERNS_FIELD, [])),
+            "space": list(status.get(SPACE_STATUS_FIELD, [])),
+            "languages": sorted(known_languages()),
+            "editable": editable,
+        }
+
+    def save_space_language_patterns(self, space_id: str, entries: list[dict[str, str]]) -> None:
+        """Store already validated entries. Raises SpaceNotFoundError or SpaceBusyError."""
+        if self._facade._read_status(space_id) is None:
+            raise SpaceNotFoundError(space_id)
+        with self._facade.space_lock.hold(space_id, "settings"):
+            self._facade.status_store.change_status(
+                space_id, lambda current: {**current, SPACE_STATUS_FIELD: entries}
+            )
+        logger.info("language patterns saved: space=%s count=%d", space_id, len(entries))
 
     def model_setting(self, space_id: str) -> dict[str, str | None]:
         """The model a space chose (None for the deployment default) and the one its runs use.

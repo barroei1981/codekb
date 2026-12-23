@@ -38,6 +38,7 @@ ACTIONS: Final = frozenset(
         "space.overview",
         "space.settings.language",
         "space.settings.ignore_patterns",
+        "space.settings.language_patterns",
         "space.settings.model",
         "space.schedule.set",
         "space.schedule.remove",

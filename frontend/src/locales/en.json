@@ -1113,6 +1113,30 @@
       "loadFailed": "Failed to load the ignore patterns.",
       "saveFailed": "Could not save the patterns: {{message}}",
       "tooLong": "Nothing was saved. Use at most {{patterns}} lines of {{characters}} characters each."
+    },
+    "languagePatterns": {
+      "title": "Language patterns",
+      "help": "Map files without an extension to a language by path, for example COBOL.SRC/* to COBOL. Applies on the next refresh.",
+      "pattern": "Path pattern",
+      "language": "Language",
+      "add": "Add pattern",
+      "remove": "Remove",
+      "deploymentHeading": "Set by the deployment",
+      "spaceHeading": "Set for this space",
+      "none": "No patterns",
+      "readOnly": "You can view these patterns but not change them.",
+      "save": "Save language patterns",
+      "saved": "Saved. The next refresh uses these patterns.",
+      "loadFailed": "Failed to load the language patterns.",
+      "saveFailed": "Could not save the patterns: {{message}}",
+      "invalid": {
+        "empty": "Entry {{index}}: the pattern is empty.",
+        "too_long": "Entry {{index}}: the pattern is longer than 512 characters.",
+        "negation_not_allowed": "Entry {{index}}: '!' is not allowed in language patterns.",
+        "invalid_glob": "Entry {{index}}: the pattern is not valid.",
+        "unknown_language": "Entry {{index}}: unknown language.",
+        "limit": "At most 200 patterns are allowed."
+      }
     }
   },
   "modelSelector": {

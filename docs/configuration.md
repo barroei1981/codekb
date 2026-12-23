@@ -147,6 +147,9 @@ such members a language by their path in the repository:
   are recognised by content.
 - The list is recorded on a space when it is created and kept for its life; a
   change applies to spaces created afterwards.
+- A space can add its own patterns under Space settings, or with
+  `PUT /api/spaces/{space_id}/language-patterns`. They are matched before the
+  deployment list and apply on the next refresh, to unchanged files too.
 
 ## Per-repository exclusions (`.codekbignore`)
 
