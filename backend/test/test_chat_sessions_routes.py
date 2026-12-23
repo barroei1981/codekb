@@ -145,6 +145,8 @@ def test_the_saved_chat_records_the_question_answer_model_mode_and_scope(client,
     assert chat["model_id"] == resolve_llm_settings(Workload.CHAT, None).model_id
     assert chat["stopped"] is False
     assert set(chat) == {
+        "token_usage",
+        "pricing_url",
         "chat_id",
         "title",
         "model_id",

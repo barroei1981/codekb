@@ -14,6 +14,13 @@ export interface SavedChat extends ChatSummary {
   mode: "chat" | "impact_analysis";
   /** Null when the chat searched every space. */
   space_ids: string[] | null;
+  /** Usage of the last answer; `estimated` names what the provider did not report. */
+  token_usage?: {
+    by_model?: Record<string, { input: number; output: number }>;
+    totals?: { input: number; output: number; total: number };
+    estimated?: { input: number; output: number };
+  } | null;
+  pricing_url?: string;
 }
 
 export const chatsApi = {

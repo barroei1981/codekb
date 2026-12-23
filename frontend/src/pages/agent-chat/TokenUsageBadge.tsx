@@ -5,6 +5,8 @@ import Box from "@cloudscape-design/components/box";
 export interface TokenUsageInfo {
   by_model?: Record<string, { input: number; output: number }>;
   totals?: { input: number; output: number; total: number };
+  /** The part of the totals the provider did not report, for a stopped answer. */
+  estimated?: { input: number; output: number };
 }
 
 /** Format a token count compactly (e.g. 12,480). */
@@ -37,6 +39,14 @@ export default function TokenUsageBadge({
           </>
         )}
       </Box>
+      {usage.estimated && (
+        <Box variant="small" color="text-status-warning">
+          {t("agentChat.tokensEstimated", {
+            input: fmtTokens(usage.estimated.input),
+            output: fmtTokens(usage.estimated.output),
+          })}
+        </Box>
+      )}
     </div>
   );
 }

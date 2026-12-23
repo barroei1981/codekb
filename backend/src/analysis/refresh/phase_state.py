@@ -12,6 +12,7 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
+from ...core.token_usage import operation_usage
 from ...core.models import Component, FileChange, ParseFailureReport, RefreshPlan
 from ..errors import RefreshFailed
 from ..run_checkpoint import RefreshCheckpoint, code_fingerprint
@@ -216,6 +217,8 @@ def begin_resumed_run(ctx: RefreshContext) -> None:
     resume = ctx._resume
     if resume is None:
         return
+    # Spent by the interrupted run; a stop may end this one before summarization counts it.
+    ctx._refresh_token_usage = operation_usage([{"token_usage": resume.usage.to_dict()}])
     logger.info(
         "refresh.resume",
         extra={
