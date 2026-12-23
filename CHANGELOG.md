@@ -247,6 +247,23 @@ infrastructure together.
   `resume_source_unavailable` and no model call. The new setting `analysis.resume.enabled`
   (`CODEKB_ANALYSIS_RESUME_ENABLED`, default `true`) switches the resume off. Nothing starts a
   resume yet: the sweeper for expired locks follows separately.
+- Mainframe sources: COBOL programs, sections, paragraphs and copybooks, and JCL jobs, steps,
+  procedures and DD statements are analysed, with links from `COPY`, literal `CALL` and JCL
+  program and procedure references; see [Languages](docs/languages.md#cobol).
+- Language path patterns give extensionless members a language, for the deployment
+  (`CODEKB_ANALYSIS_LANGUAGE_PATH_PATTERNS`) or per space
+  (`GET`/`PUT /api/spaces/{space_id}/language-patterns`); see
+  [Configuration](docs/configuration.md#language-path-patterns).
+- Design documents, ADRs and OpenAPI documents are indexed and linked to the code they name;
+  see [Configuration](docs/configuration.md#documents-and-api-specifications).
+- Change impact: `POST /api/spaces/{id}/impact`, the same for hyperspaces, the MCP tool
+  `impact_of_change` and `codekb impact` list the callers that a diff or component can affect.
+  Every link is inferred from names; see [MCP](docs/mcp.md#reading-an-impact-report).
+- `GET /api/spaces/{space_id}/unreachable` and `GET /api/spaces/{space_id}/test-coverage`
+  list callables no entry point leads to and the tests that lead to each callable.
+- Hyperspace proposals from shared package names and service calls, listed, accepted and
+  dismissed under `/api/hyperspaces/proposals`; see
+  [Configuration](docs/configuration.md#hyperspace-proposals).
 
 ### Fixed
 - Call graphs no longer link a call on the own instance to another class, or a name to
