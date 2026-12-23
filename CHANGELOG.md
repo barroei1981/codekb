@@ -13,6 +13,8 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- Groovy sources and Gradle scripts (`.groovy`, `.gradle`) are analysed; see
+  [Languages](docs/languages.md#groovy).
 - Scala sources (`.scala`, `.sc`) are analysed: classes, traits, objects, enums, methods and
   their calls. Existing spaces pick the files up at their next refresh.
 - Azure DevOps Services as a Git provider, with `azure_devops` in

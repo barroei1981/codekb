@@ -1,0 +1,445 @@
+{
+  "call_depths": [
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_gradle<1df178c6d60b>.<script>"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_gradle<1df178c6d60b>.configureTask"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_groovy<cf61c9af64fb>.<script>"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Greeter.greet"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Printer.print"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Registry.lookup"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.format"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet"
+    },
+    {
+      "depth": 2,
+      "id": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_groovy<cf61c9af64fb>.helper"
+    }
+  ],
+  "call_graph": {
+    "flow-characterization::parser_test_gradle<1df178c6d60b>.<script>": [
+      [
+        "flow-characterization::parser_test_gradle<1df178c6d60b>.configureTask",
+        14
+      ]
+    ],
+    "flow-characterization::parser_test_gradle<1df178c6d60b>.configureTask": [],
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.<script>": [
+      [
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.helper",
+        41
+      ]
+    ],
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Greeter.greet": [],
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Printer.print": [],
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Registry.lookup": [],
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.format": [],
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet": [
+      [
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Printer",
+        20
+      ],
+      [
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Printer.print",
+        21
+      ],
+      [
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.format",
+        22
+      ],
+      [
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.format",
+        23
+      ],
+      [
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Registry.lookup",
+        24
+      ]
+    ],
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main": [
+      [
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet",
+        33
+      ],
+      [
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service",
+        33
+      ]
+    ],
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.helper": []
+  },
+  "call_graph_built": true,
+  "callable_components": 10,
+  "circular": [],
+  "components_by_depth": [
+    {
+      "count": 6,
+      "depth": 0,
+      "ids": [
+        "flow-characterization::parser_test_gradle<1df178c6d60b>.configureTask",
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Greeter.greet",
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Printer.print",
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Registry.lookup",
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.format",
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.helper"
+      ]
+    },
+    {
+      "count": 3,
+      "depth": 1,
+      "ids": [
+        "flow-characterization::parser_test_gradle<1df178c6d60b>.<script>",
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.<script>",
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet"
+      ]
+    },
+    {
+      "count": 1,
+      "depth": 2,
+      "ids": [
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main"
+      ]
+    }
+  ],
+  "dart_inferred_named_param_types": [],
+  "dependencies": {
+    "flow-characterization::parser_test_gradle<1df178c6d60b>.<script>": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_gradle<1df178c6d60b>.<script>",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_gradle<1df178c6d60b>.configureTask"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_gradle<1df178c6d60b>.configureTask": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_gradle<1df178c6d60b>.configureTask",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_gradle<1df178c6d60b>.<script>"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.<script>": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.<script>",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.helper"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Printer": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Printer",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Printer.print": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Printer.print",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Registry.lookup": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Registry.lookup",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.format": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.format",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet",
+      "coupling_strength": "medium",
+      "dependency_depth": 1,
+      "dependents": [
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Printer",
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Printer.print",
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.format",
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Registry.lookup"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main",
+      "coupling_strength": "low",
+      "dependency_depth": 2,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet",
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Printer",
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Printer.print",
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Registry.lookup",
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.format"
+      ]
+    },
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.helper": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.helper",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_groovy<cf61c9af64fb>.<script>"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    }
+  },
+  "edges": 9,
+  "entry_points": [
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main",
+    "flow-characterization::parser_test_gradle<1df178c6d60b>.<script>",
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.<script>"
+  ],
+  "fixtures": [
+    "parser_test_groovy.groovy",
+    "parser_test_gradle.gradle"
+  ],
+  "flow_cut_at_depth_one": {
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main",
+          "component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main:33",
+          "line_number": 33,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main",
+          "component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main:33",
+          "line_number": 33,
+          "sequence_number": 2
+        }
+      ],
+      "incomplete": true,
+      "start_component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main",
+      "total_depth": 2
+    }
+  },
+  "flows": {
+    "flow-characterization::parser_test_gradle<1df178c6d60b>.<script>": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_gradle<1df178c6d60b>.<script>",
+          "component": "flow-characterization::parser_test_gradle<1df178c6d60b>.configureTask",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_gradle<1df178c6d60b>.<script>:14",
+          "line_number": 14,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_gradle<1df178c6d60b>.<script>",
+      "total_depth": 1
+    },
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.<script>": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_groovy<cf61c9af64fb>.<script>",
+          "component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.helper",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_groovy<cf61c9af64fb>.<script>:41",
+          "line_number": 41,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.<script>",
+      "total_depth": 1
+    },
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main",
+          "component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main:33",
+          "line_number": 33,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet",
+          "component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Printer",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet:20",
+          "line_number": 20,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet",
+          "component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Printer.print",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet:21",
+          "line_number": 21,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet",
+          "component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.format",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet:22",
+          "line_number": 22,
+          "sequence_number": 4
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet",
+          "component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.format",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet:23",
+          "line_number": 23,
+          "sequence_number": 5
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet",
+          "component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Registry.lookup",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet:24",
+          "line_number": 24,
+          "sequence_number": 6
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main",
+          "component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main:33",
+          "line_number": 33,
+          "sequence_number": 7
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main",
+      "total_depth": 7
+    }
+  },
+  "inferred_param_types": {
+    "flow-characterization::parser_test_gradle<1df178c6d60b>.configureTask": {},
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Printer": {},
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Registry.lookup": {},
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service": {},
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.format": {},
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet": {},
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.helper": {}
+  },
+  "language": "groovy",
+  "max_depth": 2,
+  "parsed_trees_kept_after_build": 0,
+  "reverse_call_graph": {
+    "flow-characterization::parser_test_gradle<1df178c6d60b>.configureTask": [
+      "flow-characterization::parser_test_gradle<1df178c6d60b>.<script>"
+    ],
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Printer": [
+      "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet"
+    ],
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Printer.print": [
+      "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet"
+    ],
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Registry.lookup": [
+      "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet"
+    ],
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service": [
+      "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main"
+    ],
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.format": [
+      "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet",
+      "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet"
+    ],
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.greet": [
+      "flow-characterization::parser_test_groovy<cf61c9af64fb>.Service.main"
+    ],
+    "flow-characterization::parser_test_groovy<cf61c9af64fb>.helper": [
+      "flow-characterization::parser_test_groovy<cf61c9af64fb>.<script>"
+    ]
+  },
+  "schema_version": 1
+}
