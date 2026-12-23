@@ -37,6 +37,10 @@ _CALLABLE_KINDS = frozenset(
 )
 _VALUE_KINDS = frozenset({ComponentType.VARIABLE, ComponentType.CONSTANT})
 
+# Their references resolve under keys of their own, so no bare name in the shared keys,
+# which calls of every other language read, may mean one of their components.
+_OWN_NAMESPACE_LANGUAGES = frozenset({"sql", "cobol", "jcl", "cloudformation"})
+
 
 def build_component_lookup(analyzer: "FlowAnalyzer", components: List[Component]) -> Dict[str, str]:
     """Build call-name indexes for all components in linear passes.
@@ -61,7 +65,6 @@ def build_component_lookup(analyzer: "FlowAnalyzer", components: List[Component]
     for comp in components:
         simple_name = comp.get_simple_name()
         component_lookup[comp.id] = comp.id
-        component_lookup[f"{comp.type.value}:{simple_name}"] = comp.id
         add_sql_object_name(component_lookup, comp)
         add_cobol_paragraph(component_lookup, comp)
         add_template_name(
@@ -72,6 +75,9 @@ def build_component_lookup(analyzer: "FlowAnalyzer", components: List[Component]
             comp.parent_component,
             comp.language,
         )
+        if comp.language in _OWN_NAMESPACE_LANGUAGES:
+            continue
+        component_lookup[f"{comp.type.value}:{simple_name}"] = comp.id
         if comp.type in (ComponentType.FUNCTION, ComponentType.METHOD):
             analyzer._ids_by_file_and_name[(comp.file_path, simple_name)].append(
                 (comp.id, comp.parent_component)

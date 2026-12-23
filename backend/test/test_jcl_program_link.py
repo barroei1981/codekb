@@ -136,6 +136,35 @@ def test_step_named_like_its_instream_procedure(estate):
     assert [edge[0] for edge in context.knowledge_base.call_graph[step.id]] == [procedure.id]
 
 
+_CFN_TEMPLATE = (
+    "AWSTemplateFormatVersion: '2010-09-09'\n"
+    "Resources:\n"
+    "  Bucket:\n"
+    "    Type: AWS::S3::Bucket\n"
+)
+
+
+@pytest.mark.parametrize(
+    "called, member, text",
+    [
+        ("PAYJOB", "PAYJOB.jcl", "//PAYJOB   JOB\n"),
+        ("CALC", "PAYJOB.jcl", "//PAYJOB   JOB\n//CALC     EXEC PGM=X\n"),
+        ("totals", "totals.sql", "CREATE VIEW totals AS SELECT 1;\n"),
+        ("PAYTAX", "PAYTAX.cbl", _program("PAYTAX")),
+        ("Bucket", "stack.yaml", _CFN_TEMPLATE),
+    ],
+    ids=["jcl_job", "jcl_step", "sql", "cobol", "cloudformation"],
+)
+def test_a_call_in_another_language_never_binds_by_name(tmp_path, called, member, text):
+    (tmp_path / member).write_text(text)
+    (tmp_path / "caller.py").write_text(f"def main():\n    {called}()\n")
+
+    context = _analyze(tmp_path, f"foreign-{called}-space")
+
+    assert called in [c.get_simple_name() for c in context.knowledge_base.components]
+    assert _edges(context, "main") == []
+
+
 def test_two_paycalc_ambiguous_both_candidates(estate):
     (estate / "old").mkdir()
     (estate / "old" / "PAYCALC.cbl").write_text(_program("PAYCALC"))
