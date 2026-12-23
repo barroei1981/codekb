@@ -8,6 +8,7 @@ import botocore.session
 import pytest
 
 from src.analysis.summarization_estimate import EstimateSettings, estimate_summarization
+from test.config_reload_support import set_env_and_reload_config
 
 PYTHON_CHAIN = (
     "def leaf():\n"
@@ -147,3 +148,30 @@ def test_runs_with_no_aws_client_available(repository, monkeypatch):
     monkeypatch.setattr(botocore.session.Session, "create_client", refuse)
 
     assert estimate_summarization(repository, settings()).functions == 3
+
+
+DOCUMENT = "# Design\n\n## Storage\n\nOrders are kept in a table.\n"
+
+
+def test_document_descriptions_are_counted_one_request_each(repository):
+    without = estimate_summarization(repository, settings())
+    (repository / "docs").mkdir()
+    (repository / "docs" / "design.md").write_text(DOCUMENT, encoding="utf-8")
+
+    report = estimate_summarization(repository, settings())
+
+    assert report.documents > 0
+    assert report.functions == without.functions
+    assert report.requests == without.requests + report.documents
+    assert report.input_tokens > without.input_tokens + report.documents * 50
+    assert report.output_tokens == without.output_tokens + report.documents * 100
+
+
+def test_documents_are_not_counted_when_they_are_not_summarized(repository, monkeypatch):
+    (repository / "docs").mkdir()
+    (repository / "docs" / "design.md").write_text(DOCUMENT, encoding="utf-8")
+    set_env_and_reload_config(monkeypatch, "CODEKB_DOCUMENT_SUMMARIZE", "false")
+
+    report = estimate_summarization(repository, settings())
+
+    assert (report.documents, report.requests) == (0, 3)

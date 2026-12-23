@@ -18,6 +18,7 @@ from ..core.language_patterns import language_patterns_for_space
 from ..core.logging_utils import get_logger
 from ..core.models import Component, ComponentType
 from ..flow.flow_analyzer import FlowAnalyzer
+from ..vector.document_summarizer import described_components
 from .code_analyzer import CodeAnalyzer
 
 logger = get_logger(__name__)
@@ -46,10 +47,11 @@ class EstimateReport:
     requests: int
     input_tokens: int
     output_tokens: int
+    documents: int
 
 
 def estimate_summarization(directory: Path, settings: EstimateSettings) -> EstimateReport:
-    """Parse ``directory`` and estimate the requests and tokens of summarizing all its functions."""
+    """Parse ``directory`` and estimate the requests and tokens of summarizing it."""
     catalog = ComponentCatalog(None)
     analyzer = CodeAnalyzer(catalog, exclude_patterns=ignore_set_for_space({}, directory))
     analyzer._file_scanner.set_language_patterns(language_patterns_for_space({}), directory)
@@ -64,16 +66,23 @@ def estimate_summarization(directory: Path, settings: EstimateSettings) -> Estim
         for component in knowledge_base.components
         if component.type in _SUMMARIZED_TYPES and component.id in call_depths
     ]
+    documents = described_components(knowledge_base.components)
     requests = _request_count(Counter(call_depths[function.id] for function in functions), settings)
-    source_tokens = _source_tokens(functions, settings)
+    # Each document section and API operation is described by a request of its own.
+    requests += len(documents)
+    source_tokens = _source_tokens(functions + documents, settings) + sum(
+        _tokens_of(document.attributes.signature or "", settings) for document in documents
+    )
     return EstimateReport(
         files_analyzed=knowledge_base.analysis_metadata["files_analyzed"],
         functions=len(functions),
         requests=requests,
         input_tokens=source_tokens + requests * settings.prompt_overhead_tokens,
         output_tokens=math.ceil(
-            len(functions) * settings.descriptions_per_function * settings.tokens_per_description
+            (len(functions) * settings.descriptions_per_function + len(documents))
+            * settings.tokens_per_description
         ),
+        documents=len(documents),
     )
 
 
