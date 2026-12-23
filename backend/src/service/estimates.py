@@ -37,14 +37,13 @@ from ..core.llm_settings import Workload
 from ..core.llm_settings import resolve as resolve_llm_settings
 from ..core.logging_utils import ConfigurationError
 from ..persistence.conditional_store import ConditionalObjectStore
-from ..vector.topdown_summarizer import INSTRUCTION_OVERHEAD_WORDS, TOKENS_PER_WORD
 from .errors import ServiceError
 from .git_access import build_git_env
 from .git_url_policy import validate_git_url
 from .job_start import undo_unless_submitted
 from .pipeline_pool import pipeline_pool
 from .source_provider import WORK_DIR_ANALYSIS
-from .upload_intake import extract_zip_flattening_single_root
+from .zip_extraction import extract_zip_flattening_single_root
 
 if TYPE_CHECKING:
     from .codekb_service import CodeKBService
@@ -93,6 +92,9 @@ class EstimateConfig:
 
     @classmethod
     def from_config(cls) -> EstimateConfig:
+        # The summarizer module imports the service facade, which imports this module.
+        from ..vector.topdown_summarizer import INSTRUCTION_OVERHEAD_WORDS, TOKENS_PER_WORD
+
         price_input = _configured_float("estimates.price_input_usd_per_million", optional=True)
         price_output = _configured_float("estimates.price_output_usd_per_million", optional=True)
         settings = EstimateSettings(
@@ -281,6 +283,50 @@ class EstimateService:
             return
         self._store.delete(self._record_key(estimate_id))
         self._store.delete(self._archive_key(estimate_id))
+
+    def consume(self, estimate_id: str | None, owner_sub: str | None) -> dict[str, Any] | None:
+        """The entry a new space records as its ``estimate``; the record and its archive are deleted.
+
+        None, with a log line, when there is no finished estimate of this caller to use.
+        """
+        record = self._usable_record(estimate_id, owner_sub)
+        if record is None:
+            return None
+        self._store.delete(self._record_key(record["estimate_id"]))
+        self._store.delete(self._archive_key(record["estimate_id"]))
+        return {
+            "estimate_id": record["estimate_id"],
+            "created_at": record["created_at"],
+            "result": record["result"],
+        }
+
+    def stage_upload(self, estimate_id: str | None, owner_sub: str | None, upload_key: str) -> None:
+        """Copy the archive of a finished upload estimate to ``upload_key``, in place of a second upload."""
+        record = self._usable_record(estimate_id, owner_sub)
+        if record is None or record["source"]["type"] != "upload":
+            return
+        bucket = self._facade.kb_manager._get_s3_bucket()
+        try:
+            self._facade.kb_manager.s3_client.copy_object(
+                Bucket=bucket,
+                Key=upload_key,
+                CopySource={"Bucket": bucket, "Key": self._archive_key(record["estimate_id"])},
+            )
+        except (ClientError, BotoCoreError) as error:
+            logger.warning(
+                "estimate archive not copied: id=%s error=%s", estimate_id, type(error).__name__
+            )
+
+    def _usable_record(
+        self, estimate_id: str | None, owner_sub: str | None
+    ) -> dict[str, Any] | None:
+        if not estimate_id or not owner_sub:
+            return None
+        found = self._read_owned(estimate_id, owner_sub)
+        if found is None or self._is_expired(found[0]) or found[0]["state"] != _STATE_SUCCEEDED:
+            logger.info("estimate not used: id=%s", estimate_id)
+            return None
+        return found[0]
 
     def _new_record(
         self, estimate_id: str, owner_sub: str, source: dict[str, Any], state: str

@@ -201,10 +201,10 @@
     "semantic_search": "(self, query: str, n_results: int | None = None, space_id: str | None = None) -> list[dict[str, Any]]",
     "show_dependencies": "(self, space_id: str, component: str) -> dict[str, Any] | None",
     "source_subdir": "(self, space_id: str, rel_path: str = '') -> Path",
-    "start_analysis": "(self, git_url: str, branch: str | None = None, summarize: bool = False, omit_low_business_relevance: bool = False, space_name: str | None = None, created_by: str | None = None, actor_sub: str | None = None, visibility: str | None = None, overview_language: str | None = None, analysis_language: str | None = None) -> dict[str, Any]",
+    "start_analysis": "(self, git_url: str, branch: str | None = None, summarize: bool = False, omit_low_business_relevance: bool = False, space_name: str | None = None, created_by: str | None = None, actor_sub: str | None = None, visibility: str | None = None, overview_language: str | None = None, analysis_language: str | None = None, estimate_id: str | None = None) -> dict[str, Any]",
     "start_hyperspace_overview_generation": "(self, hyperspace_id: str) -> dict[str, Any]",
     "start_overview_generation": "(self, space_id: str, overview_language: str | None = None) -> dict[str, Any]",
-    "start_upload_analysis": "(self, space_id: str, space_name: str, summarize: bool = False, omit_low_business_relevance: bool = False, created_by: str | None = None, actor_sub: str | None = None, overview_language: str | None = None, analysis_language: str | None = None) -> dict[str, Any]",
+    "start_upload_analysis": "(self, space_id: str, space_name: str, summarize: bool = False, omit_low_business_relevance: bool = False, created_by: str | None = None, actor_sub: str | None = None, overview_language: str | None = None, analysis_language: str | None = None, estimate_id: str | None = None) -> dict[str, Any]",
     "trace_flow": "(self, space_id: str, component: str, depth: int = 10) -> dict[str, Any] | None",
     "update_hyperspace": "(self, hyperspace_id: str, space_ids: list[str] | None = None, updated_by: str | None = None) -> dict[str, Any]",
     "write_status": "(self, space_id: str, status: dict[str, Any]) -> None"
