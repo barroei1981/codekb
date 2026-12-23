@@ -44,3 +44,27 @@ def test_cobol_components_and_references_match_their_golden(tmp_path):
     assert_matches_golden(
         ".", "cobol_components", {"components": components, "references": references}
     )
+
+
+def test_copybook_components_match_their_golden(tmp_path):
+    require_cobol_grammar()
+    for fixture in (FIXTURES / "cobol").iterdir():
+        if fixture.is_file():
+            (tmp_path / fixture.name).write_bytes(fixture.read_bytes())
+    knowledge_base = CodeAnalyzer(ComponentCatalog(), exclude_patterns=[]).analyze_directory(
+        tmp_path, "space"
+    )
+
+    components = [
+        {
+            "id": component.id.split(">.", 1)[1],
+            "file": component.file_path.name,
+            "type": component.type.value,
+            "lines": [component.line_number, component.end_line_number],
+            "decorators": component.attributes.decorators,
+            "signature": component.attributes.signature,
+        }
+        for component in knowledge_base.components
+    ]
+    components.sort(key=lambda entry: (entry["file"], entry["lines"][0], entry["id"]))
+    assert_matches_golden(".", "cobol_copybook_components", {"components": components})
