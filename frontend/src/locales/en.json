@@ -173,8 +173,6 @@
     "infraPrefix": "S3 buckets and vector index must be provisioned before creating a space. Go to the",
     "infraSuffix": "page to set up infrastructure.",
     "pageDescription": "A CodeKB space is a self-contained knowledge base built from source code. Provide a Git repository URL or upload a zip of your source directory.",
-    "uploadAndAnalyze": "Upload & analyze",
-    "startAnalysis": "Start analysis",
     "sourceHeader": "Source",
     "sourceDescription": "Choose where CodeKB should read your source code from.",
     "tileGitLabel": "Git repository",
@@ -235,7 +233,8 @@
     "relevanceSuffix": ".",
     "omitToggle": "Omit low business relevance components from AI summarization",
     "relevanceDisabled": "Business relevance is disabled on this instance.",
-    "relevanceLabel": "Business relevance"
+    "relevanceLabel": "Business relevance",
+    "continue": "Continue"
   },
   "documentation": {
     "breadcrumbUserGuide": "User Guide",
@@ -1140,5 +1139,24 @@
       "analysis": "Analysis",
       "refresh": "Refresh"
     }
+  },
+  "estimate": {
+    "title": "Estimate before analysis",
+    "running": "Estimating from the repository files. No model is called.",
+    "files": "Files",
+    "inputTokens": "Estimated input tokens",
+    "outputTokens": "Estimated output tokens",
+    "cost": "Estimated cost",
+    "costNotConfigured": "Not available: no prices are configured",
+    "duration": "Estimated duration",
+    "durationValue": "{{minutes}} min {{seconds}} s",
+    "model": "Model",
+    "assumptions": "Assumptions",
+    "confirm": "Create space",
+    "cancel": "Cancel",
+    "failed": "The estimate could not be computed: {{error}}",
+    "retry": "Try again",
+    "busy": "The server is busy. Try again in a moment.",
+    "rowLabel": "Estimate"
   }
 }

@@ -1,5 +1,6 @@
 import { API_BASE, authHeaders, errorFromResponse, request } from './http';
 import { historyApi } from './history';
+import { estimatesApi, type SpaceEstimate } from './estimates';
 import { runControlApi, type RunStatusFields } from './runControl';
 import { spaceSettingsApi } from './spaceSettings';
 import { modelsApi } from './models';
@@ -173,6 +174,7 @@ export interface AnalysisStatus extends RunStatusFields {
   bedrock_model?: { model_id?: string; region?: string };
   refresh_result?: RefreshResultPayload;
   refresh_errors?: string[];
+  estimate?: SpaceEstimate | null;
   /** The model the space chose for its summaries; null for the deployment default. */
   model_id?: string | null;
 }
@@ -186,6 +188,7 @@ export interface CreateSpaceRequest {
   omit_low_business_relevance?: boolean;
   overview_language?: string;
   analysis_language?: string;
+  estimate_id?: string;
 }
 
 export interface GitBranches {
@@ -214,6 +217,8 @@ export interface StartUploadAnalysisRequest {
   omit_low_business_relevance?: boolean;
   overview_language?: string;
   analysis_language?: string;
+  /** Id of the finished upload estimate whose archive is used instead of an upload. */
+  estimate_id?: string;
 }
 
 export interface Hyperspace {
@@ -348,6 +353,7 @@ export const api = {
   ...spaceSettingsApi,
   ...modelsApi,
   ...historyApi,
+  ...estimatesApi,
   listSpaces: () => request<SpaceSummary[]>("/spaces"),
 
   getGitBranches: (gitUrl: string) =>

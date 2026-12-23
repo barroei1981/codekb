@@ -171,8 +171,6 @@
     "infraPrefix": "スペースを作成する前に、S3 バケットとベクトルインデックスのプロビジョニングが必要です。インフラストラクチャのセットアップは",
     "infraSuffix": "ページで行ってください。",
     "pageDescription": "CodeKB のスペースは、ソースコードから作成される独立したナレッジベースです。Git リポジトリの URL を指定するか、ソースディレクトリの zip をアップロードしてください。",
-    "uploadAndAnalyze": "アップロードして解析",
-    "startAnalysis": "解析を開始",
     "sourceHeader": "ソース",
     "sourceDescription": "CodeKB がソースコードを読み取る場所を選択します。",
     "tileGitLabel": "Git リポジトリ",
@@ -233,7 +231,8 @@
     "relevanceSuffix": "を参照してください。",
     "omitToggle": "ビジネス関連度の低いコンポーネントを AI 要約の対象から除外する",
     "relevanceDisabled": "このインスタンスではビジネス関連度が無効になっています。",
-    "relevanceLabel": "ビジネス関連度"
+    "relevanceLabel": "ビジネス関連度",
+    "continue": "続行"
   },
   "documentation": {
     "breadcrumbUserGuide": "ユーザーガイド",
@@ -1129,5 +1128,24 @@
       "analysis": "分析",
       "refresh": "更新"
     }
+  },
+  "estimate": {
+    "title": "分析前の見積もり",
+    "running": "リポジトリのファイルから見積もっています。モデルは呼び出されません。",
+    "files": "ファイル数",
+    "inputTokens": "推定入力トークン数",
+    "outputTokens": "推定出力トークン数",
+    "cost": "推定コスト",
+    "costNotConfigured": "価格が設定されていないため表示できません",
+    "duration": "推定所要時間",
+    "durationValue": "{{minutes}} 分 {{seconds}} 秒",
+    "model": "モデル",
+    "assumptions": "前提条件",
+    "confirm": "スペースを作成",
+    "cancel": "キャンセル",
+    "failed": "見積もりを計算できませんでした: {{error}}",
+    "retry": "再試行",
+    "busy": "サーバーが混み合っています。しばらくしてから再試行してください。",
+    "rowLabel": "見積もり"
   }
 }

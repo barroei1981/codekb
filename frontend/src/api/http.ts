@@ -106,7 +106,7 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
   if (!res.ok) {
     throw await errorFromResponse(res);
   }
-  return res.json();
+  return res.status === 204 ? (undefined as T) : res.json();
 }
 
 /** A GET whose answer is a file rather than JSON. */

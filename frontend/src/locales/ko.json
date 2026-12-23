@@ -171,8 +171,6 @@
     "infraPrefix": "스페이스를 만들기 전에 S3 버킷과 벡터 인덱스를 프로비저닝해야 합니다. 인프라는",
     "infraSuffix": "페이지에서 설정하세요.",
     "pageDescription": "CodeKB 스페이스는 소스 코드로 만든 독립적인 지식 베이스입니다. Git 리포지토리 URL을 입력하거나 소스 디렉터리를 zip으로 업로드하세요.",
-    "uploadAndAnalyze": "업로드 및 분석",
-    "startAnalysis": "분석 시작",
     "sourceHeader": "소스",
     "sourceDescription": "CodeKB가 소스 코드를 읽어 올 위치를 선택하세요.",
     "tileGitLabel": "Git 리포지토리",
@@ -233,7 +231,8 @@
     "relevanceSuffix": "를 참고하세요.",
     "omitToggle": "비즈니스 관련도가 낮은 컴포넌트는 AI 요약에서 제외",
     "relevanceDisabled": "이 인스턴스에서는 비즈니스 관련도를 사용할 수 없습니다.",
-    "relevanceLabel": "비즈니스 관련도"
+    "relevanceLabel": "비즈니스 관련도",
+    "continue": "계속"
   },
   "documentation": {
     "breadcrumbUserGuide": "사용자 가이드",
@@ -1129,5 +1128,24 @@
       "analysis": "분석",
       "refresh": "새로 고침"
     }
+  },
+  "estimate": {
+    "title": "분석 전 예상",
+    "running": "리포지토리 파일로 예상하는 중입니다. 모델은 호출되지 않습니다.",
+    "files": "파일 수",
+    "inputTokens": "예상 입력 토큰",
+    "outputTokens": "예상 출력 토큰",
+    "cost": "예상 비용",
+    "costNotConfigured": "가격이 설정되지 않아 표시할 수 없습니다",
+    "duration": "예상 소요 시간",
+    "durationValue": "{{minutes}}분 {{seconds}}초",
+    "model": "모델",
+    "assumptions": "가정",
+    "confirm": "스페이스 만들기",
+    "cancel": "취소",
+    "failed": "예상치를 계산할 수 없습니다: {{error}}",
+    "retry": "다시 시도",
+    "busy": "서버가 사용 중입니다. 잠시 후 다시 시도하세요.",
+    "rowLabel": "예상"
   }
 }
