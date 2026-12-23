@@ -146,7 +146,7 @@ def test_alias_bomb_bounded():
 
 
 def test_oversized_document_reported(monkeypatch):
-    monkeypatch.setattr("src.parsers.cloudformation_parser.MAX_NODES", 5)
+    monkeypatch.setattr("src.parsers.yaml_document.MAX_NODES", 5)
     output = CloudFormationParser().parse_source(
         b"Resources:\n  A:\n    Type: AWS::SNS::Topic\n    Properties: [1, 2, 3, 4]\n",
         Path("t.yaml"),

@@ -15,6 +15,8 @@ class ComponentType(Enum):
     CONSTANT = "constant"
     ENUM = "enum"
     CONSTRUCTOR = "constructor"
+    DOCUMENT = "document"
+    API_SPEC = "api_spec"
 
 
 class Visibility(Enum):

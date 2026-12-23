@@ -27,6 +27,8 @@ from .objc_parser import ObjcParser
 from .cloudformation_parser import CloudFormationParser
 from .cobol_parser import CobolParser
 from .jcl_parser import JclParser
+from .openapi_parser import OpenApiParser
+from .document_parser import DocumentParser
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +60,8 @@ class ParserFactory:
         "cloudformation": CloudFormationParser,
         "cobol": CobolParser,
         "jcl": JclParser,
+        "openapi": OpenApiParser,
+        "markdown": DocumentParser,
     }
 
     @classmethod
