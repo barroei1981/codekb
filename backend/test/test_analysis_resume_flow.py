@@ -688,9 +688,7 @@ def test_an_analysis_handed_over_at_shutdown_is_resumed_by_another_replica(
     assert outcome_of(other_replica, space_id, isolated_vector_store, git_remote) == expected
 
 
-def test_a_stop_while_resume_pending_keeps_the_tokens_of_the_recorded_batches(
-    service, git_remote
-):
+def test_a_stop_while_resume_pending_keeps_the_tokens_of_the_recorded_batches(service, git_remote):
     space_id, _ = create_space_and_die(service, die_at="summarize", nth=4)
     spent = CheckpointLoader(service.space_lock.store, space_id).load_analysis().usage.totals()
     assert spent["total"] > 0
