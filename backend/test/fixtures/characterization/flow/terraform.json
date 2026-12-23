@@ -1,0 +1,574 @@
+{
+  "call_depths": [
+    {
+      "depth": 2,
+      "id": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_terraform<d1597d619bdf>.data.aws_ami.ubuntu"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.common_tags"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_terraform<d1597d619bdf>.module.vpc"
+    },
+    {
+      "depth": 3,
+      "id": "flow-characterization::parser_test_terraform<d1597d619bdf>.output.instance_ip"
+    }
+  ],
+  "call_graph": {
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web": [
+      [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.data.aws_ami.ubuntu",
+        30
+      ],
+      [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.module.vpc",
+        32
+      ],
+      [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs",
+        33
+      ],
+      [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region",
+        45
+      ]
+    ],
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs": [
+      [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name",
+        24
+      ],
+      [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region",
+        25
+      ],
+      [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.local.common_tags",
+        26
+      ]
+    ],
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.data.aws_ami.ubuntu": [],
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name": [
+      [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.var.bucket_prefix",
+        12
+      ],
+      [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region",
+        12
+      ]
+    ],
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.local.common_tags": [],
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.module.vpc": [
+      [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region",
+        51
+      ]
+    ],
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.output.instance_ip": [
+      [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web",
+        55
+      ]
+    ]
+  },
+  "call_graph_built": true,
+  "callable_components": 7,
+  "circular": [],
+  "components_by_depth": [
+    {
+      "count": 4,
+      "depth": 0,
+      "ids": [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.data.aws_ami.ubuntu",
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name",
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.local.common_tags",
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.module.vpc"
+      ]
+    },
+    {
+      "count": 1,
+      "depth": 1,
+      "ids": [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs"
+      ]
+    },
+    {
+      "count": 1,
+      "depth": 2,
+      "ids": [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web"
+      ]
+    },
+    {
+      "count": 1,
+      "depth": 3,
+      "ids": [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.output.instance_ip"
+      ]
+    }
+  ],
+  "dart_inferred_named_param_types": [],
+  "dependencies": {
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web",
+      "coupling_strength": "medium",
+      "dependency_depth": 3,
+      "dependents": [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.output.instance_ip"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.data.aws_ami.ubuntu",
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.module.vpc",
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs",
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name",
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.local.common_tags",
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.var.bucket_prefix"
+      ]
+    },
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs",
+      "coupling_strength": "medium",
+      "dependency_depth": 2,
+      "dependents": [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name",
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region",
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.local.common_tags"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.var.bucket_prefix"
+      ]
+    },
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.data.aws_ami.ubuntu": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.data.aws_ami.ubuntu",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name",
+      "coupling_strength": "medium",
+      "dependency_depth": 1,
+      "dependents": [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.var.bucket_prefix",
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.local.common_tags": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.common_tags",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.module.vpc": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.module.vpc",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.output.instance_ip": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.output.instance_ip",
+      "coupling_strength": "low",
+      "dependency_depth": 4,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs",
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.data.aws_ami.ubuntu",
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name",
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.local.common_tags",
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.module.vpc",
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.var.bucket_prefix",
+        "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region"
+      ]
+    },
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.var.bucket_prefix": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.var.bucket_prefix",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    }
+  },
+  "edges": 11,
+  "entry_points": [
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.output.instance_ip",
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web",
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs"
+  ],
+  "fixtures": [
+    "parser_test_terraform.tf"
+  ],
+  "flow_cut_at_depth_one": {
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.output.instance_ip": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.output.instance_ip",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.output.instance_ip:55",
+          "line_number": 55,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": true,
+      "start_component": "flow-characterization::parser_test_terraform<d1597d619bdf>.output.instance_ip",
+      "total_depth": 1
+    }
+  },
+  "flows": {
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.data.aws_ami.ubuntu",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web:30",
+          "line_number": 30,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.module.vpc",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web:32",
+          "line_number": 32,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.module.vpc",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.module.vpc:51",
+          "line_number": 51,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web:33",
+          "line_number": 33,
+          "sequence_number": 4
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs:24",
+          "line_number": 24,
+          "sequence_number": 5
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.var.bucket_prefix",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name:12",
+          "line_number": 12,
+          "sequence_number": 6
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name:12",
+          "line_number": 12,
+          "sequence_number": 7
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs:25",
+          "line_number": 25,
+          "sequence_number": 8
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.common_tags",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs:26",
+          "line_number": 26,
+          "sequence_number": 9
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web:45",
+          "line_number": 45,
+          "sequence_number": 10
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web",
+      "total_depth": 10
+    },
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs:24",
+          "line_number": 24,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.var.bucket_prefix",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name:12",
+          "line_number": 12,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name:12",
+          "line_number": 12,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs:25",
+          "line_number": 25,
+          "sequence_number": 4
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.common_tags",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs:26",
+          "line_number": 26,
+          "sequence_number": 5
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs",
+      "total_depth": 5
+    },
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.output.instance_ip": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.output.instance_ip",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.output.instance_ip:55",
+          "line_number": 55,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.data.aws_ami.ubuntu",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web:30",
+          "line_number": 30,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.module.vpc",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web:32",
+          "line_number": 32,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.module.vpc",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.module.vpc:51",
+          "line_number": 51,
+          "sequence_number": 4
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web:33",
+          "line_number": 33,
+          "sequence_number": 5
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs:24",
+          "line_number": 24,
+          "sequence_number": 6
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.var.bucket_prefix",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name:12",
+          "line_number": 12,
+          "sequence_number": 7
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name:12",
+          "line_number": 12,
+          "sequence_number": 8
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs:25",
+          "line_number": 25,
+          "sequence_number": 9
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.local.common_tags",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs:26",
+          "line_number": 26,
+          "sequence_number": 10
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web",
+          "component": "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web:45",
+          "line_number": 45,
+          "sequence_number": 11
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_terraform<d1597d619bdf>.output.instance_ip",
+      "total_depth": 11
+    }
+  },
+  "inferred_param_types": {},
+  "language": "terraform",
+  "max_depth": 3,
+  "parsed_trees_kept_after_build": 0,
+  "reverse_call_graph": {
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web": [
+      "flow-characterization::parser_test_terraform<d1597d619bdf>.output.instance_ip"
+    ],
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs": [
+      "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web"
+    ],
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.data.aws_ami.ubuntu": [
+      "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web"
+    ],
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name": [
+      "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs"
+    ],
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.local.common_tags": [
+      "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs"
+    ],
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.module.vpc": [
+      "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web"
+    ],
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.var.bucket_prefix": [
+      "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name"
+    ],
+    "flow-characterization::parser_test_terraform<d1597d619bdf>.var.region": [
+      "flow-characterization::parser_test_terraform<d1597d619bdf>.local.bucket_name",
+      "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_s3_bucket.logs",
+      "flow-characterization::parser_test_terraform<d1597d619bdf>.aws_instance.web",
+      "flow-characterization::parser_test_terraform<d1597d619bdf>.module.vpc"
+    ]
+  },
+  "schema_version": 1
+}

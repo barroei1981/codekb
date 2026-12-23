@@ -2,6 +2,8 @@
 
 from typing import Callable, Dict, FrozenSet, List, Optional, Set, Tuple, Any
 
+from ..core.models import Component
+
 # tree-sitter-java node types for class-field type extraction.
 _CLASS_NODE_TYPES = frozenset(
     {"class_declaration", "enum_declaration", "record_declaration"}
@@ -195,3 +197,43 @@ def _first_child_of_types(node: Any, type_names: FrozenSet[str]) -> Optional[Any
         if child.type in type_names:
             return child
     return None
+
+
+def extract_java_field_assignments(
+    root_node: Any,
+    file_component: Component,
+    component_lookup: Dict[str, str],
+    methods_by_class_suffix: Dict[str, List[Component]],
+    get_node_text_fn: Callable[[Any], str],
+) -> None:
+    """Register scoped ``<caller>::<field>.<method>`` keys from Java fields.
+
+    Java calls a field receiver two ways: bare (``cartsService.getCart()``)
+    and through ``this`` (``this.cartsService.getCart()``).
+    JavaParser.extract_call_name yields ``cartsService.getCart`` and
+    ``this.cartsService.getCart`` respectively, so both key shapes are
+    registered. Scoped to the declaring class's own methods in this file —
+    never a bare key — so ``cartsService`` binds to the field's declared
+    type and not to a same-named method on another class, and so other
+    languages' resolution is unaffected (mirrors Dart/TypeScript).
+    """
+    for declaring_class, field, type_name in extract_java_field_types(root_node, get_node_text_fn):
+        targets = [
+            comp for comp in methods_by_class_suffix.get(type_name, ()) if comp.language == "java"
+        ]
+        local_targets = [comp for comp in targets if comp.file_path == file_component.file_path]
+        if local_targets:
+            targets = local_targets
+        elif len({comp.file_path for comp in targets}) > 1:
+            # Ambiguous across files with no local declaration to prefer:
+            # register nothing rather than let build order pick a winner.
+            continue
+        if not targets:
+            continue
+        for caller in methods_by_class_suffix.get(declaring_class, ()):
+            if caller.language != "java" or caller.file_path != file_component.file_path:
+                continue
+            for target_comp in targets:
+                method = target_comp.get_simple_name()
+                component_lookup[f"{caller.id}::{field}.{method}"] = target_comp.id
+                component_lookup[f"{caller.id}::this.{field}.{method}"] = target_comp.id

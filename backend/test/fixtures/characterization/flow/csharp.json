@@ -1,0 +1,293 @@
+{
+  "call_depths": [
+    {
+      "depth": 0,
+      "id": "flow-characterization::Example.Test.IUserRepository.FindById"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::Example.Test.IUserRepository.Save"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::Example.Test.StringHelper.Clean"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::Example.Test.StringHelper.IsEmpty"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::Example.Test.UserProcessor.ProcessUser"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::Example.Test.UserService.AddUser"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::Example.Test.UserService.GetVersion"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::Example.Test.UserService.LogActivity"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::Example.Test.UserService.NotifyAdmin"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::Example.Test.UserService.ValidateUser"
+    }
+  ],
+  "call_graph": {
+    "flow-characterization::Example.Test.IUserRepository.FindById": [],
+    "flow-characterization::Example.Test.IUserRepository.Save": [],
+    "flow-characterization::Example.Test.StringHelper.Clean": [],
+    "flow-characterization::Example.Test.StringHelper.IsEmpty": [],
+    "flow-characterization::Example.Test.UserProcessor.ProcessUser": [
+      [
+        "flow-characterization::Example.Test.StringHelper.Clean",
+        117
+      ]
+    ],
+    "flow-characterization::Example.Test.UserService.AddUser": [
+      [
+        "flow-characterization::Example.Test.StringHelper.Clean",
+        47
+      ],
+      [
+        "flow-characterization::Example.Test.UserService.ValidateUser",
+        48
+      ],
+      [
+        "flow-characterization::Example.Test.UserService.NotifyAdmin",
+        51
+      ],
+      [
+        "flow-characterization::Example.Test.UserService.LogActivity",
+        52
+      ]
+    ],
+    "flow-characterization::Example.Test.UserService.GetVersion": [],
+    "flow-characterization::Example.Test.UserService.LogActivity": [],
+    "flow-characterization::Example.Test.UserService.NotifyAdmin": [],
+    "flow-characterization::Example.Test.UserService.ValidateUser": []
+  },
+  "call_graph_built": true,
+  "callable_components": 10,
+  "circular": [],
+  "components_by_depth": [
+    {
+      "count": 8,
+      "depth": 0,
+      "ids": [
+        "flow-characterization::Example.Test.IUserRepository.FindById",
+        "flow-characterization::Example.Test.IUserRepository.Save",
+        "flow-characterization::Example.Test.StringHelper.Clean",
+        "flow-characterization::Example.Test.StringHelper.IsEmpty",
+        "flow-characterization::Example.Test.UserService.GetVersion",
+        "flow-characterization::Example.Test.UserService.LogActivity",
+        "flow-characterization::Example.Test.UserService.NotifyAdmin",
+        "flow-characterization::Example.Test.UserService.ValidateUser"
+      ]
+    },
+    {
+      "count": 2,
+      "depth": 1,
+      "ids": [
+        "flow-characterization::Example.Test.UserProcessor.ProcessUser",
+        "flow-characterization::Example.Test.UserService.AddUser"
+      ]
+    }
+  ],
+  "dart_inferred_named_param_types": [],
+  "dependencies": {
+    "flow-characterization::Example.Test.StringHelper.Clean": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::Example.Test.StringHelper.Clean",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::Example.Test.UserService.AddUser",
+        "flow-characterization::Example.Test.UserProcessor.ProcessUser"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::Example.Test.UserProcessor.ProcessUser": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::Example.Test.UserProcessor.ProcessUser",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::Example.Test.StringHelper.Clean"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::Example.Test.UserService.AddUser": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::Example.Test.UserService.AddUser",
+      "coupling_strength": "medium",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::Example.Test.StringHelper.Clean",
+        "flow-characterization::Example.Test.UserService.ValidateUser",
+        "flow-characterization::Example.Test.UserService.NotifyAdmin",
+        "flow-characterization::Example.Test.UserService.LogActivity"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::Example.Test.UserService.LogActivity": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::Example.Test.UserService.LogActivity",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::Example.Test.UserService.AddUser"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::Example.Test.UserService.NotifyAdmin": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::Example.Test.UserService.NotifyAdmin",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::Example.Test.UserService.AddUser"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::Example.Test.UserService.ValidateUser": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::Example.Test.UserService.ValidateUser",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::Example.Test.UserService.AddUser"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    }
+  },
+  "edges": 5,
+  "entry_points": [
+    "flow-characterization::Example.Test.UserProcessor.ProcessUser",
+    "flow-characterization::Example.Test.UserService.AddUser"
+  ],
+  "fixtures": [
+    "parser_test_csharp.cs"
+  ],
+  "flow_cut_at_depth_one": {
+    "flow-characterization::Example.Test.UserProcessor.ProcessUser": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::Example.Test.UserProcessor.ProcessUser",
+          "component": "flow-characterization::Example.Test.StringHelper.Clean",
+          "conditional_info": null,
+          "file_location": "flow-characterization::Example.Test.UserProcessor.ProcessUser:117",
+          "line_number": 117,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": true,
+      "start_component": "flow-characterization::Example.Test.UserProcessor.ProcessUser",
+      "total_depth": 1
+    }
+  },
+  "flows": {
+    "flow-characterization::Example.Test.UserProcessor.ProcessUser": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::Example.Test.UserProcessor.ProcessUser",
+          "component": "flow-characterization::Example.Test.StringHelper.Clean",
+          "conditional_info": null,
+          "file_location": "flow-characterization::Example.Test.UserProcessor.ProcessUser:117",
+          "line_number": 117,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::Example.Test.UserProcessor.ProcessUser",
+      "total_depth": 1
+    },
+    "flow-characterization::Example.Test.UserService.AddUser": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::Example.Test.UserService.AddUser",
+          "component": "flow-characterization::Example.Test.StringHelper.Clean",
+          "conditional_info": null,
+          "file_location": "flow-characterization::Example.Test.UserService.AddUser:47",
+          "line_number": 47,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::Example.Test.UserService.AddUser",
+          "component": "flow-characterization::Example.Test.UserService.ValidateUser",
+          "conditional_info": null,
+          "file_location": "flow-characterization::Example.Test.UserService.AddUser:48",
+          "line_number": 48,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::Example.Test.UserService.AddUser",
+          "component": "flow-characterization::Example.Test.UserService.NotifyAdmin",
+          "conditional_info": null,
+          "file_location": "flow-characterization::Example.Test.UserService.AddUser:51",
+          "line_number": 51,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::Example.Test.UserService.AddUser",
+          "component": "flow-characterization::Example.Test.UserService.LogActivity",
+          "conditional_info": null,
+          "file_location": "flow-characterization::Example.Test.UserService.AddUser:52",
+          "line_number": 52,
+          "sequence_number": 4
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::Example.Test.UserService.AddUser",
+      "total_depth": 4
+    }
+  },
+  "inferred_param_types": {
+    "flow-characterization::Example.Test.StringHelper.Clean": {},
+    "flow-characterization::Example.Test.UserService.LogActivity": {},
+    "flow-characterization::Example.Test.UserService.NotifyAdmin": {},
+    "flow-characterization::Example.Test.UserService.ValidateUser": {}
+  },
+  "language": "csharp",
+  "max_depth": 1,
+  "parsed_trees_kept_after_build": 0,
+  "reverse_call_graph": {
+    "flow-characterization::Example.Test.StringHelper.Clean": [
+      "flow-characterization::Example.Test.UserService.AddUser",
+      "flow-characterization::Example.Test.UserProcessor.ProcessUser"
+    ],
+    "flow-characterization::Example.Test.UserService.LogActivity": [
+      "flow-characterization::Example.Test.UserService.AddUser"
+    ],
+    "flow-characterization::Example.Test.UserService.NotifyAdmin": [
+      "flow-characterization::Example.Test.UserService.AddUser"
+    ],
+    "flow-characterization::Example.Test.UserService.ValidateUser": [
+      "flow-characterization::Example.Test.UserService.AddUser"
+    ]
+  },
+  "schema_version": 1
+}
