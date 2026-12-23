@@ -67,7 +67,7 @@ def test_finalize_preserves_authz_fields_on_ready():
         components=[SimpleNamespace(language="python")],
         analysis_metadata={},
     )
-    ctx = SimpleNamespace(knowledge_base=kb, statistics={"total_lines": 10})
+    ctx = SimpleNamespace(knowledge_base=kb, statistics={"total_lines": 10}, ignore_status={})
     svc._finalize_pipeline(
         sid, ctx, summarize=False, summary_stats=None, source_metadata={"git_url": GIT_URL}
     )

@@ -78,6 +78,42 @@ For sign-in settings, see [Deploying to AWS → Sign-in](deployment.md#sign-in).
 | `CODEKB_LOG_LEVEL` | `WARNING` in `.env.example`, `INFO` if unset | `DEBUG` adds truncated payload dumps; see [Logs](#logs) |
 | `CODEKB_THIRD_PARTY_LOG_LEVEL` | `WARNING` | Level for the AWS SDK, HTTP client and Strands loggers. `DEBUG` logs every AWS request and response |
 
+## Per-repository exclusions (`.codekbignore`)
+
+A repository can exclude more files from analysis with a `.codekbignore` file at
+its root. Its patterns apply to that repository only, on top of the exclusions in
+`default.yaml` and `CODEKB_EXCLUDE_PATTERNS_EXTRA`. Both the first analysis and
+every refresh read the file, so an edit takes effect at the next refresh.
+
+```text
+# generated code
+generated/
+!generated/keep.py
+```
+
+- The syntax is the one of `analysis.exclude_patterns` in `default.yaml`: a pattern
+  without a slash matches a name at any depth, one with a slash is anchored to the
+  repository root, `**` spans directories, and a trailing `/` matches directories
+  only.
+- Blank lines and lines starting with `#` are ignored. Write `\#` or `\!` to match
+  a name that starts with `#` or `!`.
+- A line starting with `!` re-includes what it matches. The last matching line
+  wins, so put the `!` line after the line it overrides. `!` works only in
+  `.codekbignore` (and in space-level patterns); in `analysis.exclude_patterns` and
+  `CODEKB_EXCLUDE_PATTERNS_EXTRA` a `!` stays an ordinary character.
+- A `!` line re-includes a file even when its directory is excluded. This differs
+  from Git, where a file cannot be re-included once its parent directory is
+  excluded. A `!` pattern without a slash, such as `!*.py`, keeps every excluded
+  directory open to the walk, so the analysis is slower.
+- Character classes (`[abc]`) and `..` segments are rejected. A line longer than 512
+  characters is rejected. Only the first 64 KiB and 1,000 lines are read. A symbolic
+  link named `.codekbignore` is ignored.
+- Rejected lines do not stop the analysis. The space status lists the accepted lines in
+  `repository_ignore_patterns` and the rejected ones, with their line numbers, in
+  `ignore_file_errors`. Neither field is present for a repository without the file.
+
+A repository without a `.codekbignore` is analyzed exactly as before.
+
 ## Models
 
 CodeKB sends every generation request using the Anthropic Messages format. The

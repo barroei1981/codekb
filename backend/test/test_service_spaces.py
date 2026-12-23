@@ -147,11 +147,35 @@ class TestGetSpace:
 
         svc = CodeKBService.instance()
         kb = KnowledgeBase(space_id="new-space", source_directory="/tmp/new")
-        ctx = SimpleNamespace(knowledge_base=kb, statistics={})
+        ctx = SimpleNamespace(knowledge_base=kb, statistics={}, ignore_status={})
         svc._finalize_pipeline("new-space", ctx, False, None, {})
 
         recorded = svc._read_status("new-space")["exclude_patterns"]
         assert recorded == list(get_config("analysis.exclude_patterns", []))
+
+    def test_creation_records_the_codekbignore_fields(self):
+        svc = CodeKBService.instance()
+        kb = KnowledgeBase(space_id="ignore-space", source_directory="/tmp/new")
+        ignore_status = {
+            "repository_ignore_patterns": ["generated/"],
+            "ignore_file_errors": [{"line": 2, "reason": "empty pattern"}],
+        }
+        ctx = SimpleNamespace(knowledge_base=kb, statistics={}, ignore_status=ignore_status)
+        svc._finalize_pipeline("ignore-space", ctx, False, None, {})
+
+        status = svc._read_status("ignore-space")
+        assert status["repository_ignore_patterns"] == ["generated/"]
+        assert status["ignore_file_errors"] == [{"line": 2, "reason": "empty pattern"}]
+
+    def test_creation_without_a_codekbignore_adds_no_ignore_fields(self):
+        svc = CodeKBService.instance()
+        kb = KnowledgeBase(space_id="plain-space", source_directory="/tmp/new")
+        ctx = SimpleNamespace(knowledge_base=kb, statistics={}, ignore_status={})
+        svc._finalize_pipeline("plain-space", ctx, False, None, {})
+
+        status = svc._read_status("plain-space")
+        assert "repository_ignore_patterns" not in status
+        assert "ignore_file_errors" not in status
 
     def test_unknown_space_raises(self):
         codekb_service = CodeKBService.instance()

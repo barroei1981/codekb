@@ -6,6 +6,7 @@ import tarfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from ...core.codekb_ignore import ignore_status_fields
 from ...core.logging_utils import get_logger
 from ...core.models import ChangeType
 from ..errors import RefreshFailed
@@ -318,6 +319,8 @@ def step_commit_kb(ctx: RefreshContext) -> None:
     if statistics is not None:
         extra["statistics"] = statistics
     extra.update(ctx._language_set_record_fields(swap_succeeded=result.success))
+    if ctx._clone_dir is not None:
+        extra.update(ignore_status_fields(ctx._clone_dir, ctx.space_id, ctx.prior_status))
 
     ctx.codekb_service._update_pipeline_status(
         ctx.space_id,
