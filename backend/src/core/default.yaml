@@ -790,3 +790,9 @@ estimates:
   # Hours an estimate and its uploaded archive are kept before they read as gone.
   # Override: CODEKB_ESTIMATE_TTL_HOURS.
   ttl_hours: 24
+
+# Each successful analysis or refresh adds one size point under
+# spaces/<space_id>/history/; GET /api/spaces/{id}/trend returns them.
+history:
+  # The most points the trend returns; the newest are kept.
+  max_points: 1000

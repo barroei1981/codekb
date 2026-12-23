@@ -52,6 +52,7 @@ from .source_acquisition import SourceAcquisition
 from .space_catalog import SpaceCatalog, SpaceLanguageSettingsView
 from .space_context import SpaceContext
 from .space_lock import RunControl, SpaceLock
+from .space_history import SpaceHistory
 from .space_ids import (  # noqa: F401  re-exported
     _slugify_to_space_id, generate_space_id, generate_space_id_from_name, generate_unique_space_id,
 )
@@ -68,7 +69,7 @@ from .upload_intake import UploadIntake, _is_git_dir_member, safe_extract_zip  #
 from .source_provider import (
     SOURCE_CACHE_ROOT,
     WORK_DIR_ANALYSIS,
-    WORK_DIR_REFRESH,
+    WORK_DIR_REFRESH,  # noqa: F401  re-exported
     SourceCodeProvider,
     sweep_source_cache_scratch,
 )
@@ -149,6 +150,7 @@ class CodeKBService:
         self.catalog = SpaceCatalog(self)
         self.status_store = SpaceStatusStore(self)
         self.context = SpaceContext(self)
+        self.history = SpaceHistory(self.kb_manager)
 
     @cached_property
     def space_lock(self) -> SpaceLock:
@@ -518,13 +520,7 @@ class CodeKBService:
         )
 
     def _vector_file_path(self, space_id: str, file_path: Path) -> str:
-        """The path creation stores. Refresh summarizes from its clone, which is deleted after."""
-        clone_dir = self.source_provider.work_path(space_id, WORK_DIR_REFRESH)
-        try:
-            relative = Path(file_path).relative_to(clone_dir)
-        except ValueError:
-            return str(file_path)
-        return str(self.source_provider.cache_path(space_id) / relative)
+        return self.context.vector_file_path(space_id, file_path)
 
     def _hyperspace_s3_key(self, hyperspace_id: str) -> str:
         return self.hyperspaces.hyperspace_s3_key(hyperspace_id)

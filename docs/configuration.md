@@ -331,6 +331,19 @@ measurements.
 | `CODEKB_ESTIMATE_SECONDS_PER_REQUEST` | `6.0` | Measured requests take longer or shorter. The duration is the requests times this, divided by `CODEKB_SUMMARIZATION_CONCURRENCY` |
 | `CODEKB_ESTIMATE_TTL_HOURS` | `24` | An estimate should stay readable for longer or shorter before it reads as gone |
 
+## History
+
+Each successful analysis or refresh adds one size point to the space: the time, the
+commit, the component counts by type and language, the files, the lines and the
+call-graph entries. `GET /api/spaces/{id}/trend` returns the points oldest first, for
+anyone who can read the space. Deleting a space deletes its history. A space analysed
+before this feature has no points until its next successful run. A refresh that finds
+no new commit, and a run that fails, add none.
+
+| Setting | Default | Change it when |
+| --- | --- | --- |
+| `history.max_points` | `1000` | The trend should return fewer points. The newest are kept |
+
 ## Logs
 
 CodeKB writes OpenTelemetry log records. `OTEL_LOGS_EXPORTER` is required and must

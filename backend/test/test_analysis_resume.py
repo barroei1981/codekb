@@ -19,7 +19,7 @@ from src.service.analysis_resume import AnalysisCheckpointRecorder
 from src.service.codekb_service import CodeKBService
 from src.service.source_archive import extract_source_archive
 from test import codekb_service_characterization_support as support
-from test.characterization import build_fixture_repo, zip_fixture_repo
+from test.characterization import build_fixture_repo, pinnable_key, zip_fixture_repo
 from test.codekb_service_characterization_support import (
     BUCKET,
     FIXTURE_FILES,
@@ -43,7 +43,9 @@ def list_space_keys(service: CodeKBService, space_id: str) -> list[str]:
     pages = service.kb_manager.s3_client.get_paginator("list_objects_v2").paginate(
         Bucket=BUCKET, Prefix=f"spaces/{space_id}/"
     )
-    return sorted(entry["Key"] for page in pages for entry in page.get("Contents", []))
+    return sorted(
+        pinnable_key(entry["Key"]) for page in pages for entry in page.get("Contents", [])
+    )
 
 
 def describe_vectors(vectors_store: dict[str, Any], space_id: str) -> dict[str, str]:
