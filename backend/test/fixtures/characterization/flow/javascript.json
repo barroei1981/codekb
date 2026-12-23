@@ -1,0 +1,869 @@
+{
+  "call_depths": [
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.Animal.create"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.Animal.speak"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.Animal.toString"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.#validate"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.[Symbol.iterator]"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.add"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.cacheSize"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.calculate"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.create"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.fetchRate"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.iterateCache"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.maxPrecision"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.multiply"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.process"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.processAsync"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.EventEmitter.emit"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.EventEmitter.on"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.ExportedClass.getValue"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.ForwardedInput"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.MemoizedList"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.ScientificCalculator.power"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.ScientificCalculator.sqrt"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.Shape.draw"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.Shape.resize"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.UserProfile"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.UserProfile.handleSubmit"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.Vehicle.getInfo"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.Vehicle.start"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.Vehicle.stop"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>._privateHelper"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.anotherHelper"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.defaultExport"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.double"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.exportedArrow"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.exportedFunction"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.fetchData"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.fibonacci"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.helperFunction#6af7"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.helperFunction#e386"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.idGenerator"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.loadUser"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.mainFunction"
+    },
+    {
+      "depth": 2,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.anotherInner"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.innerFunction"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.processData"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.processItems"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.saveUser"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.streamEvents"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.utils.capitalize"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.utils.fetchConfig"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.utils.formatDate"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.utils.generateIds"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.utils.parseDate"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.validateInput"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.withDefaults"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.withDestructured"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.withLogging"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_javascript<e36170d70956>.withRest"
+    }
+  ],
+  "call_graph": {
+    "flow-characterization::parser_test_javascript<e36170d70956>.Animal.create": [
+      [
+        "flow-characterization::parser_test_javascript<e36170d70956>.Animal",
+        258
+      ]
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>.Animal.speak": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.Animal.toString": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.#validate": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.[Symbol.iterator]": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.add": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.cacheSize": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.calculate": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.create": [
+      [
+        "flow-characterization::parser_test_javascript<e36170d70956>.Calculator",
+        185
+      ]
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.fetchRate": [
+      [
+        "flow-characterization::parser_test_javascript<e36170d70956>.fetchData",
+        190
+      ]
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.iterateCache": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.maxPrecision": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.multiply": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.process": [
+      [
+        "flow-characterization::parser_test_javascript<e36170d70956>._privateHelper",
+        413
+      ],
+      [
+        "flow-characterization::parser_test_javascript<e36170d70956>.validateInput",
+        414
+      ]
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.processAsync": [
+      [
+        "flow-characterization::parser_test_javascript<e36170d70956>.fetchData",
+        421
+      ]
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>.EventEmitter.emit": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.EventEmitter.on": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.ExportedClass.getValue": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.ForwardedInput": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.MemoizedList": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.ScientificCalculator.power": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.ScientificCalculator.sqrt": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.Shape.draw": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.Shape.resize": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.UserProfile": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.UserProfile.handleSubmit": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.Vehicle.getInfo": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.Vehicle.start": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.Vehicle.stop": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>._privateHelper": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.anotherHelper": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.defaultExport": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.double": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.exportedArrow": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.exportedFunction": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.fetchData": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.fibonacci": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.helperFunction#6af7": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.helperFunction#e386": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.idGenerator": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.loadUser": [
+      [
+        "flow-characterization::parser_test_javascript<e36170d70956>.fetchData",
+        97
+      ]
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>.mainFunction": [
+      [
+        "flow-characterization::parser_test_javascript<e36170d70956>.helperFunction#e386",
+        26
+      ],
+      [
+        "flow-characterization::parser_test_javascript<e36170d70956>.anotherHelper",
+        27
+      ]
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction": [
+      [
+        "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.anotherInner",
+        61
+      ]
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.anotherInner": [
+      [
+        "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.innerFunction",
+        58
+      ]
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.innerFunction": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.processData": [
+      [
+        "flow-characterization::parser_test_javascript<e36170d70956>._privateHelper",
+        399
+      ],
+      [
+        "flow-characterization::parser_test_javascript<e36170d70956>.validateInput",
+        400
+      ],
+      [
+        "flow-characterization::parser_test_javascript<e36170d70956>.Calculator",
+        401
+      ],
+      [
+        "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.calculate",
+        402
+      ]
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>.processItems": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.saveUser": [
+      [
+        "flow-characterization::parser_test_javascript<e36170d70956>.validateInput",
+        102
+      ],
+      [
+        "flow-characterization::parser_test_javascript<e36170d70956>.fetchData",
+        104
+      ]
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>.streamEvents": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.utils.capitalize": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.utils.fetchConfig": [
+      [
+        "flow-characterization::parser_test_javascript<e36170d70956>.fetchData",
+        313
+      ]
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>.utils.formatDate": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.utils.generateIds": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.utils.parseDate": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.validateInput": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.withDefaults": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.withDestructured": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.withLogging": [],
+    "flow-characterization::parser_test_javascript<e36170d70956>.withRest": []
+  },
+  "call_graph_built": true,
+  "callable_components": 59,
+  "circular": [],
+  "components_by_depth": [
+    {
+      "count": 49,
+      "depth": 0,
+      "ids": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.Animal.create",
+        "flow-characterization::parser_test_javascript<e36170d70956>.Animal.speak",
+        "flow-characterization::parser_test_javascript<e36170d70956>.Animal.toString",
+        "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.#validate",
+        "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.[Symbol.iterator]",
+        "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.add",
+        "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.cacheSize",
+        "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.calculate",
+        "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.create",
+        "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.iterateCache",
+        "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.maxPrecision",
+        "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.multiply",
+        "flow-characterization::parser_test_javascript<e36170d70956>.EventEmitter.emit",
+        "flow-characterization::parser_test_javascript<e36170d70956>.EventEmitter.on",
+        "flow-characterization::parser_test_javascript<e36170d70956>.ExportedClass.getValue",
+        "flow-characterization::parser_test_javascript<e36170d70956>.ForwardedInput",
+        "flow-characterization::parser_test_javascript<e36170d70956>.MemoizedList",
+        "flow-characterization::parser_test_javascript<e36170d70956>.ScientificCalculator.power",
+        "flow-characterization::parser_test_javascript<e36170d70956>.ScientificCalculator.sqrt",
+        "flow-characterization::parser_test_javascript<e36170d70956>.Shape.draw",
+        "flow-characterization::parser_test_javascript<e36170d70956>.Shape.resize",
+        "flow-characterization::parser_test_javascript<e36170d70956>.UserProfile",
+        "flow-characterization::parser_test_javascript<e36170d70956>.UserProfile.handleSubmit",
+        "flow-characterization::parser_test_javascript<e36170d70956>.Vehicle.getInfo",
+        "flow-characterization::parser_test_javascript<e36170d70956>.Vehicle.start",
+        "flow-characterization::parser_test_javascript<e36170d70956>.Vehicle.stop",
+        "flow-characterization::parser_test_javascript<e36170d70956>._privateHelper",
+        "flow-characterization::parser_test_javascript<e36170d70956>.anotherHelper",
+        "flow-characterization::parser_test_javascript<e36170d70956>.defaultExport",
+        "flow-characterization::parser_test_javascript<e36170d70956>.double",
+        "flow-characterization::parser_test_javascript<e36170d70956>.exportedArrow",
+        "flow-characterization::parser_test_javascript<e36170d70956>.exportedFunction",
+        "flow-characterization::parser_test_javascript<e36170d70956>.fetchData",
+        "flow-characterization::parser_test_javascript<e36170d70956>.fibonacci",
+        "flow-characterization::parser_test_javascript<e36170d70956>.helperFunction#6af7",
+        "flow-characterization::parser_test_javascript<e36170d70956>.helperFunction#e386",
+        "flow-characterization::parser_test_javascript<e36170d70956>.idGenerator",
+        "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.innerFunction",
+        "flow-characterization::parser_test_javascript<e36170d70956>.processItems",
+        "flow-characterization::parser_test_javascript<e36170d70956>.streamEvents",
+        "flow-characterization::parser_test_javascript<e36170d70956>.utils.capitalize",
+        "flow-characterization::parser_test_javascript<e36170d70956>.utils.formatDate",
+        "flow-characterization::parser_test_javascript<e36170d70956>.utils.generateIds",
+        "flow-characterization::parser_test_javascript<e36170d70956>.utils.parseDate",
+        "flow-characterization::parser_test_javascript<e36170d70956>.validateInput",
+        "flow-characterization::parser_test_javascript<e36170d70956>.withDefaults",
+        "flow-characterization::parser_test_javascript<e36170d70956>.withDestructured",
+        "flow-characterization::parser_test_javascript<e36170d70956>.withLogging",
+        "flow-characterization::parser_test_javascript<e36170d70956>.withRest"
+      ]
+    },
+    {
+      "count": 9,
+      "depth": 1,
+      "ids": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.fetchRate",
+        "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.process",
+        "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.processAsync",
+        "flow-characterization::parser_test_javascript<e36170d70956>.loadUser",
+        "flow-characterization::parser_test_javascript<e36170d70956>.mainFunction",
+        "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.anotherInner",
+        "flow-characterization::parser_test_javascript<e36170d70956>.processData",
+        "flow-characterization::parser_test_javascript<e36170d70956>.saveUser",
+        "flow-characterization::parser_test_javascript<e36170d70956>.utils.fetchConfig"
+      ]
+    },
+    {
+      "count": 1,
+      "depth": 2,
+      "ids": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction"
+      ]
+    }
+  ],
+  "dart_inferred_named_param_types": [],
+  "dependencies": {
+    "flow-characterization::parser_test_javascript<e36170d70956>.Animal": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>.Animal",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.Animal.create": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>.Animal.create",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.Animal"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.Calculator": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>.Calculator",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.calculate": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.calculate",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.processData"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.create": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.create",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.Calculator"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.fetchRate": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.fetchRate",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.fetchData"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.process": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.process",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_javascript<e36170d70956>._privateHelper",
+        "flow-characterization::parser_test_javascript<e36170d70956>.validateInput"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.processAsync": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.processAsync",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.fetchData"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>._privateHelper": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>._privateHelper",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.processData",
+        "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.process"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.anotherHelper": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>.anotherHelper",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.mainFunction"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.fetchData": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>.fetchData",
+      "coupling_strength": "medium",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.loadUser",
+        "flow-characterization::parser_test_javascript<e36170d70956>.saveUser",
+        "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.fetchRate",
+        "flow-characterization::parser_test_javascript<e36170d70956>.utils.fetchConfig",
+        "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.processAsync"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.helperFunction#e386": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>.helperFunction#e386",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.mainFunction"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.loadUser": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>.loadUser",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.fetchData"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.mainFunction": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>.mainFunction",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.helperFunction#e386",
+        "flow-characterization::parser_test_javascript<e36170d70956>.anotherHelper"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction",
+      "coupling_strength": "low",
+      "dependency_depth": 2,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.anotherInner"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.innerFunction"
+      ]
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.anotherInner": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.anotherInner",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.innerFunction"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.innerFunction": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.innerFunction",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.anotherInner"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.processData": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>.processData",
+      "coupling_strength": "medium",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_javascript<e36170d70956>._privateHelper",
+        "flow-characterization::parser_test_javascript<e36170d70956>.validateInput",
+        "flow-characterization::parser_test_javascript<e36170d70956>.Calculator",
+        "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.calculate"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.saveUser": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>.saveUser",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.validateInput",
+        "flow-characterization::parser_test_javascript<e36170d70956>.fetchData"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.utils.fetchConfig": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>.utils.fetchConfig",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.fetchData"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.validateInput": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_javascript<e36170d70956>.validateInput",
+      "coupling_strength": "medium",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_javascript<e36170d70956>.saveUser",
+        "flow-characterization::parser_test_javascript<e36170d70956>.processData",
+        "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.process"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    }
+  },
+  "edges": 18,
+  "entry_points": [
+    "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction",
+    "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.fetchRate",
+    "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.process"
+  ],
+  "fixtures": [
+    "parser_test_javascript.js"
+  ],
+  "flow_cut_at_depth_one": {
+    "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction",
+          "component": "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.anotherInner",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction:61",
+          "line_number": 61,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": true,
+      "start_component": "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction",
+      "total_depth": 1
+    }
+  },
+  "flows": {
+    "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.fetchRate": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.fetchRate",
+          "component": "flow-characterization::parser_test_javascript<e36170d70956>.fetchData",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.fetchRate:190",
+          "line_number": 190,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.fetchRate",
+      "total_depth": 1
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.process": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.process",
+          "component": "flow-characterization::parser_test_javascript<e36170d70956>._privateHelper",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.process:413",
+          "line_number": 413,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.process",
+          "component": "flow-characterization::parser_test_javascript<e36170d70956>.validateInput",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.process:414",
+          "line_number": 414,
+          "sequence_number": 2
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.process",
+      "total_depth": 2
+    },
+    "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction",
+          "component": "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.anotherInner",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction:61",
+          "line_number": 61,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.anotherInner",
+          "component": "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.innerFunction",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.anotherInner:58",
+          "line_number": 58,
+          "sequence_number": 2
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction",
+      "total_depth": 2
+    }
+  },
+  "inferred_param_types": {
+    "flow-characterization::parser_test_javascript<e36170d70956>.Animal": {},
+    "flow-characterization::parser_test_javascript<e36170d70956>.Calculator": {},
+    "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.calculate": {},
+    "flow-characterization::parser_test_javascript<e36170d70956>._privateHelper": {},
+    "flow-characterization::parser_test_javascript<e36170d70956>.anotherHelper": {},
+    "flow-characterization::parser_test_javascript<e36170d70956>.fetchData": {},
+    "flow-characterization::parser_test_javascript<e36170d70956>.helperFunction#e386": {},
+    "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.anotherInner": {},
+    "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.innerFunction": {},
+    "flow-characterization::parser_test_javascript<e36170d70956>.validateInput": {}
+  },
+  "language": "javascript",
+  "max_depth": 2,
+  "parsed_trees_kept_after_build": 0,
+  "reverse_call_graph": {
+    "flow-characterization::parser_test_javascript<e36170d70956>.Animal": [
+      "flow-characterization::parser_test_javascript<e36170d70956>.Animal.create"
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>.Calculator": [
+      "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.create",
+      "flow-characterization::parser_test_javascript<e36170d70956>.processData"
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.calculate": [
+      "flow-characterization::parser_test_javascript<e36170d70956>.processData"
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>._privateHelper": [
+      "flow-characterization::parser_test_javascript<e36170d70956>.processData",
+      "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.process"
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>.anotherHelper": [
+      "flow-characterization::parser_test_javascript<e36170d70956>.mainFunction"
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>.fetchData": [
+      "flow-characterization::parser_test_javascript<e36170d70956>.loadUser",
+      "flow-characterization::parser_test_javascript<e36170d70956>.saveUser",
+      "flow-characterization::parser_test_javascript<e36170d70956>.Calculator.fetchRate",
+      "flow-characterization::parser_test_javascript<e36170d70956>.utils.fetchConfig",
+      "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.processAsync"
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>.helperFunction#e386": [
+      "flow-characterization::parser_test_javascript<e36170d70956>.mainFunction"
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.anotherInner": [
+      "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction"
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.innerFunction": [
+      "flow-characterization::parser_test_javascript<e36170d70956>.outerFunction.anotherInner"
+    ],
+    "flow-characterization::parser_test_javascript<e36170d70956>.validateInput": [
+      "flow-characterization::parser_test_javascript<e36170d70956>.saveUser",
+      "flow-characterization::parser_test_javascript<e36170d70956>.processData",
+      "flow-characterization::parser_test_javascript<e36170d70956>.DataProcessor.process"
+    ]
+  },
+  "schema_version": 1
+}

@@ -1,0 +1,614 @@
+{
+  "call_depths": [
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.run"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.secret"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Permissions.check_access"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Permissions.public_info"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Permissions.verify_token"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Report.render"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.persist"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.record"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.audit"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.audit_trail"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.build_default"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.calculate_total"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.clock="
+    },
+    {
+      "depth": 2,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.currency"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.currency="
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.finalize"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.gateway"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.instance_count"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.refund!"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.total_for"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.valid?"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.authorize"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.charge"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.currency"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_ruby<1da980440b0d>.normalize_amount"
+    }
+  ],
+  "call_graph": {
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.run": [
+      [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.secret",
+        122
+      ]
+    ],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.secret": [],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Permissions.check_access": [],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Permissions.public_info": [],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Permissions.verify_token": [],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Report.render": [
+      [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.normalize_amount",
+        129
+      ]
+    ],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.persist": [],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.record": [
+      [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.persist",
+        21
+      ]
+    ],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.audit": [],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.audit_trail": [],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.build_default": [],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.calculate_total": [],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.clock=": [],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice": [
+      [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.calculate_total",
+        68
+      ],
+      [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.charge",
+        69
+      ],
+      [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.record",
+        70
+      ],
+      [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.finalize",
+        71
+      ]
+    ],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.currency": [],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.currency=": [],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.finalize": [
+      [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.audit_trail",
+        104
+      ]
+    ],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.gateway": [],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.instance_count": [],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.refund!": [
+      [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway",
+        81
+      ],
+      [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.authorize",
+        82
+      ]
+    ],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.total_for": [],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.valid?": [],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.authorize": [],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.charge": [
+      [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.authorize",
+        37
+      ]
+    ],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.currency": [],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.normalize_amount": []
+  },
+  "call_graph_built": true,
+  "callable_components": 26,
+  "circular": [],
+  "components_by_depth": [
+    {
+      "count": 19,
+      "depth": 0,
+      "ids": [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.secret",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Permissions.check_access",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Permissions.public_info",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Permissions.verify_token",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.persist",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.audit",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.audit_trail",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.build_default",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.calculate_total",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.clock=",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.currency",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.currency=",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.gateway",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.instance_count",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.total_for",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.valid?",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.authorize",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.currency",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.normalize_amount"
+      ]
+    },
+    {
+      "count": 6,
+      "depth": 1,
+      "ids": [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.run",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Report.render",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.record",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.finalize",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.refund!",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.charge"
+      ]
+    },
+    {
+      "count": 1,
+      "depth": 2,
+      "ids": [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice"
+      ]
+    }
+  ],
+  "dart_inferred_named_param_types": [],
+  "dependencies": {
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.run": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.run",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.secret"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.secret": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.secret",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.run"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Report.render": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Report.render",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.normalize_amount"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.persist": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.persist",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.record"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.record": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.record",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.persist"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.audit_trail": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.audit_trail",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.finalize"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.calculate_total": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.calculate_total",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice",
+      "coupling_strength": "medium",
+      "dependency_depth": 2,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.calculate_total",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.charge",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.record",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.finalize"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.persist",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.audit_trail",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.authorize"
+      ]
+    },
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.finalize": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.finalize",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.audit_trail"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.refund!": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.refund!",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.authorize"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.authorize": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.authorize",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.charge",
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.refund!"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.charge": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.charge",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.authorize"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_ruby<1da980440b0d>.normalize_amount": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_ruby<1da980440b0d>.normalize_amount",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Report.render"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    }
+  },
+  "edges": 11,
+  "entry_points": [
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice",
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.run",
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Report.render"
+  ],
+  "fixtures": [
+    "parser_test_ruby.rb"
+  ],
+  "flow_cut_at_depth_one": {
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice",
+          "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.calculate_total",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice:68",
+          "line_number": 68,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice",
+          "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.charge",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice:69",
+          "line_number": 69,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice",
+          "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.record",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice:70",
+          "line_number": 70,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice",
+          "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.finalize",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice:71",
+          "line_number": 71,
+          "sequence_number": 4
+        }
+      ],
+      "incomplete": true,
+      "start_component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice",
+      "total_depth": 4
+    }
+  },
+  "flows": {
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.run": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.run",
+          "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.secret",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.run:122",
+          "line_number": 122,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.run",
+      "total_depth": 1
+    },
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Report.render": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Report.render",
+          "component": "flow-characterization::parser_test_ruby<1da980440b0d>.normalize_amount",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Report.render:129",
+          "line_number": 129,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Report.render",
+      "total_depth": 1
+    },
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice",
+          "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.calculate_total",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice:68",
+          "line_number": 68,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice",
+          "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.charge",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice:69",
+          "line_number": 69,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.charge",
+          "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.authorize",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.charge:37",
+          "line_number": 37,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice",
+          "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.record",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice:70",
+          "line_number": 70,
+          "sequence_number": 4
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.record",
+          "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.persist",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.record:21",
+          "line_number": 21,
+          "sequence_number": 5
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice",
+          "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.finalize",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice:71",
+          "line_number": 71,
+          "sequence_number": 6
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.finalize",
+          "component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.audit_trail",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.finalize:104",
+          "line_number": 104,
+          "sequence_number": 7
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice",
+      "total_depth": 7
+    }
+  },
+  "inferred_param_types": {
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.persist": {},
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.record": {},
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.calculate_total": {},
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway": {},
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.authorize": {},
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.charge": {},
+    "flow-characterization::parser_test_ruby<1da980440b0d>.normalize_amount": {}
+  },
+  "language": "ruby",
+  "max_depth": 2,
+  "parsed_trees_kept_after_build": 0,
+  "reverse_call_graph": {
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.secret": [
+      "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Console.run"
+    ],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.persist": [
+      "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.record"
+    ],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.AuditLog.record": [
+      "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice"
+    ],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.audit_trail": [
+      "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.finalize"
+    ],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.calculate_total": [
+      "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice"
+    ],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.finalize": [
+      "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice"
+    ],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway": [
+      "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.refund!"
+    ],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.authorize": [
+      "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.charge",
+      "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.refund!"
+    ],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.PaymentGateway.charge": [
+      "flow-characterization::parser_test_ruby<1da980440b0d>.Billing.InvoiceService.create_invoice"
+    ],
+    "flow-characterization::parser_test_ruby<1da980440b0d>.normalize_amount": [
+      "flow-characterization::parser_test_ruby<1da980440b0d>.Admin.Report.render"
+    ]
+  },
+  "schema_version": 1
+}

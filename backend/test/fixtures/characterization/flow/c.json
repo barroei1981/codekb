@@ -1,0 +1,187 @@
+{
+  "call_depths": [
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_c<92754ceece10>.add#42eb"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_c<92754ceece10>.compute#46f8"
+    },
+    {
+      "depth": 2,
+      "id": "flow-characterization::parser_test_c<92754ceece10>.run#e9ce"
+    }
+  ],
+  "call_graph": {
+    "flow-characterization::parser_test_c<92754ceece10>.add#42eb": [],
+    "flow-characterization::parser_test_c<92754ceece10>.compute#46f8": [
+      [
+        "flow-characterization::parser_test_c<92754ceece10>.add#42eb",
+        31
+      ]
+    ],
+    "flow-characterization::parser_test_c<92754ceece10>.run#e9ce": [
+      [
+        "flow-characterization::parser_test_c<92754ceece10>.compute#46f8",
+        36
+      ]
+    ]
+  },
+  "call_graph_built": true,
+  "callable_components": 3,
+  "circular": [],
+  "components_by_depth": [
+    {
+      "count": 1,
+      "depth": 0,
+      "ids": [
+        "flow-characterization::parser_test_c<92754ceece10>.add#42eb"
+      ]
+    },
+    {
+      "count": 1,
+      "depth": 1,
+      "ids": [
+        "flow-characterization::parser_test_c<92754ceece10>.compute#46f8"
+      ]
+    },
+    {
+      "count": 1,
+      "depth": 2,
+      "ids": [
+        "flow-characterization::parser_test_c<92754ceece10>.run#e9ce"
+      ]
+    }
+  ],
+  "dart_inferred_named_param_types": [],
+  "dependencies": {
+    "flow-characterization::parser_test_c<92754ceece10>.add#42eb": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_c<92754ceece10>.add#42eb",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_c<92754ceece10>.compute#46f8"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_c<92754ceece10>.compute#46f8": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_c<92754ceece10>.compute#46f8",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [
+        "flow-characterization::parser_test_c<92754ceece10>.run#e9ce"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_c<92754ceece10>.add#42eb"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_c<92754ceece10>.run#e9ce": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_c<92754ceece10>.run#e9ce",
+      "coupling_strength": "low",
+      "dependency_depth": 2,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_c<92754ceece10>.compute#46f8"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::parser_test_c<92754ceece10>.add#42eb"
+      ]
+    }
+  },
+  "edges": 2,
+  "entry_points": [
+    "flow-characterization::parser_test_c<92754ceece10>.run#e9ce",
+    "flow-characterization::parser_test_c<92754ceece10>.compute#46f8"
+  ],
+  "fixtures": [
+    "parser_test_c.c"
+  ],
+  "flow_cut_at_depth_one": {
+    "flow-characterization::parser_test_c<92754ceece10>.run#e9ce": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_c<92754ceece10>.run#e9ce",
+          "component": "flow-characterization::parser_test_c<92754ceece10>.compute#46f8",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_c<92754ceece10>.run#e9ce:36",
+          "line_number": 36,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": true,
+      "start_component": "flow-characterization::parser_test_c<92754ceece10>.run#e9ce",
+      "total_depth": 1
+    }
+  },
+  "flows": {
+    "flow-characterization::parser_test_c<92754ceece10>.compute#46f8": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_c<92754ceece10>.compute#46f8",
+          "component": "flow-characterization::parser_test_c<92754ceece10>.add#42eb",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_c<92754ceece10>.compute#46f8:31",
+          "line_number": 31,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_c<92754ceece10>.compute#46f8",
+      "total_depth": 1
+    },
+    "flow-characterization::parser_test_c<92754ceece10>.run#e9ce": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_c<92754ceece10>.run#e9ce",
+          "component": "flow-characterization::parser_test_c<92754ceece10>.compute#46f8",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_c<92754ceece10>.run#e9ce:36",
+          "line_number": 36,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_c<92754ceece10>.compute#46f8",
+          "component": "flow-characterization::parser_test_c<92754ceece10>.add#42eb",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_c<92754ceece10>.compute#46f8:31",
+          "line_number": 31,
+          "sequence_number": 2
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_c<92754ceece10>.run#e9ce",
+      "total_depth": 2
+    }
+  },
+  "inferred_param_types": {
+    "flow-characterization::parser_test_c<92754ceece10>.add#42eb": {
+      "0": "int"
+    },
+    "flow-characterization::parser_test_c<92754ceece10>.compute#46f8": {}
+  },
+  "language": "c",
+  "max_depth": 2,
+  "parsed_trees_kept_after_build": 0,
+  "reverse_call_graph": {
+    "flow-characterization::parser_test_c<92754ceece10>.add#42eb": [
+      "flow-characterization::parser_test_c<92754ceece10>.compute#46f8"
+    ],
+    "flow-characterization::parser_test_c<92754ceece10>.compute#46f8": [
+      "flow-characterization::parser_test_c<92754ceece10>.run#e9ce"
+    ]
+  },
+  "schema_version": 1
+}

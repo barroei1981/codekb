@@ -1,0 +1,539 @@
+{
+  "call_depths": [
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.__init__"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator._validate"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.add"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.multiply"
+    },
+    {
+      "depth": 2,
+      "id": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested.filter_valid"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.__init__"
+    },
+    {
+      "depth": 2,
+      "id": "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.process"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_python<319d5ed79e62>._private_helper"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_python<319d5ed79e62>.another_helper"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_python<319d5ed79e62>.helper_function"
+    },
+    {
+      "depth": 1,
+      "id": "flow-characterization::parser_test_python<319d5ed79e62>.main_function"
+    },
+    {
+      "depth": 0,
+      "id": "flow-characterization::parser_test_python<319d5ed79e62>.validate_input"
+    }
+  ],
+  "call_graph": {
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.__init__": [],
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator._validate": [],
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.add": [],
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate": [
+      [
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator._validate",
+        60
+      ],
+      [
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.add",
+        63
+      ],
+      [
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.multiply",
+        64
+      ]
+    ],
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.multiply": [],
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested": [
+      [
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested.filter_valid",
+        73
+      ]
+    ],
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested.filter_valid": [
+      [
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator._validate",
+        71
+      ]
+    ],
+    "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.__init__": [
+      [
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator",
+        81
+      ]
+    ],
+    "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.process": [
+      [
+        "flow-characterization::parser_test_python<319d5ed79e62>._private_helper",
+        85
+      ],
+      [
+        "flow-characterization::parser_test_python<319d5ed79e62>.validate_input",
+        86
+      ],
+      [
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate",
+        87
+      ]
+    ],
+    "flow-characterization::parser_test_python<319d5ed79e62>._private_helper": [],
+    "flow-characterization::parser_test_python<319d5ed79e62>.another_helper": [],
+    "flow-characterization::parser_test_python<319d5ed79e62>.helper_function": [],
+    "flow-characterization::parser_test_python<319d5ed79e62>.main_function": [
+      [
+        "flow-characterization::parser_test_python<319d5ed79e62>.helper_function",
+        29
+      ],
+      [
+        "flow-characterization::parser_test_python<319d5ed79e62>.another_helper",
+        30
+      ]
+    ],
+    "flow-characterization::parser_test_python<319d5ed79e62>.validate_input": []
+  },
+  "call_graph_built": true,
+  "callable_components": 14,
+  "circular": [],
+  "components_by_depth": [
+    {
+      "count": 9,
+      "depth": 0,
+      "ids": [
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.__init__",
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator._validate",
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.add",
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.multiply",
+        "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.__init__",
+        "flow-characterization::parser_test_python<319d5ed79e62>._private_helper",
+        "flow-characterization::parser_test_python<319d5ed79e62>.another_helper",
+        "flow-characterization::parser_test_python<319d5ed79e62>.helper_function",
+        "flow-characterization::parser_test_python<319d5ed79e62>.validate_input"
+      ]
+    },
+    {
+      "count": 3,
+      "depth": 1,
+      "ids": [
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate",
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested.filter_valid",
+        "flow-characterization::parser_test_python<319d5ed79e62>.main_function"
+      ]
+    },
+    {
+      "count": 2,
+      "depth": 2,
+      "ids": [
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested",
+        "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.process"
+      ]
+    }
+  ],
+  "dart_inferred_named_param_types": [],
+  "dependencies": {
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator._validate": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator._validate",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate",
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested.filter_valid"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.add": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.add",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate",
+      "coupling_strength": "medium",
+      "dependency_depth": 1,
+      "dependents": [
+        "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.process"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator._validate",
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.add",
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.multiply"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.multiply": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.multiply",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested",
+      "coupling_strength": "low",
+      "dependency_depth": 2,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested.filter_valid"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator._validate"
+      ]
+    },
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested.filter_valid": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested.filter_valid",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested"
+      ],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator._validate"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.__init__": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.__init__",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.process": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.process",
+      "coupling_strength": "medium",
+      "dependency_depth": 2,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_python<319d5ed79e62>._private_helper",
+        "flow-characterization::parser_test_python<319d5ed79e62>.validate_input",
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate"
+      ],
+      "transitive_dependencies": [
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator._validate",
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.add",
+        "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.multiply"
+      ]
+    },
+    "flow-characterization::parser_test_python<319d5ed79e62>._private_helper": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_python<319d5ed79e62>._private_helper",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.process"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_python<319d5ed79e62>.another_helper": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_python<319d5ed79e62>.another_helper",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_python<319d5ed79e62>.main_function"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_python<319d5ed79e62>.helper_function": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_python<319d5ed79e62>.helper_function",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_python<319d5ed79e62>.main_function"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_python<319d5ed79e62>.main_function": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_python<319d5ed79e62>.main_function",
+      "coupling_strength": "low",
+      "dependency_depth": 1,
+      "dependents": [],
+      "direct_dependencies": [
+        "flow-characterization::parser_test_python<319d5ed79e62>.helper_function",
+        "flow-characterization::parser_test_python<319d5ed79e62>.another_helper"
+      ],
+      "transitive_dependencies": []
+    },
+    "flow-characterization::parser_test_python<319d5ed79e62>.validate_input": {
+      "circular_dependencies": [],
+      "component": "flow-characterization::parser_test_python<319d5ed79e62>.validate_input",
+      "coupling_strength": "low",
+      "dependency_depth": 0,
+      "dependents": [
+        "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.process"
+      ],
+      "direct_dependencies": [],
+      "transitive_dependencies": []
+    }
+  },
+  "edges": 11,
+  "entry_points": [
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested",
+    "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.process",
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate"
+  ],
+  "fixtures": [
+    "parser_test_python.py"
+  ],
+  "flow_cut_at_depth_one": {
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested",
+          "component": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested.filter_valid",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested:73",
+          "line_number": 73,
+          "sequence_number": 1
+        }
+      ],
+      "incomplete": true,
+      "start_component": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested",
+      "total_depth": 1
+    }
+  },
+  "flows": {
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate",
+          "component": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator._validate",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate:60",
+          "line_number": 60,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate",
+          "component": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.add",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate:63",
+          "line_number": 63,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate",
+          "component": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.multiply",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate:64",
+          "line_number": 64,
+          "sequence_number": 3
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate",
+      "total_depth": 3
+    },
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested",
+          "component": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested.filter_valid",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested:73",
+          "line_number": 73,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested.filter_valid",
+          "component": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator._validate",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested.filter_valid:71",
+          "line_number": 71,
+          "sequence_number": 2
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested",
+      "total_depth": 2
+    },
+    "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.process": {
+      "circular_calls": [],
+      "flow_steps": [
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.process",
+          "component": "flow-characterization::parser_test_python<319d5ed79e62>._private_helper",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.process:85",
+          "line_number": 85,
+          "sequence_number": 1
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.process",
+          "component": "flow-characterization::parser_test_python<319d5ed79e62>.validate_input",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.process:86",
+          "line_number": 86,
+          "sequence_number": 2
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.process",
+          "component": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.process:87",
+          "line_number": 87,
+          "sequence_number": 3
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate",
+          "component": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator._validate",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate:60",
+          "line_number": 60,
+          "sequence_number": 4
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate",
+          "component": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.add",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate:63",
+          "line_number": 63,
+          "sequence_number": 5
+        },
+        {
+          "call_type": "direct",
+          "caller": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate",
+          "component": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.multiply",
+          "conditional_info": null,
+          "file_location": "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate:64",
+          "line_number": 64,
+          "sequence_number": 6
+        }
+      ],
+      "incomplete": false,
+      "start_component": "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.process",
+      "total_depth": 6
+    }
+  },
+  "inferred_param_types": {
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator._validate": {},
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.add": {},
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate": {},
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.multiply": {},
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested.filter_valid": {},
+    "flow-characterization::parser_test_python<319d5ed79e62>._private_helper": {},
+    "flow-characterization::parser_test_python<319d5ed79e62>.another_helper": {
+      "0": "helper_function"
+    },
+    "flow-characterization::parser_test_python<319d5ed79e62>.helper_function": {},
+    "flow-characterization::parser_test_python<319d5ed79e62>.validate_input": {
+      "0": "_private_helper"
+    }
+  },
+  "language": "python",
+  "max_depth": 2,
+  "parsed_trees_kept_after_build": 0,
+  "reverse_call_graph": {
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator": [
+      "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.__init__"
+    ],
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator._validate": [
+      "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate",
+      "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested.filter_valid"
+    ],
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.add": [
+      "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate"
+    ],
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate": [
+      "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.process"
+    ],
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.multiply": [
+      "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.calculate"
+    ],
+    "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested.filter_valid": [
+      "flow-characterization::parser_test_python<319d5ed79e62>.Calculator.process_with_nested"
+    ],
+    "flow-characterization::parser_test_python<319d5ed79e62>._private_helper": [
+      "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.process"
+    ],
+    "flow-characterization::parser_test_python<319d5ed79e62>.another_helper": [
+      "flow-characterization::parser_test_python<319d5ed79e62>.main_function"
+    ],
+    "flow-characterization::parser_test_python<319d5ed79e62>.helper_function": [
+      "flow-characterization::parser_test_python<319d5ed79e62>.main_function"
+    ],
+    "flow-characterization::parser_test_python<319d5ed79e62>.validate_input": [
+      "flow-characterization::parser_test_python<319d5ed79e62>.DataProcessor.process"
+    ]
+  },
+  "schema_version": 1
+}

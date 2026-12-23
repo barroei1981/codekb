@@ -27,7 +27,9 @@ files — that case (``this.x = new Foo()`` in the constructor) is a separate,
 assignment-based mechanism.
 """
 
-from typing import Any, Callable, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+
+from ..core.models import Component
 
 NodeTextFn = Callable[[Any], str]
 
@@ -146,3 +148,136 @@ def _annotation_type(node: Any, get_node_text_fn: NodeTextFn) -> Optional[str]:
     if annotation is None:
         return None
     return _first_child_text(annotation, _SIMPLE_TYPE, get_node_text_fn)
+
+
+def extract_typescript_field_assignments(
+    root_node: Any,
+    file_component: Component,
+    component_lookup: Dict[str, str],
+    methods_by_class_suffix: Dict[str, List[Component]],
+    get_node_text_fn: NodeTextFn,
+) -> None:
+    """Register scoped ``<caller>::this.<field>.<method>`` keys from TS fields.
+
+    The TS call-name for ``this.svc.update()`` is literally
+    ``this.svc.update`` (see TypeScriptParser.extract_call_name), so the key
+    carries the ``this.`` prefix verbatim. Scoped to the declaring class's
+    own methods — never a bare key — so ``this.svc`` binds to the field's
+    type and not to a same-named method on another class, and so other
+    languages' resolution is unaffected.
+    """
+    for declaring_class, field, type_name in extract_typescript_field_types(
+        root_node, get_node_text_fn
+    ):
+        targets = [
+            comp
+            for comp in methods_by_class_suffix.get(type_name, ())
+            if comp.language in ("typescript", "javascript")
+        ]
+        local_targets = [comp for comp in targets if comp.file_path == file_component.file_path]
+        if local_targets:
+            targets = local_targets
+        elif len({comp.file_path for comp in targets}) > 1:
+            # Ambiguous across files with no local declaration to prefer:
+            # register nothing rather than let build order pick a winner.
+            continue
+        if not targets:
+            continue
+        for caller in methods_by_class_suffix.get(declaring_class, ()):
+            if (
+                caller.language not in ("typescript", "javascript")
+                or caller.file_path != file_component.file_path
+            ):
+                continue
+            for target_comp in targets:
+                key = f"{caller.id}::this.{field}.{target_comp.get_simple_name()}"
+                component_lookup[key] = target_comp.id
+
+
+def extract_typescript_assignment_type(
+    node: Any, get_node_text_fn: NodeTextFn
+) -> Tuple[Optional[str], Optional[str]]:
+    """Extract (var_name, type_name) from TypeScript variable declaration."""
+    var_name = None
+    type_name = None
+
+    for child in node.children:
+        # Get variable name
+        if child.type == "identifier":
+            var_name = get_node_text_fn(child)
+
+        # Get type annotation
+        elif child.type == "type_annotation":
+            for subchild in child.children:
+                if subchild.type == "type_identifier":
+                    type_name = get_node_text_fn(subchild)
+
+        # Get type from constructor
+        elif child.type == "new_expression":
+            for subchild in child.children:
+                if subchild.type == "identifier":
+                    type_name = get_node_text_fn(subchild)
+
+    return var_name, type_name
+
+
+def extract_typescript_parameter_types(
+    node: Any, function_start_line: int, get_node_text_fn: NodeTextFn
+) -> Dict[str, str]:
+    """Extract parameter type annotations from TypeScript function definition."""
+    param_types = {}
+
+    # Look for function/method declaration at start line
+    if node.start_point[0] != function_start_line:
+        for child in node.children:
+            if child.start_point[0] <= function_start_line:
+                param_types.update(
+                    extract_typescript_parameter_types(child, function_start_line, get_node_text_fn)
+                )
+        return param_types
+
+    # Extract from formal_parameters
+    for child in node.children:
+        if child.type == "formal_parameters":
+            for param_child in child.children:
+                if param_child.type == "required_parameter":
+                    param_name = None
+                    type_name = None
+                    for subchild in param_child.children:
+                        if subchild.type == "identifier":
+                            param_name = get_node_text_fn(subchild)
+                        elif subchild.type == "type_annotation":
+                            for type_child in subchild.children:
+                                if type_child.type == "type_identifier":
+                                    type_name = get_node_text_fn(type_child)
+                    if param_name and type_name:
+                        param_types[param_name] = type_name
+
+    return param_types
+
+
+def get_typescript_parameter_names(
+    node: Any, function_start_line: int, get_node_text_fn: NodeTextFn
+) -> List[str]:
+    """Extract TypeScript parameter names in order."""
+    param_names = []
+
+    if node.start_point[0] == function_start_line:
+        for child in node.children:
+            if child.type == "formal_parameters":
+                for param_child in child.children:
+                    if param_child.type in ["required_parameter", "optional_parameter"]:
+                        for subchild in param_child.children:
+                            if subchild.type == "identifier":
+                                param_names.append(get_node_text_fn(subchild))
+                                break
+        if param_names:
+            return param_names
+
+    # Search children
+    for child in node.children:
+        result = get_typescript_parameter_names(child, function_start_line, get_node_text_fn)
+        if result:
+            return result
+
+    return param_names
