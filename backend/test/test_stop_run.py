@@ -631,6 +631,87 @@ def test_a_summarization_without_a_run_control_is_left_alone():
     assert len(indexed) == 6
 
 
+class StopOnceAsked(RecordingControl):
+    """Stops at the first safe point reached after ``stop_asked`` is set."""
+
+    stop_asked = False
+
+    def checkpoint(self, safe_point: str) -> None:
+        if self.stop_asked:
+            raise RunStopped(safe_point)
+
+
+def summarizer_of_unparseable_replies(control):
+    """A summarizer whose model never answers with JSON; the stop is asked during its first call."""
+    from src.vector.summarizer_stop import end_summary_on_stop
+    from src.vector.topdown_summarizer import _OUTCOME_UNPARSEABLE, TopDownSummarizer
+
+    components = ["a", "b", "c", "d"]
+    summarizer = TopDownSummarizer(
+        "/tmp/project", "space", codekb_service=IndependentFunctions({0: components})
+    )
+    model_calls = []
+
+    def answer_without_json(prompt):
+        model_calls.append(prompt)
+        control.stop_asked = True
+        return {}, _OUTCOME_UNPARSEABLE
+
+    summarizer._generate_descriptions = answer_without_json
+    end_summary_on_stop(summarizer, control)
+    return summarizer, model_calls
+
+
+@pytest.mark.parametrize("batch_depth_threshold", [-1, 0], ids=["individual", "batched"])
+def test_a_stop_ends_the_recovery_of_unparseable_replies(batch_depth_threshold):
+    import asyncio
+
+    summarizer, model_calls = summarizer_of_unparseable_replies(StopOnceAsked())
+    summarizer._concurrency = 1
+    summarizer._batch_depth_threshold, summarizer._batch_size = batch_depth_threshold, 4
+
+    stats = asyncio.run(summarizer.summarize_all())
+
+    assert len(model_calls) == 1
+    assert stats["stopped_early"] == "stopped"
+
+
+def test_a_stop_while_documents_are_described_is_reported(tmp_path):
+    from src.core.models import ComponentType
+    from src.vector.document_summarizer import summarize_documents
+
+    control = StopOnceAsked()
+    summarizer, _ = summarizer_of_unparseable_replies(control)
+    summarizer._concurrency = 1
+    model_calls = []
+
+    def describe_then_ask_for_stop(prompt, text):
+        model_calls.append(text)
+        control.stop_asked = True
+        return "described", "end_turn"
+
+    summarizer._call_bedrock = describe_then_ask_for_stop
+    (tmp_path / "design.md").write_text("Orders are charged once.")
+    sections = [
+        SimpleNamespace(
+            id=name,
+            type=ComponentType.DOCUMENT,
+            parent_component=None,
+            file_path="design.md",
+            line_number=1,
+            end_line_number=1,
+            attributes=SimpleNamespace(signature=name),
+        )
+        for name in ("first", "second", "third")
+    ]
+    stats = {"stopped_early": None}
+
+    summarize_documents(summarizer, sections, tmp_path, lambda *_: None, stats)
+
+    assert len(model_calls) == 1
+    assert stats["stopped_early"] == "stopped"
+
+
 def run_first_analysis(service, git_remote, space_id, control, summarize=False):
     """Run the creation pipeline of a new space on this thread, as its worker would."""
     git_remote.commit(TREE_V1, "first version")

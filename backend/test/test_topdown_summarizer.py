@@ -11,6 +11,7 @@ from src.vector.topdown_summarizer import (
     _OUTCOME_TRUNCATED,
 )
 from src.vector.summarization_packer import PackedCall
+from src.vector.truncated_json import recover_truncated_json
 from test.bedrock_fakes import (
     CapturingBedrockClient,
     FakeBedrockClient,
@@ -769,7 +770,7 @@ class TestIndividualExcludesNonCallableNodes:
 
 
 class TestRecoverTruncatedJson:
-    """_recover_truncated_json salvages well-formed pairs even when one pair in
+    """recover_truncated_json salvages well-formed pairs even when one pair in
     the middle is broken by an unescaped quote (not just end-truncation)."""
 
     def test_mid_response_unescaped_quote_keeps_other_pairs(self):
@@ -778,7 +779,7 @@ class TestRecoverTruncatedJson:
             '"space::b": "has a " quote inside", '
             '"space::c": "also clean"}'
         )
-        out = TopDownSummarizer._recover_truncated_json(raw)
+        out = recover_truncated_json(raw)
         assert out["space::a"] == "clean one"
         assert out["space::c"] == "also clean"
         # The broken pair contributes its text up to the stray quote.
@@ -787,17 +788,17 @@ class TestRecoverTruncatedJson:
     def test_end_truncation_recovers_complete_pairs(self):
         # Second value cut off (no closing quote) — only the first pair is whole.
         raw = '{"space::a": "one", "space::b": "two and then cut'
-        out = TopDownSummarizer._recover_truncated_json(raw)
+        out = recover_truncated_json(raw)
         assert out == {"space::a": "one"}
 
     def test_clean_json_recovers_all(self):
         raw = '{"space::a": "x", "space::b": "y"}'
-        out = TopDownSummarizer._recover_truncated_json(raw)
+        out = recover_truncated_json(raw)
         assert out == {"space::a": "x", "space::b": "y"}
 
     def test_no_pairs_returns_none(self):
-        assert TopDownSummarizer._recover_truncated_json("not json at all") is None
-        assert TopDownSummarizer._recover_truncated_json("") is None
+        assert recover_truncated_json("not json at all") is None
+        assert recover_truncated_json("") is None
 
 
 class _IndexingGraphService(_FakeGraphService):

@@ -37,6 +37,7 @@ from ..core.token_usage import (
     workload_record,
 )
 from .summarization_budget import word_budget_from_tokens
+from .truncated_json import recover_truncated_json
 from .summarization_packer import (
     SummarizationPacker,
     PackedCall,
@@ -205,6 +206,8 @@ class TopDownSummarizer:
         # First guardrail reason observed by _should_stop(); surfaced as
         # stats["stopped_early"]. None == ran to completion.
         self._stop_reason: str | None = None
+        # Asks whether a stop was requested; it sets _stop_reason when one was.
+        self.stop_check: Callable[[], None] | None = None
         # Set when Bedrock rejects the configured LLM settings (e.g. a thinking
         # type the model doesn't accept). Every later call would fail the same
         # way, so _should_stop() ends the run instead of waiting for the breaker.
@@ -451,41 +454,6 @@ class TopDownSummarizer:
             )
             raise RuntimeError(f"Bedrock call failed: {e}")
 
-    @staticmethod
-    def _recover_truncated_json(json_str: str) -> Dict[str, str] | None:
-        """Recover every well-formed "id":"desc" pair, skipping any broken one.
-
-        The response is a flat {"id": "description"} object. It can be invalid two
-        ways: end-truncation (cut mid-value when the model hits max_tokens) or a
-        malformed pair in the middle (an unescaped quote inside a description
-        closes the string early). A single whole-object parse loses everything in
-        both cases.
-
-        Instead, match each "key": "value" pair and parse it on its own, so one
-        bad description never discards the rest: clean pairs are recovered intact
-        and a broken pair contributes its text up to the stray quote. Spurious
-        keys (quoted text inside prose that happens to look like a pair) are
-        harmless — index_component_description rejects any key not in the catalog.
-        """
-        if not json_str or "{" not in json_str:
-            return None
-
-        import re
-
-        # "key": "value", allowing escaped sequences; a value stops at the first
-        # unescaped quote, which is exactly where a malformed description breaks.
-        recovered: Dict[str, str] = {}
-        for match in re.finditer(
-            r'"([^"\\]*(?:\\.[^"\\]*)*)"\s*:\s*"([^"\\]*(?:\\.[^"\\]*)*)"',
-            json_str,
-        ):
-            try:
-                recovered.update(json.loads("{" + match.group(0) + "}", strict=False))
-            except json.JSONDecodeError:
-                continue
-
-        return recovered or None
-
     def _generate_descriptions(self, call_graph_data: str) -> tuple[Dict[str, str], str]:
         """Describe the call graph via the LLM; return (descriptions, outcome).
 
@@ -519,7 +487,7 @@ class TopDownSummarizer:
         except json.JSONDecodeError as e:
             logger.warning(f"Failed to parse LLM response as JSON: {e} (stop_reason={stop_reason})")
             logger.warning(f"Response preview: {response[:500]}...")
-            recovered = self._recover_truncated_json(json_str) or {}
+            recovered = recover_truncated_json(json_str) or {}
             if recovered:
                 logger.warning(
                     f"Recovered {len(recovered)} descriptions from broken JSON "
@@ -591,6 +559,8 @@ class TopDownSummarizer:
         _index_descriptions). Catches per-component errors so one failure never
         aborts the whole run. Returns the count freshly indexed.
         """
+        if self._should_stop():
+            return 0
         try:
             start_time = time.time()
             calls = self._packer.build_individual(comp_id)
@@ -606,7 +576,7 @@ class TopDownSummarizer:
                 # the entry alone (depth 0). Each retry shows fewer SOURCE
                 # functions, so the output shrinks until it fits max_tokens.
                 cap = call.depth - 1
-                while outcome == _OUTCOME_TRUNCATED and cap >= 0 and not self._should_stop():
+                while outcome == _OUTCOME_TRUNCATED and cap >= 0 and not self._should_stop_between_reports():
                     retry_calls = self._packer.build_individual(comp_id, depth_cap=cap)
                     if not retry_calls:
                         break
@@ -619,7 +589,7 @@ class TopDownSummarizer:
             if self._batch_reconcile_max_rounds > 1 and requested:
                 with self._lock:
                     missing = [fid for fid in requested if fid not in self._indexed_cache]
-                if missing:
+                if missing and not self._should_stop_between_reports():
                     logger.info(
                         f"{comp_id}: {len(missing)}/{len(requested)} SOURCE function(s) "
                         f"not returned; re-requesting them"
@@ -657,6 +627,12 @@ class TopDownSummarizer:
             self._stop_reason = reason
             logger.warning(f"Stopping summarization early: {detail}")
         return reason
+
+    def _should_stop_between_reports(self) -> str | None:
+        """``_should_stop`` for a call no progress report precedes, so a stop is asked for here."""
+        if self.stop_check is not None and not self._stop_reason:
+            self.stop_check()
+        return self._should_stop()
 
     def _process_batch(self, comp_ids: list[str], depth: int) -> tuple[int, int]:
         """Summarize a batch, re-requesting any functions the model omits.
@@ -761,6 +737,7 @@ class TopDownSummarizer:
             [(list(dict.fromkeys(target_ids)), self._batch_reconcile_max_rounds)]
         )
         total_freshly = 0
+        sent = False
 
         while pending and not self._should_stop():
             ids, tries = pending.popleft()
@@ -771,8 +748,9 @@ class TopDownSummarizer:
             unasked = set(ids)
             try:
                 for call in self._packer.build_batch(ids):
-                    if self._should_stop():
+                    if self._should_stop_between_reports() if sent else self._should_stop():
                         break
+                    sent = True
                     count, outcome = self._run_packed_call(call, f"{label} ({len(ids)} fn)")
                     total_freshly += count
                     asked = [i for i in call.source_ids if i in unasked]

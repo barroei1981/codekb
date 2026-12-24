@@ -52,7 +52,7 @@ def summarize_documents(
         return
 
     def describe(component: Component) -> bool:
-        if summarizer._should_stop():
+        if summarizer._should_stop_between_reports():
             return False
         try:
             path = Path(component.file_path)
@@ -77,6 +77,8 @@ def summarize_documents(
 
     with ThreadPoolExecutor(max_workers=summarizer._concurrency) as pool:
         described = sum(pool.map(describe, pending))
+    if summarizer._stop_reason:
+        stats["stopped_early"] = summarizer._stop_reason
     stats["documents_described"] = described
     stats["documents_failed"] = len(pending) - described
     stats["token_usage"] = summarizer.token_usage.to_dict()
