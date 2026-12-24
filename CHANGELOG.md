@@ -262,7 +262,8 @@ infrastructure together.
 - `GET /api/spaces/{space_id}/unreachable` and `GET /api/spaces/{space_id}/test-coverage`
   list callables no entry point leads to and the tests that lead to each callable.
 - Hyperspace proposals from shared package names and service calls, listed, accepted and
-  dismissed under `/api/hyperspaces/proposals`; see
+  dismissed under `/api/hyperspaces/proposals`. The daily job that computes them is off unless
+  `CODEKB_PROPOSALS_ENABLED` is `true`; see
   [Configuration](docs/configuration.md#hyperspace-proposals).
 
 ### Fixed

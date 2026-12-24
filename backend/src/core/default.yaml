@@ -274,8 +274,9 @@ insight:
 
 # Hyperspace proposals — a daily job finds spaces a shared library or a service call connects
 proposals:
+  # The job reads the source of every queryable space, so each deployment turns it on.
   # Override: CODEKB_PROPOSALS_ENABLED.
-  enabled: true
+  enabled: false
   # Time of day (UTC) after which one replica runs the job.
   run_after_utc: "03:00"
   # The most spaces one proposal groups.
