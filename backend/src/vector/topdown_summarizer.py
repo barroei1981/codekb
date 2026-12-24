@@ -749,15 +749,16 @@ class TopDownSummarizer:
             those ids rather than re-send the identical prompt. They surface as
             gaps in the run-level coverage check.
 
-        Each split strictly halves the group and each non-split retry decrements
-        ``tries``, so the queue is finite. Safe to call concurrently; per-call
-        errors are caught. Returns the count freshly indexed.
+        A call also asks about the group's uncached callees. Only the group's own
+        ids are queued again, so each split is strictly smaller than the group and
+        each non-split retry decrements ``tries``: the queue is finite. Safe to call
+        concurrently; per-call errors are caught. Returns the count freshly indexed.
         """
         from collections import deque
 
         # Queue of (ids, tries). tries bounds re-sends of an unsplittable group.
         pending: deque[tuple[list[str], int]] = deque(
-            [(list(target_ids), self._batch_reconcile_max_rounds)]
+            [(list(dict.fromkeys(target_ids)), self._batch_reconcile_max_rounds)]
         )
         total_freshly = 0
 
@@ -767,14 +768,17 @@ class TopDownSummarizer:
                 ids = [i for i in ids if i not in self._indexed_cache]
             if not ids or tries <= 0:
                 continue
+            unasked = set(ids)
             try:
                 for call in self._packer.build_batch(ids):
                     if self._should_stop():
                         break
                     count, outcome = self._run_packed_call(call, f"{label} ({len(ids)} fn)")
                     total_freshly += count
+                    asked = [i for i in call.source_ids if i in unasked]
+                    unasked.difference_update(asked)
                     with self._lock:
-                        still = [i for i in call.source_ids if i not in self._indexed_cache]
+                        still = [i for i in asked if i not in self._indexed_cache]
                     if not still:
                         continue
                     if outcome in _SHRINKABLE_OUTCOMES and len(still) > 1:
