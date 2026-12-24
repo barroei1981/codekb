@@ -453,6 +453,27 @@ async def favicon():
     return Response(status_code=204)
 
 
+# First path segment of every client-side route in frontend/src/App.tsx.
+# The catch-all serves the SPA shell only for these; any other path gets a
+# real 404 instead of index.html, so unauthenticated probes (/openapi.json,
+# /actuator, …) can't receive a 200 HTML response and be mistaken for an
+# exposed service. Keep in sync with the React Router routes.
+_SPA_ROUTE_PREFIXES = frozenset(
+    {
+        "",  # "/"
+        "audit",
+        "spaces",
+        "create",
+        "search",
+        "settings",
+        "git-creds",
+        "agent",
+        "hyperspaces",
+        "docs",
+        "auth",  # /auth/callback
+    }
+)
+
 # Serve built React app (web/dist) if it exists.
 # In local dev, use `npm run dev` in web/ instead (Vite proxies /api to here).
 _web_dist = Path(__file__).resolve().parent.parent / "static" / "dist"
@@ -471,26 +492,6 @@ if _web_dist.is_dir():
     _diagrams_dir = _web_dist / "diagrams"
     if _diagrams_dir.is_dir():
         app.mount("/diagrams", StaticFiles(directory=str(_diagrams_dir)), name="diagrams")
-
-    # First path segment of every client-side route in frontend/src/App.tsx.
-    # The catch-all serves the SPA shell only for these; any other path gets a
-    # real 404 instead of index.html, so unauthenticated probes (/openapi.json,
-    # /actuator, …) can't receive a 200 HTML response and be mistaken for an
-    # exposed service. Keep in sync with the React Router routes.
-    _SPA_ROUTE_PREFIXES = frozenset(
-        {
-            "",  # "/"
-            "spaces",
-            "create",
-            "search",
-            "settings",
-            "git-creds",
-            "agent",
-            "hyperspaces",
-            "docs",
-            "auth",  # /auth/callback
-        }
-    )
 
     # SPA catch-all — must be registered LAST so it only matches paths no earlier
     # route or mount claimed. Serves index.html for known client-side routes so
