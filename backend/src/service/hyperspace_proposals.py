@@ -296,12 +296,14 @@ class HyperspaceProposals:
             if member_gone or (complete and body["proposal_id"] not in kept):
                 self._store.delete_if_match(key, etag)
 
-    def _may_read(self, context: "AuthContext", space_id: str) -> bool:
+    def _may_read(self, context: "AuthContext | None", space_id: str) -> bool:
         record = self._facade.read_status(space_id)
-        return record is not None and repo_access.can_read_bool(context, record)
+        return record is not None and (
+            context is None or repo_access.can_read_bool(context, record)
+        )
 
     def list_visible(self, context: "AuthContext | None") -> list[dict[str, Any]]:
-        """Open proposals whose every member the caller may read; all of them when authz is off."""
+        """Open proposals whose every member exists and, with authz on, the caller may read."""
         return [
             {
                 "proposal_id": body["proposal_id"],
@@ -310,7 +312,7 @@ class HyperspaceProposals:
             }
             for _, body, _ in self._stored()
             if body["state"] == "open"
-            and (context is None or all(self._may_read(context, s) for s in body["space_ids"]))
+            and all(self._may_read(context, s) for s in body["space_ids"])
         ]
 
     def _decidable(

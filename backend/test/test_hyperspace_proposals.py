@@ -1,7 +1,7 @@
 """Hyperspaces proposed from a shared library or a service call (FR-24)."""
 
 import time
-from datetime import date
+from datetime import date, datetime, timezone
 from unittest.mock import patch
 
 import pytest
@@ -10,6 +10,7 @@ from src.analysis.orchestrator import AnalysisOrchestrator
 from src.persistence.knowledge_base_manager import KnowledgeBaseManager
 from src.service.codekb_service import CodeKBService
 from src.service.replica_jobs import claim_daily, periodic_jobs
+from test.config_reload_support import set_env_and_reload_config
 
 BUCKET = "codekb-knowledgebase"
 CLIENT = {
@@ -160,6 +161,43 @@ def test_job_claimed_once_per_day():
 
     assert claim_daily(store, "hyperspace_proposals", day) is True
     assert claim_daily(store, "hyperspace_proposals", day) is False
-    assert "hyperspace_proposals" in {
-        job.name for job in periodic_jobs(CodeKBService.instance())
-    }
+
+
+def _proposal_jobs() -> list:
+    jobs = periodic_jobs(CodeKBService.instance())
+    return [job for job in jobs if job.name == "hyperspace_proposals"]
+
+
+def test_the_daily_job_is_off_by_default(monkeypatch):
+    set_env_and_reload_config(monkeypatch, "CODEKB_PROPOSALS_ENABLED", None)
+
+    assert _proposal_jobs() == []
+
+
+def test_the_enabled_daily_job_writes_proposals(index, monkeypatch):
+    set_env_and_reload_config(monkeypatch, "CODEKB_PROPOSALS_ENABLED", "true")
+    index("web", CLIENT), index("orders", ORDERS)
+    monkeypatch.setattr(
+        CodeKBService.instance().space_lock,
+        "now",
+        lambda: datetime(2027, 1, 3, 4, tzinfo=timezone.utc),
+    )
+    (job,) = _proposal_jobs()
+
+    job.run_once()
+
+    assert [p["spaces"] for p in _open()] == [["orders", "web"]]
+
+
+def test_a_proposal_naming_a_deleted_space_is_not_listed(index):
+    index("web", CLIENT), index("orders", ORDERS)
+    _run()
+    service = CodeKBService.instance()
+    read_status = service.read_status
+
+    with patch.object(
+        service,
+        "read_status",
+        side_effect=lambda space_id: None if space_id == "orders" else read_status(space_id),
+    ):
+        assert _open() == []
