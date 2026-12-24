@@ -296,6 +296,9 @@ header. Embeddings and the startup model check still call Bedrock directly.
 | `CODEKB_LLM_GATEWAY_API_KEY_HEADER` | `x-api-key` | Your gateway reads the key from another header |
 | `CODEKB_LLM_GATEWAY_PROTOCOL` | `bedrock_compatible` | Only `bedrock_compatible` is supported; any other value stops startup |
 
+In the CDK deployment the key comes from Secrets Manager: see
+`CODEKB_LLM_GATEWAY_API_KEY_SECRET_ARN` under [Deploying to AWS](deployment.md#settings).
+
 The guardrail stays on. A gateway signs the onward call with its own credentials, so
 Bedrock does not evaluate the guardrail for it and the IAM policy of the CDK
 deployment does not apply. CodeKB therefore calls `ApplyGuardrail` on the text it

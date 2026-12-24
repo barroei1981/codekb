@@ -169,6 +169,8 @@ and `/ecs/<prefix>/service` for the container's output.
 
 The deploy does **not** read `.env`. It reads the key variables below from your
 shell; the reuse and OIDC sections above list the variables for those paths.
+An unset optional setting keeps its default; [Configuration](configuration.md)
+describes each one. Only the variables listed here reach the service.
 Stage-profile values in `infra/cdk/src/config/env.ts` supply the default model and
 Bedrock region, allowed Git hosts (`github.com`), summarization concurrency, task
 count, and old-object retention.
@@ -183,12 +185,23 @@ count, and old-object retention.
 | `CODEKB_LLM_*`, `CODEKB_<WORKLOAD>_*` | unset | Thinking, effort and per-workload models; see [Configuration](configuration.md#thinking-effort-and-per-workload-models) |
 | `CODEKB_REQUIRE_AUTHORIZATION` | `true` | `false` lets every signed-in user open every space |
 | `CODEKB_BEDROCK_GUARDRAIL_ENABLED` | `true` | `false` skips the guardrail and sends source to Bedrock unredacted. Not recommended |
-| `CODEKB_LLM_GATEWAY_*` | unset | Send text generation through your own AI gateway on HTTPS 443; see [Configuration](configuration.md#ai-gateway). Embeddings stay on Bedrock, and CodeKB applies the guardrail itself |
+| `CODEKB_LLM_GATEWAY_ENABLED`, `_BASE_URL`, `_API_KEY_ENV`, `_API_KEY_HEADER`, `_PROTOCOL` | unset | Send text generation through your own AI gateway on HTTPS 443; see [Configuration](configuration.md#ai-gateway). Embeddings stay on Bedrock, and CodeKB applies the guardrail itself |
+| `CODEKB_LLM_GATEWAY_API_KEY_SECRET_ARN` | unset | Required with the gateway. The complete ARN of a Secrets Manager secret you created with the gateway key as its value. ECS injects it into the variable named by `CODEKB_LLM_GATEWAY_API_KEY_ENV`. The secret must use the default `aws/secretsmanager` key, or a key whose policy lets the task execution role decrypt it |
 | `CODEKB_DOMAIN_NAME`, `CODEKB_HOSTED_ZONE_NAME` | unset | Custom domain. Both required. Creates the certificate and a Route 53 alias |
 | `CODEKB_CALLBACK_DOMAIN` | the CloudFront host | Host the Cognito callback URLs use. Set it when users reach CodeKB on another host name |
 | `CODEKB_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` or `ERROR` |
 | `CODEKB_LOG_PAYLOAD_MAX` | `4000` | Characters logged per payload at `DEBUG`. `0` uncaps payload dumps, which can include source code |
 | `CODEKB_COGNITO_REGION`, `CODEKB_COGNITO_IDP_NAME` | unset | For a reused pool: its region, and a federated provider to send users to |
+| `CODEKB_PROPOSALS_ENABLED` | `false` | Daily hyperspace proposals |
+| `CODEKB_ADMIN_SUBJECTS`, `CODEKB_ADMIN_GROUPS` | unset | Who may read the audit log and purge saved chats |
+| `CODEKB_LLM_ALLOWED_MODELS` | unset | Models a chat or a space may choose |
+| `CODEKB_AGENT_CUSTOM_INSTRUCTIONS`, `CODEKB_AGENT_VOCABULARY` | unset | Agent Hopper instructions and glossary |
+| `CODEKB_AUDIT_*`, `CODEKB_CHATS_*`, `CODEKB_RETENTION_RUN_AT_UTC` | unset | Audit log and saved chats: queries and retention |
+| `CODEKB_ANALYSIS_*`, `CODEKB_REFRESH_RESUME_ENABLED`, `CODEKB_DOCUMENT_*`, `CODEKB_MAX_SYMLINKS` | unset | Analysis: path patterns, resume, documents, links |
+| `CODEKB_INSIGHT_*`, `CODEKB_ESTIMATE_*` | unset | Impact reports and pre-analysis estimates |
+| `CODEKB_LOCK_*`, `CODEKB_SWEEPER_INTERVAL_SECONDS`, `CODEKB_SCHEDULER_*`, `CODEKB_SHUTDOWN_DEADLINE_SECONDS` | unset | Run coordination and scheduled refreshes. ECS stops a container 30 seconds after `SIGTERM`, so keep the shutdown deadline at 25 or less |
+| `CODEKB_WEBHOOK_*` | unset | Largest push delivery and secret caching |
+| `CODEKB_OAUTH_RELAY_TTL_SECONDS`, `CODEKB_OAUTH_CIMD_*` | unset | MCP sign-in |
 | `CODEKB_COGNITO_PREFIX` | `<prefix>-<account>` | Hosted-UI domain prefix for a new pool. Must be unique in the region |
 | `CODEKB_ALLOW_LOCALHOST_REDIRECTS` | unset | `true` adds `http://localhost:5173` callbacks, for UI development. Never in production |
 
@@ -293,10 +306,10 @@ deployment keeps this mode off.
   - rate-limit the path.
 
   The CDK deployment's CloudFront has a `/api/webhooks/*` behavior with its own origin request
-  policy that forwards exactly those headers, over HTTPS only and without caching. Its WAF still
-  applies the Common rule set to this path. If real pushes are blocked by `SizeRestrictions_BODY`
-  (see the sampled requests of the `<prefix>-common-rules` metric), the path has to be added to
-  the WAF exempt paths in `infra/cdk/src/stacks/waf-rules.ts`, which is a separate change.
+  policy that forwards exactly those headers, over HTTPS only and without caching. Its WAF applies
+  the Common rule set to this path with `SizeRestrictions_BODY` set to count only, and blocks the
+  oversize bodies that rule labels on every other path the rule set inspects (see
+  `infra/cdk/src/stacks/waf-rules.ts`). Push payloads over 8 KB therefore reach CodeKB.
 - Under a path prefix, set `CODEKB_ROOT_PATH=/codekb` and build with
   `VITE_BASE=/codekb/`, and include the prefix in the callback URLs.
 - Outbound access: see [Security → Network access](security.md#network-access).
