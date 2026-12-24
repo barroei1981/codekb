@@ -1004,3 +1004,57 @@ class TestCoverageGateAndAdaptiveReconcile:
         assert service.indexed == []
         assert stats["stopped_early"] == "incomplete_coverage"
         assert calls["n"] <= 6  # bounded, not spinning
+
+
+class _CallChainService(_FakeGraphService):
+    """``a`` calls ``b`` calls ``c``, so describing a caller also asks about its callees."""
+
+    CHAIN = ["a", "b", "c"]
+
+    def __init__(self):
+        super().__init__({0: ["c"], 1: ["b"], 2: ["a"]})
+
+    def get_call_graph_with_source(self, space_id, component_id, depth):
+        calls = []
+        for name in reversed(self.CHAIN[self.CHAIN.index(component_id) :]):
+            graph = {"id": name, "type": "function", "source": f"def {name}(): pass", "calls": calls}
+            calls = [graph]
+        return graph
+
+
+class _GarbageBedrockClient(FakeBedrockClient):
+    """Never answers with JSON. Fails after ``CALL_CAP`` calls so no test can spin."""
+
+    CALL_CAP = 60
+    TOKENS_PER_CALL = 12
+
+    def __init__(self, stop_reason: str):
+        usage = {"input_tokens": 10, "output_tokens": 2}
+        super().__init__({**anthropic_body("not json", usage=usage), "stop_reason": stop_reason})
+
+    def invoke_model(self, **kwargs):
+        if self.calls >= self.CALL_CAP:
+            self.calls += 1
+            raise RuntimeError("call cap reached")
+        return super().invoke_model(**kwargs)
+
+
+class TestUnparseableRepliesEndTheRun:
+    @pytest.mark.parametrize("stop_reason", ["end_turn", "max_tokens"])
+    @pytest.mark.parametrize("batch_depth_threshold", [0, 2], ids=["individual", "batched"])
+    def test_recovery_is_bounded_and_the_failures_are_reported(
+        self, stop_reason, batch_depth_threshold
+    ):
+        import asyncio
+
+        s = TopDownSummarizer("/tmp/project", "space", codekb_service=_CallChainService())
+        s._batch_depth_threshold = batch_depth_threshold
+        client = _GarbageBedrockClient(stop_reason)
+        s._bedrock_client = client
+
+        stats = asyncio.run(s.summarize_all())
+
+        assert client.calls <= 40
+        assert stats["stopped_early"] == "incomplete_coverage"
+        assert stats["coverage"] == "0/3"
+        assert stats["token_usage"]["totals"]["total"] == client.calls * client.TOKENS_PER_CALL
