@@ -41,6 +41,10 @@
 #   CODEKB_COGNITO_PREFIX Cognito hosted-UI domain prefix     (optional; CDK
 #                                       derives codekb-<stage>-<account> if unset)
 #
+#   Optional backend settings (features, models, AI gateway, retention, ...) are
+#   passed to the service when exported; see infra/cdk/src/config/settings-env.ts
+#   and docs/deployment.md.
+#
 #   Adopt existing storage (skip the Storage stack — set ALL THREE or none):
 #   CODEKB_S3_BUCKET, CODEKB_S3_VECTORS_BUCKET, CODEKB_S3_VECTORS_INDEX
 #

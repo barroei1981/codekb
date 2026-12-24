@@ -9,6 +9,10 @@ import { WafStack } from "./stacks/waf-stack";
 import { EdgeStack } from "./stacks/edge-stack";
 import { CertificateStack } from "./stacks/certificate-stack";
 import { getEnvConfig, CLOUDFRONT_REGION } from "./config/env";
+import {
+  gatewayApiKeySecret,
+  settingsEnvironment,
+} from "./config/settings-env";
 
 const SOLUTION_TRACKING_ID = "uksb-fkl6zxftt3";
 const stackDescription = (summary: string, tag: string): string =>
@@ -177,27 +181,6 @@ const logLevel = process.env.CODEKB_LOG_LEVEL;
 const logPayloadMaxCtx = process.env.CODEKB_LOG_PAYLOAD_MAX;
 const logPayloadMax =
   logPayloadMaxCtx !== undefined ? Number(logPayloadMaxCtx) : undefined;
-
-// Per-workload LLM settings, passed to the container when set in the deploy
-// shell, e.g. CODEKB_LLM_THINKING=between_tools ./scripts/deploy.sh. Values go
-// through unchanged; the backend validates them at startup. Names mirror
-// backend/src/core/llm_settings.py (Workload and its env fields).
-const LLM_WORKLOADS = ["SUMMARIZATION", "BUSINESS_CONTEXT", "OVERVIEW", "CHAT"];
-const LLM_WORKLOAD_FIELDS = ["MODEL_ID", "MAX_TOKENS", "THINKING", "EFFORT"];
-const llmEnvVarNames = [
-  "CODEKB_LLM_THINKING",
-  "CODEKB_LLM_EFFORT",
-  "CODEKB_LLM_STARTUP_CHECK",
-  ...LLM_WORKLOADS.flatMap((workload) =>
-    LLM_WORKLOAD_FIELDS.map((field) => `CODEKB_${workload}_${field}`),
-  ),
-];
-const llmEnvironment: Record<string, string> = Object.fromEntries(
-  llmEnvVarNames.flatMap((name) => {
-    const value = process.env[name];
-    return value !== undefined && value !== "" ? [[name, value]] : [];
-  }),
-);
 
 const stageConfig = getEnvConfig(stage);
 
@@ -376,7 +359,9 @@ const service = new ServiceStack(app, `${resourcePrefix}-service`, {
   ...(logLevel !== undefined && { logLevel }),
   ...(logPayloadMax !== undefined &&
     !Number.isNaN(logPayloadMax) && { logPayloadMax }),
-  llmEnvironment,
+  // Optional settings from the deploy shell, e.g. CODEKB_PROPOSALS_ENABLED.
+  settingsEnvironment: settingsEnvironment(process.env),
+  gatewayApiKeySecret: gatewayApiKeySecret(process.env),
   summarizationConcurrency: stageConfig.summarizationConcurrency,
   containerCount: stageConfig.containerCount,
   otelLogsExporter: stageConfig.otel.logsExporter,

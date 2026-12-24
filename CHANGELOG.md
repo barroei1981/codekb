@@ -13,6 +13,9 @@ infrastructure together.
      below (omit any that are empty). On release, rename this section to the new
      version with a date and start a fresh Unreleased section. -->
 ### Added
+- CDK deployment: the optional backend settings (features, administrators, allowed models,
+  AI gateway, Agent Hopper instructions, retention and tuning) are passed from the deploy
+  shell to the service. The AI gateway key is injected from a Secrets Manager secret.
 - Objective-C sources (`.m`) are analysed.
 - Swift sources (`.swift`) are analysed.
 - SQL scripts (`.sql`) are analysed; see [Languages](docs/languages.md#sql).

@@ -5,10 +5,12 @@ import * as ecs from "aws-cdk-lib/aws-ecs";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as elbv2 from "aws-cdk-lib/aws-elasticloadbalancingv2";
 import * as s3 from "aws-cdk-lib/aws-s3";
+import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as kms from "aws-cdk-lib/aws-kms";
 import * as logs from "aws-cdk-lib/aws-logs";
 import { Construct } from "constructs";
+import { GatewayApiKeySecret } from "../config/settings-env";
 
 /**
  * Locate the repository root (the directory holding the Dockerfile and
@@ -47,11 +49,12 @@ export interface ServiceStackProps extends cdk.StackProps {
   bedrockMaxTokens: string;
   bedrockReadTimeout: string;
   /**
-   * Per-workload LLM settings (CODEKB_LLM_* and CODEKB_<WORKLOAD>_* env vars)
-   * to set on the container as-is. Unset names are omitted, so the backend's
-   * defaults apply. Default: none.
+   * Optional backend settings (CODEKB_* env vars) to set on the container as-is.
+   * Unset names are omitted, so the backend's defaults apply. Default: none.
    */
-  llmEnvironment?: Record<string, string>;
+  settingsEnvironment?: Record<string, string>;
+  /** AI gateway key, injected from Secrets Manager. Default: none. */
+  gatewayApiKeySecret?: GatewayApiKeySecret;
   /**
    * Whether the secret/PII guardrail is on. Default true. When false, the task
    * gets CODEKB_BEDROCK_GUARDRAIL_ENABLED=false, no guardrail id/version, and
@@ -372,8 +375,8 @@ export class ServiceStack extends cdk.Stack {
         CODEKB_BEDROCK_REGION: props.bedrockRegion,
         CODEKB_BEDROCK_MAX_TOKENS: props.bedrockMaxTokens,
         CODEKB_BEDROCK_READ_TIMEOUT: props.bedrockReadTimeout,
-        // Per-workload model, thinking and effort settings from the deploy shell.
-        ...props.llmEnvironment,
+        // Optional settings from the deploy shell.
+        ...props.settingsEnvironment,
         // Guardrail for the backend. When on, pass the id (the ARN, not the
         // short id, so it matches the Deny condition below) and version (DRAFT,
         // the resource's working version). When off, say so explicitly so the
@@ -447,6 +450,18 @@ export class ServiceStack extends cdk.Stack {
         OTEL_SERVICE_NAME: props.otelServiceName,
         OTEL_RESOURCE_ATTRIBUTES: `deployment.environment=${props.otelDeploymentEnvironment ?? props.resourcePrefix}`,
       },
+      ...(props.gatewayApiKeySecret && {
+        secrets: {
+          [props.gatewayApiKeySecret.environmentName]:
+            ecs.Secret.fromSecretsManager(
+              secretsmanager.Secret.fromSecretCompleteArn(
+                this,
+                "GatewayApiKey",
+                props.gatewayApiKeySecret.secretArn,
+              ),
+            ),
+        },
+      }),
       healthCheck: {
         command: [
           "CMD-SHELL",
