@@ -7,6 +7,7 @@ The route table is pinned by a golden so that moving the router registration out
 import ast
 import inspect
 import json
+import re
 import os
 import subprocess
 import sys
@@ -71,6 +72,9 @@ USER_SCOPED_ROUTES: dict[tuple[str, str], str] = {
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 ROUTES_GOLDEN = Path(__file__).parent / "fixtures" / "characterization" / "routes.json"
+
+
+UI_ROUTE_PATHS = frozenset({"/", "/assets", "/diagrams", "/{full_path:path}"})
 
 
 def route_table(application) -> list[list]:
@@ -147,7 +151,21 @@ def test_every_api_route_declares_auth_and_permission():
 def test_route_table_unchanged_by_extraction():
     from src.api.app import app
 
-    assert route_table(app.app) == json.loads(ROUTES_GOLDEN.read_text(encoding="utf-8"))
+    # A built UI adds its own routes; the golden pins the API whether or not one is present.
+    api_routes = [entry for entry in route_table(app.app) if entry[0] not in UI_ROUTE_PATHS]
+    assert api_routes == json.loads(ROUTES_GOLDEN.read_text(encoding="utf-8"))
+
+
+def test_every_ui_page_path_is_served_by_the_built_app():
+    from src.api.app import _SPA_ROUTE_PREFIXES
+
+    app_tsx = Path(__file__).resolve().parents[2] / "frontend" / "src" / "App.tsx"
+    page_paths = re.findall(r'path="(/[^"]*)"', app_tsx.read_text(encoding="utf-8"))
+    assert page_paths
+    unserved = sorted(
+        {path for path in page_paths if path.split("/")[1] not in _SPA_ROUTE_PREFIXES}
+    )
+    assert not unserved, f"a reload of these pages returns 404: {unserved}"
 
 
 def test_public_paths_are_exactly_listed():
